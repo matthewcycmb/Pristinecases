@@ -93,6 +93,9 @@ def check(browser, width, height):
     price,buy = (q('.hero-action > '+item).bounding_box() for item in ['.starting-price','.btn'])
     assert buy['y'] + buy['height'] < price['y']
     assert abs(price['x']+price['width']/2-buy['x']-buy['width']/2)<1
+    if not mobile:
+        gap_below_price = q('.showcase').bounding_box()['y'] - (price['y'] + price['height'])
+        assert 58 <= gap_below_price <= 71, (width, height, gap_below_price)
     expect(q('#bundle-heading')).to_have_text('3 items in 1 box.')
     expect(q('.bundle-items img')).to_have_count(3)
     expect(q('.bundle-items')).to_have_text('')

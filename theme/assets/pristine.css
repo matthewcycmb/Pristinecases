@@ -158,8 +158,8 @@ html:has(.case-nav){--bar-height:calc(56px + env(safe-area-inset-top,0px));scrol
 .starting-price{font-size:17px;line-height:25px;letter-spacing:-.02em}
 .hero .starting-price{font-weight:500}
 @media(min-width:761px){
-  /* Reserve room for both Buy and the price before sizing the three phones. */
-  .hero{max-height:max(484px,100svh - 84px)}
+  /* Keep the space before the grey section outside the height used to size the phones. */
+  .hero{max-height:max(484px,100svh - 84px);margin-bottom:clamp(54px,7svh,64px)}
   .hero-art{min-height:260px}
   .hero-action{gap:8px}
 }
