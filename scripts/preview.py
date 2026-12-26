@@ -30,7 +30,7 @@ for name in sorted(set(re.findall(r'asset://([\w.-]+)',''.join(pages.values())))
         mime=mimetypes.guess_type(name)[0]
         files[name]='data:'+mime+';base64,'+base64.b64encode(path.read_bytes()).decode('ascii')
 assert sum(n.startswith('iphone-') and n.endswith('.svg') for n in files)==71
-assert 'pristine-lineup.svg' in files
+assert 'asset://iphone-17-pro-silver.svg' in pages['home'] and 'pristine-lineup.svg' not in files
 data=dict(pages=pages,row=row,files=files,css='\n'.join((assets/n).read_text() for n in ['pristine.css','mobile.css','desktop.css']),script=(assets/'phone-scenes.js').read_text()+'\n'+(assets/'pristine.js').read_text())
 shell=(theme/'templates/index.mobile-preview.liquid').read_text()
 shell=shell[shell.index('<!doctype'):]

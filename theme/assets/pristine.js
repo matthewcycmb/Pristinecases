@@ -742,15 +742,16 @@
     if (location.hash === '#ReviewForm' || (location.hash !== '#ContactForm' && one('#Review [data-response]'))) openDialog(one('#Review'));
   }
   function setupHero(hero) {
-    const lineup=one('.lineup',hero);
+    const phone=one('.hero-phone',hero);
+    if (!phone) return;
     let previous=0;
     onFrame(hero,()=>{
       const rect=hero.getBoundingClientRect();
       const progress=reducedMotion.matches ? 0 : clamp01(-rect.top/rect.height);
       if(progress===previous) return;
       previous=progress;
-      lineup.style.setProperty('--drift',(progress*4).toFixed(2)+'%');
-      lineup.style.setProperty('--zoom',(1+progress*.055).toFixed(3));
+      phone.style.setProperty('--drift',(progress*4).toFixed(2)+'%');
+      phone.style.setProperty('--zoom',(1+progress*.055).toFixed(3));
     });
   }
 

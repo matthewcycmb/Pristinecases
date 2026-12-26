@@ -18,7 +18,7 @@ def check(browser, reduced, width):
           window.entry=new Promise(resolve=>{
             let frames=0;
             function inspect(){
-              const nodes=document.querySelectorAll('html,body,#Main,.hero-copy,.hero-action,.lineup img,.phone-info');
+              const nodes=document.querySelectorAll('html,body,#Main,.hero-copy,.hero-action,.hero-phone,.phone-info');
               for(const el of nodes){
                 if(getComputedStyle(el).opacity!=='1'||el.getAnimations().length) window.blended=true;
               }

@@ -42,9 +42,15 @@ def check(browser, width, height):
     page.on('pageerror', lambda e: errors.append(str(e)))
     q = page.locator
     page.goto(HOST+'/')
-    q('.lineup img').evaluate_all('items=>Promise.all(items.map(i=>i.decode()))')
     expect(q('.hero img')).to_have_count(1)
-    assert q('.lineup img').evaluate_all("imgs=>imgs.every(i=>getComputedStyle(i).filter==='none')")
+    phone = q('.hero-phone')
+    phone.evaluate('img=>img.decode()')
+    expect(phone).to_have_css('filter','none')
+    assert phone.evaluate("""img=>{
+      const r=img.getBoundingClientRect();
+      return new URL(img.currentSrc).pathname.endsWith('/iphone-17-pro-silver.svg')
+        && img.naturalWidth===img.naturalHeight && Math.abs(r.x+r.width/2-innerWidth/2)<1;
+    }""")
     expect(q('.site-head .wordmark,#Menu .wordmark,.community-link,#contact .kicker')).to_have_count(0)
     expect(q('#contact h2+p br')).to_have_count(1)
     expect(q('#hero-heading')).to_have_text('Pristine Phone Case')
@@ -53,11 +59,10 @@ def check(browser, width, height):
       const style=getComputedStyle(e);
       return Math.abs(parseFloat(style.letterSpacing)/parseFloat(style.fontSize)+.023)<.001 && e.clientHeight<1.1*parseFloat(style.lineHeight);
     }""")
-    assert q('.lineup img').evaluate_all('items=>items.map(i=>i.src.split("/").pop())') == ['pristine-lineup.svg']
-    assert q('.lineup img').evaluate('''async i=>{
-      const source=await (await fetch(i.src)).text();
-      return source.split('href="#insert"').length===4 && source.split('data:image/webp').length===2;
-    }''')
+    assert phone.evaluate("""async img=>{
+      const source=await (await fetch(img.src)).text();
+      return source.includes('iPhone 17 Pro in Silver') && source.split('data:image/webp').length===2;
+    }""")
     headline = q('.hero-copy p')
     expect(headline).to_have_text('Your favourite cards. On display.')
     expect(headline.locator('strong')).to_have_text('Your favourite cards.')
@@ -92,8 +97,8 @@ def check(browser, width, height):
     assert buy['y'] + buy['height'] < price['y']
     assert abs(price['x']+price['width']/2-buy['x']-buy['width']/2)<1
     if not mobile:
-        # Measure the centre phone's visible rim rather than the transparent SVG bounds.
-        phone_bottom = q('.lineup img').evaluate("""img=>{
+        # Measure the visible rim of the phone in the square SVG.
+        phone_bottom = phone.evaluate("""img=>{
           const c=document.createElement('canvas');
           c.width=img.naturalWidth;
           c.height=img.naturalHeight;
@@ -109,7 +114,7 @@ def check(browser, width, height):
         # Keep the artwork prominent even with the new gap on short laptop screens.
         min_height = {(1440,603):269, (1440,659):315, (1440,920):535}.get((width,height))
         if min_height:
-            assert q('.lineup').bounding_box()['height'] >= min_height
+            assert phone.bounding_box()['height'] >= min_height
         gap_below_price = q('.showcase').bounding_box()['y'] - (price['y'] + price['height'])
         assert 58 <= gap_below_price <= 71, (width, height, gap_below_price)
     expect(q('#bundle-heading')).to_have_text('3 items in 1 box.')

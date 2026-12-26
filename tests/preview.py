@@ -24,7 +24,8 @@ def suite(browser,offline):
     try:
         expect(q('#Main')).to_be_visible()
         assert q('body').evaluate('()=>[innerWidth,innerHeight]')==[390,844]
-        expect(q('.lineup img')).to_have_count(1)
+        expect(q('.hero img')).to_have_count(1)
+        expect(q('.hero-phone')).to_have_attribute('alt',re.compile('silver iPhone 17 Pro'))
         expect(q('#hero-heading')).to_have_text('Pristine Phone Case')
         expect(q('.hero-copy p')).to_have_text('Your favourite cards. On display.')
         expect(q('.hero-copy p')).to_have_css('color','rgb(29, 29, 31)')
@@ -32,7 +33,7 @@ def suite(browser,offline):
         expect(q('.hero-copy p strong')).to_have_css('font-weight','560')
         expect(q('.hero-copy p span')).to_have_text('On display.')
         expect(q('.hero-copy p span')).to_have_css('font-weight','560')
-        expect(q('.lineup img').first).to_have_css('filter','none')
+        expect(q('.hero-phone')).to_have_css('filter','none')
         expect(q('.hero-copy p span')).to_have_css('color','rgb(134, 134, 139)')
         expect(q('#bundle-heading')).to_have_text('3 items in 1 box.')
         assert q('.bundle-items button').evaluate_all("""els=>els.length===3 && els.every((el,i)=>

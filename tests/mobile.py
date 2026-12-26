@@ -168,6 +168,7 @@ def motion(browser, reduced):
         print('Touch swipe advanced one gallery photo without triggering zoom')
     page.goto(SITE+'/?country=HK&pb=0',wait_until='domcontentloaded')
     expect(page.locator('.hero img')).to_have_count(1)
+    assert 'iphone-17-pro-silver.svg' in page.locator('.hero-phone').get_attribute('src')
     expect(page.locator('.bulletin')).to_be_visible()
     expect(page.locator('#Compare,.media-block :is(a,button,h3)')).to_have_count(0)
     expect(page.locator('.hero-copy p')).to_have_text('Your favourite cards. On display.')
@@ -178,7 +179,7 @@ def motion(browser, reduced):
     price=page.locator('.hero-action > .starting-price').bounding_box()
     buy=page.locator('.hero-action .btn').bounding_box()
     assert buy['y'] + buy['height'] < price['y'] and abs(price['x']+price['width']/2-buy['x']-buy['width']/2)<1
-    print('PASS three cases, price placement and clean highlights')
+    print('PASS single silver case, price placement and clean highlights')
     page.close()
 
 
