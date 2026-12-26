@@ -1,6 +1,6 @@
 // Coordinates refer to the original 1122 × 1402 photos. Only the phone inside
 // the clear rim changes. The card, hands, scenery and framing stay registered.
-window.pristineGallery = function (gallery) {
+window.pristineGallery = function (gallery, reveal) {
   'use strict';
   const scenes = {
     'in-hand': {
@@ -27,7 +27,7 @@ window.pristineGallery = function (gallery) {
     const img = slide.querySelector('img');
     return {name,scene,slide,img,caption:img.alt};
   });
-  let selected, version = 0;
+  let selected, pending, version = 0;
 
   // Same families and Pro Max scaling as the front-on studio render.
   function camera(model) {
@@ -184,14 +184,22 @@ window.pristineGallery = function (gallery) {
     } while (canvas.width>width || canvas.height>height);
     return canvas;
   }
+  function finishSlide(ready = true) {
+    if (!pending) return;
+    pending = null;
+    reveal(ready);
+  }
   async function refresh() {
     const request=++version;
-    const entry=entries.find(e=>!e.slide.hidden);
-    if (!entry || !selected) return;
+    const entry=entries.find(e=>pending ? e.slide===pending : !e.slide.hidden);
+    if (!entry || !selected) return finishSlide();
     const {name,slide,img}=entry;
     const config=selected;
     const key=name==='clear' ? config.model : config.model+' · '+config.finish;
-    if (slide.dataset.rendered===key && entry.height===img.clientHeight) return;
+    if (slide.dataset.rendered===key) {
+      finishSlide();
+      if (entry.height===img.clientHeight) return;
+    }
     const part=name!=='clear' && config.type!=='wide' ? texture(config.type) : null;
     slide.dataset.scene=name;
     try {
@@ -205,6 +213,8 @@ window.pristineGallery = function (gallery) {
       ctx.drawImage(img,0,0);
       if (name==='clear') paintClear(ctx,img,config);
       else paintPhone(ctx,entry,config,part);
+      // Reveal and replace the canvas in the same frame. A hidden image has no display size.
+      finishSlide();
       const result=displayPhoto(img,canvas);
       result.setAttribute('aria-hidden','true');
       const previous=slide.querySelector('canvas');
@@ -215,6 +225,7 @@ window.pristineGallery = function (gallery) {
       img.alt=entry.caption+' for '+key;
     } catch (error) {
       if (request!==version) return;
+      finishSlide(img.naturalWidth > 0);
       delete slide.dataset.scene;
       delete slide.dataset.rendered;
       slide.querySelector('canvas')?.remove();
@@ -223,12 +234,18 @@ window.pristineGallery = function (gallery) {
       console.warn('Unable to render the selected phone photo.',error);
     }
   }
-  gallery.addEventListener('pristine:slide',refresh);
   if ('ResizeObserver' in window) new ResizeObserver(refresh).observe(gallery);
-  return (model,finish) => {
+  function select(model,finish) {
     if (selected?.model===model && selected.finish===finish.name) return;
     const rgb=finish.hex.match(/[a-f\d]{2}/ig).map(v=>parseInt(v,16));
     selected={model,finish:finish.name,rgb,...camera(model)};
     refresh();
+  }
+  return {
+    select,
+    show(slide) {
+      pending=slide;
+      refresh();
+    }
   };
 };

@@ -62,6 +62,28 @@ def check(browser, reduced, width):
     page.evaluate(RESTORE)
     expect(page.locator('[data-count]').first).to_have_text('3')
     expect(page.locator('[name=colour]:checked')).to_have_value('Pink')
+    # Reading details shouldn't reload the configurator or drop the selected finish.
+    for sel in ('[name=cards][value="2"]', '[name=packs][value="3"]'):
+        control = page.locator(sel)
+        control.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
+        control.check()
+    page.wait_for_url('**/*phone_colour=Pink*')
+    selected = page.url.split('#')[0]
+    started = page.evaluate('performance.timeOrigin')
+    links = ['#box', '#reviews', '#shipping', '#faq'] if width <= 950 else ['#reviews', '#faq']
+    for target in links:
+        page.evaluate("scrollTo({top:0,behavior:'instant'})")
+        expect(page.locator('.site-head')).to_have_js_property('inert', False)
+        if width <= 950:
+            page.locator('[data-open=Menu]').click()
+            menu = '#Menu'
+        else:
+            menu = '.navigation nav'
+        page.locator(f'{menu} a[href$="{target}"]').click()
+        expect(page).to_have_url(selected + target)
+        assert page.evaluate('performance.timeOrigin') == started
+        expect(page.locator('[name=add]')).to_be_enabled()
+        expect(page.locator('[data-selection]')).to_contain_text('iPhone 16 · Pink · 2 cards + 3 packs')
     # Fresh cart section on Back. Never send checkout or change requests.
     row=(ROOT/'data/preview/bag-full.html').read_text().replace('asset://',HOST+'/assets/')
     page.route(HOST+'/cart?section_id=bag',lambda r:r.fulfill(body=row,content_type='text/html'))

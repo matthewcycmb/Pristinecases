@@ -13,6 +13,10 @@ def verify_links(browser):
         url=SITE+path+('&' if '?' in path else '?')+'country=HK&pb=0'
         response=page.goto(url,wait_until='domcontentloaded')
         assert response.ok and 'Liquid error' not in page.locator('body').inner_text(), (path,response.status,page.title())
+        if path == CASE:
+            # Liquid must retain the query string when returning to a configured case.
+            for link in ('#faq', 'footer', '#Menu'):
+                expect(page.locator(link + ' a[href="#product"]')).to_have_count(1)
         pages[urlsplit(url).path]=page.content()
         for anchor in page.locator('a[href]').evaluate_all("""els=>els.filter(a=>a.closest('header,main,footer,dialog')).map(a=>[a.textContent.trim(),a.href])"""):
             links.append((path,*anchor))

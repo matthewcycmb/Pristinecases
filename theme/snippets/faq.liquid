@@ -1,4 +1,3 @@
-{%- capture case_url -%}{% render 'case-url' %}{%- endcapture -%}
 <section id="faq" class="faq wrap section-space" aria-labelledby="faq-heading">
   <h2 id="faq-heading">Frequently asked questions</h2>
   <div class="faq-search" role="search" aria-label="Frequently asked questions" hidden>
@@ -22,11 +21,11 @@
     </details>
     <details data-keywords="returns return refund exchange postage policy">
       <summary>How do I return a case?</summary>
-      <p><a href="{{ routes.root_url }}#contact">Contact us</a> within 30 days of delivery with your order number. Send back the complete, unused set with all booster packs unopened. You pay return postage if you change your mind. <a href="{{ shop.refund_policy.url | default: '/policies/refund-policy' }}">Read the refund policy</a></p>
+      <p><a href="{{ home_path }}#contact">Contact us</a> within 30 days of delivery with your order number. Send back the complete, unused set with all booster packs unopened. You pay return postage if you change your mind. <a href="{{ shop.refund_policy.url | default: '/policies/refund-policy' }}">Read the refund policy</a></p>
     </details>
     <details data-keywords="damaged defective incorrect broken return refund">
       <summary>What if my item is wrong or faulty?</summary>
-      <p><a href="{{ routes.root_url }}#contact">Message us</a> with your order number and what went wrong. We’ll cover return costs, even if you’ve opened the set.</p>
+      <p><a href="{{ home_path }}#contact">Message us</a> with your order number and what went wrong. We’ll cover return costs, even if you’ve opened the set.</p>
     </details>
     <details data-keywords="model compatibility fit size colour color transparent">
       <summary>How do I choose the right iPhone case?</summary>
@@ -34,7 +33,7 @@
     </details>
     <details data-keywords="replace swap insert sleeve change cards window">
       <summary>Can I display my own card?</summary>
-      <p>Yes. The window holds one card at a time. Remove the case, swap the card and fit the case back on your phone. <a href="{{ routes.root_url }}#how">See how it works</a></p>
+      <p>Yes. The window holds one card at a time. Remove the case, swap the card and fit the case back on your phone. <a href="{{ home_path }}#how">See how it works</a></p>
     </details>
     <details data-keywords="guest login sign in account checkout">
       <summary>Do I need an account to order?</summary>
@@ -42,5 +41,5 @@
     </details>
   </div>
   <p class="faq-status" role="status"></p>
-  <p class="faq-contact">Still have a question? <a href="{{ routes.root_url }}#contact">Send us a message</a></p>
+  <p class="faq-contact">Still have a question? <a href="{{ home_path }}#contact">Send us a message</a></p>
 </section>

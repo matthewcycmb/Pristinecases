@@ -33,7 +33,25 @@
   </head>
   <body class="page-{{ request.page_type | handleize }}" data-root="{{ routes.root_url }}" data-country="{{ localization.country.iso_code }}">
     <a href="#Main" class="skip">{{ 'general.skip' | t }}</a>
-    {% render 'header' %}
+    {%- comment -%}Fragment-only links keep the selected variant, finish and market on this page.{%- endcomment -%}
+    {%- capture case_url -%}{% render 'case-url' %}{%- endcapture -%}
+    {%- liquid
+      assign case_path = case_url
+      assign home_path = routes.root_url
+      assign faq_path = home_path
+      assign reviews_path = case_path
+      if product.handle == 'pristine-pokemon-iphone-case'
+        assign case_path = ''
+        assign case_url = '#product'
+      elsif request.page_type == 'index'
+        assign home_path = ''
+      endif
+      if request.page_type == 'index' or product.handle == 'pristine-pokemon-iphone-case'
+        assign faq_path = ''
+        assign reviews_path = ''
+      endif
+    -%}
+    {% render 'header', case_url: case_url, case_path: case_path, home_path: home_path, faq_path: faq_path, reviews_path: reviews_path %}
     {% if request.page_type == 'index' or product.handle == 'pristine-pokemon-iphone-case' %}
       {% render 'case-nav', product: product %}
     {% endif %}
@@ -41,11 +59,11 @@
       {{ content_for_layout }}
       {% if request.page_type == 'index' or product.handle == 'pristine-pokemon-iphone-case' %}
         {% section 'reviews' %}
-        {% render 'faq' %}
+        {% render 'faq', case_url: case_url, home_path: home_path %}
       {% endif %}
       {% if request.page_type == 'index' %}{% section 'contact' %}{% endif %}
     </main>
-    {% render 'footer' %}
+    {% render 'footer', case_url: case_url, case_path: case_path, home_path: home_path, faq_path: faq_path %}
     <dialog id="Zoom" class="lightbox" aria-label="Enlarged image">
       <button class="dot-button" data-close aria-label="Close image">{% render 'icon', icon: 'close' %}</button>
       <img src="{{ 'clear.webp' | asset_url }}" width="1200" height="1200" loading="lazy" alt="">

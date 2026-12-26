@@ -73,6 +73,22 @@ def run(browser, width, height):
     if phone:
         q('.phone-info').evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
         expect(q('.gallery .slide-nav')).to_be_visible()
+    # Hold the first photo request. Superseded swipes must never replace the new slide.
+    held = []
+    page.route('**/in-hand.webp?slow', lambda route: held.append(route))
+    q('.photo-in-hand img').evaluate("e=>e.src='/assets/in-hand.webp?slow'")
+    q('.gallery [data-next]').click()
+    expect(q('.gallery')).to_have_attribute('aria-busy', 'true')
+    expect(q('.gallery .packshot')).to_be_visible()
+    expect(q('.photo-in-hand')).to_be_hidden()
+    q('.gallery [data-next]').click()
+    expect(q('.photo-collector canvas')).to_be_visible()
+    assert len(held) == 1
+    captured_store(held[0])
+    q('.photo-in-hand img').evaluate("img=>img.decode()")
+    expect(q('.photo-collector canvas')).to_be_visible()
+    expect(q('.photo-in-hand')).to_be_hidden()
+    print('PASS', browser.browser_type.name, width, 'delayed photo preserves the previous frame and last swipe')
     for i,scene in enumerate(['in-hand','collector'],1):
         assert page.evaluate(CHECK_SCENE,dict(scene=scene,index=i))==71
         print('PASS',browser.browser_type.name,width,scene,'all 71 finishes, original surroundings and rapid changes')

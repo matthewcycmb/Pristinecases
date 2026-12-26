@@ -194,6 +194,7 @@ def check(browser, width, height):
     assert page.evaluate('document.documentElement.scrollWidth==innerWidth')
     for i in [1,2,3,0]:
         q(f'.gallery [data-index="{i}"]').click()
+        expect(q('.gallery [data-slide]').nth(i)).to_be_visible()
         current = q('.gallery [data-slide]:visible')
         expect(current).to_have_count(1)
         photo = current.locator('img').first

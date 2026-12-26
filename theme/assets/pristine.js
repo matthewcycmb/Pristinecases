@@ -46,20 +46,36 @@
     if (carousels.has(el)) return;
     const slides = all('[data-slide]', el);
     const dots = all('[data-index]', el);
-    let index = 0;
+    let index = 0, displayed = 0, direction = 1;
+    const photos = el.matches('.gallery') && window.pristineGallery?.(el, reveal);
+    function updateDots() {
+      dots.forEach((dot, n) => dot.setAttribute('aria-pressed', String(n === index)));
+    }
+    function reveal(ready = true) {
+      el.removeAttribute('aria-busy');
+      if (!ready) {
+        index = displayed;
+        updateDots();
+        return;
+      }
+      if (displayed === index) return;
+      slides[displayed].hidden = true;
+      displayed = index;
+      slides[index].hidden = false;
+      animateIn(slides[index], {opacity: 0.4, transform: 'translateX(' + direction * 12 + '%)'});
+    }
     function show(i) {
-      const direction = i < index ? -1 : 1;
-      const old = index;
+      direction = i < index ? -1 : 1;
       index = (i + slides.length) % slides.length;
-      // A chosen slide can start loading immediately, even while it is hidden.
+      updateDots();
       const image = one('img', slides[index]);
       if (image) image.loading = 'eager';
-      slides.forEach((s, n) => s.hidden = n !== index);
-      el.dispatchEvent(new Event('pristine:slide'));
-      dots.forEach((dot, n) => dot.setAttribute('aria-pressed', String(n === index)));
-      if (old !== index) animateIn(slides[index], {opacity: 0.4, transform: 'translateX(' + direction * 12 + '%)'});
+      if (!photos) return reveal();
+      // Keep the previous frame on screen until the requested finish is ready.
+      el.setAttribute('aria-busy', 'true');
+      photos.show(slides[index]);
     }
-    carousels.set(el, show);
+    carousels.set(el, {show, photos, get index() { return index; }});
     one('[data-prev]', el).onclick = () => show(index - 1);
     one('[data-next]', el).onclick = () => show(index + 1);
     dots.forEach((d, i) => d.onclick = () => show(i));
@@ -169,7 +185,7 @@
       framePhoto(style.position === 'sticky' ? Math.min(1, progress) : 0);
       if (previous === progress) return;
       // Keep the chosen angle while comparing phones. Restore the bundle at the pack step.
-      if (progress >= 3 && previous < 3) carousels.get(gallery)?.(0);
+      if (progress >= 3 && previous < 3) carousels.get(gallery)?.show(0);
       if (progress >= 3 || previous >= 3) stage.style.setProperty('--pack', clamp01(progress-3).toFixed(3));
       previous = progress;
     };
@@ -249,6 +265,27 @@
 
   let cartBusy = false;
   let cartRevision = 0;
+
+  // Keep both checkout buttons and any wallet on the same confirmed total.
+  function pauseCheckout(form) {
+    if (!form) return;
+    const buttons = all('button[name=checkout]:enabled', form);
+    const labels = buttons.map(btn => btn.textContent);
+    form.inert = true;
+    for (const btn of buttons) {
+      btn.disabled = true;
+      btn.textContent = 'Updating bag…';
+    }
+    return () => {
+      if (!form.isConnected) return;
+      form.inert = false;
+      buttons.forEach((btn, i) => {
+        btn.disabled = false;
+        btn.textContent = labels[i];
+      });
+    };
+  }
+
   async function showBag(html) {
     if (!drawer || !drawer.showModal) { goToBag(); return; }
     const revision = ++cartRevision;
@@ -285,8 +322,10 @@
     const disabled = button.disabled;
     button.setAttribute('aria-busy', 'true');
     if ('disabled' in button) button.disabled = true;
-    const editing = button.closest('#BagDrawer #CartForm');
-    if (editing) editing.inert=true;
+    const resume = pauseCheckout(button.closest('#CartForm'));
+    const label = one('[data-add-label]', button);
+    if (label) label.textContent = 'Adding…';
+    const retry = 'We couldn’t update your bag. Check your bag before you try again.';
     try {
       const result = await fetch(root + 'cart/' + action + '.js', {
         method: 'POST',
@@ -294,14 +333,19 @@
         body: JSON.stringify({...payload, sections:['bag'], sections_url: root+'cart'})
       });
       const data = await result.json();
-      if (!result.ok || data.status >= 400) throw new Error(data.description || data.message || 'Please check the quantity and try again.');
+      if (!result.ok || data.status >= 400) {
+        errorEl.textContent = typeof data.description === 'string' ? data.description : retry;
+        errorEl.hidden = false;
+        return;
+      }
       if (action === 'add') { await showBag(data.sections?.bag); return; }
       updateBag(data.sections?.bag,button);
-    } catch (err) {
-      errorEl.textContent = err.message || 'Your bag could not be updated. Please try again.';
+    } catch {
+      errorEl.textContent = retry;
       errorEl.hidden = false;
     } finally {
-      if (editing) editing.inert=false;
+      resume?.();
+      if (label?.textContent === 'Adding…') label.textContent = 'Add to Bag';
       button.removeAttribute('aria-busy');
       if ('disabled' in button) button.disabled = disabled;
       cartBusy = false;
@@ -438,7 +482,7 @@
     const market = country && country !== 'HK' && choices.every(item => item.disabled);
     const gallery = one('.gallery');
     const picture = one('[data-case]', gallery);
-    const updatePhotos = window.pristineGallery?.(gallery);
+    const carousel = carousels.get(gallery);
     const product = builder.closest('.product');
     const caseArt = picture.parentElement;
     const cardCount = one('[data-card-count]',gallery);
@@ -545,7 +589,7 @@
       finish = device.colors.find(f => f.name === colour.value);
       const preview = finish || device.colors[0];
       changeFinish(preview,writeUrl);
-      updatePhotos?.(device.name,preview);
+      carousel.photos?.select(device.name,preview);
       picture.alt = 'Transparent case on ' + device.name + ' in ' + preview.name;
       const group = variants.filter(v => v.model === device.name);
       const find = (cards,packs) => group.find(v => v.cards === cards && v.packs === packs);
@@ -653,8 +697,7 @@
         showDevice(event.target.value);
       }
       render(true);
-      const viewingPhone = one('.photo-in-hand:not([hidden]),.photo-collector:not([hidden]),.photo-clear:not([hidden])', gallery);
-      if (mobile.matches && (!viewingPhone || ['cards','packs'].includes(event.target.name))) carousels.get(gallery)?.(0);
+      if (mobile.matches && (!carousel.index || ['cards','packs'].includes(event.target.name))) carousel.show(0);
     };
     form.onsubmit = e => {
       if (wallet && !wallet.hidden && wallet.contains(e.submitter)) return;
@@ -969,6 +1012,7 @@
     const bag = one('#Main [data-bag]');
     if (drawer?.open) { showBag(); return; }
     const revision = ++cartRevision;
+    const resume = pauseCheckout(bag && one('#CartForm', bag));
     try {
       const response = await fetch(root + (bag ? 'cart?section_id=bag' : 'cart.js'), {cache:'no-store'});
       if (!response.ok) throw new Error();
@@ -978,6 +1022,8 @@
       else updateCount(data.item_count);
     } catch {
       if (bag && revision === cartRevision) location.reload();
+    } finally {
+      if (revision === cartRevision) resume?.();
     }
   });
   document.addEventListener('shopify:section:load', e => init(e.target));

@@ -147,9 +147,13 @@ def motion(browser, reduced):
     expect(nav).to_be_visible()
     expect(nav).to_have_css('opacity','1')
     print(browser.browser_type.name, 'reduced' if reduced else 'normal', 'case, cards, packs, reversal', initial,moving,cards,packs,recap)
-    anim = page.evaluate("""()=>{
+    anim = page.evaluate("""async ()=>{
       document.querySelector('.gallery [data-next]').click();
-      return document.querySelector('.photo-in-hand').getAnimations().map(a=>a.effect.getTiming().duration);
+      const photo=document.querySelector('.photo-in-hand');
+      const deadline=performance.now()+5000;
+      while (photo.hidden && performance.now()<deadline) await new Promise(requestAnimationFrame);
+      if (photo.hidden || !photo.dataset.rendered) throw Error('Gallery slide did not render');
+      return photo.getAnimations().map(a=>a.effect.getTiming().duration);
     }""")
     assert anim == ([] if reduced else [340]), anim
     expect(page.locator('.gallery [data-index="1"]')).to_have_attribute('aria-pressed','true')

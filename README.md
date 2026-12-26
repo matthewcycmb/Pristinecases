@@ -37,9 +37,14 @@ python3 tests/navigation.py
 python3 tests/case_nav.py
 python3 tests/selection.py
 python3 tests/drawer.py
+python3 tests/cart_updates.py
 python3 tests/price_labels.py
 python3 tests/hk_checkout.py
 ```
+
+The cart update tests simulate delayed Shopify responses, a stock rejection and a failed add. They check that customers can retry and can only check out with a confirmed total.
+
+To test a connected theme, set `PRISTINE_URL` to a private Shopify preview URL in your local shell. Run `python3 tests/storefront.py 390`, `python3 tests/storefront.py 1440`, `python3 tests/links.py` and `python3 tests/touch.py`. Keep that URL private. Verify checkout and eligible wallets on the actual storefront because the theme preview can block checkout.
 
 ## Guest checkout
 

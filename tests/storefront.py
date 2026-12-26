@@ -184,10 +184,10 @@ def suite(browser, width, height):
         expect(page.locator('#Menu')).to_be_visible()
         click('#Menu [data-close]')
         click('[data-open=Menu]')
-        click('#Menu a[href="/#how"]')
+        click('#Menu a[href="#how"]')
         expect(page.locator('#Menu')).not_to_be_visible()
     else:
-        click('.desktop a[href="/#how"]')
+        click('.desktop a[href="#how"]')
     assert page.url.endswith('#how')
     if mobile:
         click('[data-open=Menu]')
@@ -276,7 +276,10 @@ def suite(browser, width, height):
     if mobile:
         page.locator('.config-controls > .phone-info').evaluate("el=>el.scrollIntoView({block:'start', behavior:'instant'})")
         click('[data-open=Menu]')
+        saved = page.url.split('#')[0]
         click('#Menu a[href$="#box"]')
+        expect(page).to_have_url(saved + '#box')
+        expect(page.locator('[name=add]')).to_be_enabled()
         for i in range(3):
             click(f'.box [data-index="{i}"]')
             expect(page.locator('.box [data-slide]').nth(i)).to_be_visible()

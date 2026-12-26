@@ -1,17 +1,16 @@
-{%- capture case_url -%}{%- render 'case-url' -%}{%- endcapture -%}
 {%- capture links -%}
   <a href="{{ case_url }}">Shop cases</a>
-  <a href="{{ routes.root_url }}#how">How it works</a>
-  <a href="{% if request.page_type == 'index' %}{{ routes.root_url }}{% else %}{{ case_url }}{% endif %}#reviews">Reviews</a>
-  <a href="{% if product.handle == 'pristine-pokemon-iphone-case' %}{{ product.url }}{% else %}{{ routes.root_url }}{% endif %}#faq">FAQs</a>
+  <a href="{{ home_path }}#how">How it works</a>
+  <a href="{{ reviews_path }}#reviews">Reviews</a>
+  <a href="{{ faq_path }}#faq">FAQs</a>
 {%- endcapture -%}
 <header class="site-head">
   <div class="bulletin" data-carousel aria-label="Announcements">
     <button data-prev aria-label="Previous announcement">{% render 'icon', icon: 'left' %}</button>
     <div aria-live="polite">
-      <a data-slide href="{{ case_url }}#shipping">{{ settings.included | default: 'Free shipping in Hong Kong · Ships same business day' | escape }}</a>
+      <a data-slide href="{{ case_path }}#shipping">{{ settings.included | default: 'Free shipping in Hong Kong · Ships same business day' | escape }}</a>
       <a data-slide hidden href="{{ case_url }}">Fits 16 iPhone models · Check yours</a>
-      <a data-slide hidden href="{{ routes.root_url }}#how">How to display your favourite card</a>
+      <a data-slide hidden href="{{ home_path }}#how">How to display your favourite card</a>
       {% if shop.refund_policy.body != blank %}<a data-slide hidden href="{{ shop.refund_policy.url }}">30-day returns · View refund policy</a>{% endif %}
     </div>
     <button data-next aria-label="Next announcement">{% render 'icon', icon: 'right' %}</button>
@@ -44,10 +43,10 @@
   <div class="drawer-heading"><h2 id="MenuHeading">Pristine</h2><button data-close class="icon-btn" aria-label="Close menu">{% render 'icon', icon: 'close' %}</button></div>
   <nav class="mobile-links" aria-label="Mobile">
     <a href="{{ routes.root_url }}">Home</a>{{ links }}
-    <a href="{{ case_url }}#box">What’s in the box</a>
-    <a href="{{ case_url }}#shipping">Shipping</a>
+    <a href="{{ case_path }}#box">What’s in the box</a>
+    <a href="{{ case_path }}#shipping">Shipping</a>
     {% if shop.refund_policy.body != blank %}<a href="{{ shop.refund_policy.url }}">Refund policy</a>{% endif %}
-    <a href="{{ routes.root_url }}#contact">Contact us</a>
+    <a href="{{ home_path }}#contact">Contact us</a>
   </nav>
 </dialog>
 <dialog id="Search" aria-label="Search" class="drawer">
