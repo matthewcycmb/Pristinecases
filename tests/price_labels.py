@@ -27,8 +27,11 @@ def run(browser, width, height):
               for(const pack of form.querySelectorAll('[name=packs]')){
                 pack.click();
                 const option=f.id.selectedOptions[0];
+                const payment = new FormData(form);
                 out.push([model.value,colour.value,card.value,pack.value,
                   option.dataset.model,option.dataset.bundle,Number(option.dataset.cost),f.add.disabled,
+                  form.querySelector('[data-product-wallet]').hidden,
+                  payment.get('id') === option.value, payment.get('properties[iPhone colour]'),
                   form.querySelector('.intro-value [data-price]').textContent,
                   form.querySelector('.order-price').textContent,
                   form.querySelector('[name=add] [data-short]').textContent]);
@@ -43,10 +46,10 @@ def run(browser, width, height):
     for model,colour,c,p,*observed in selections:
         bundle=f"{c} card{'s' if c!='1' else ''} + {p} pack{'s' if p!='1' else ''}"
         price=prices[model,bundle]
-        expected=[model,bundle,price*100,False,f'${price} HKD',f'HK${price}.00',
+        expected=[model,bundle,price*100,False,False,True,colour,f'${price} HKD',f'HK${price}.00',
                   f'${price}'+(' HKD' if width>760 else '')]
         assert observed==expected,(model,colour,c,p,observed,expected)
-    print('PASS',browser.browser_type.name,width,len(selections),'prices and selections')
+    print('PASS',browser.browser_type.name,width,len(selections),'prices, selections and wallet payloads')
     page.close()
 
 

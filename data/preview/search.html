@@ -86,7 +86,7 @@
 
 </svg>
 </button>
-      <a href="/cart" class="icon-btn" aria-label="View bag">
+      <a href="/cart" class="icon-btn" aria-label="View bag" data-open-bag="" aria-haspopup="dialog">
         <svg class="icon icon-bag" viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">
   <path d="M4 7.5h16l1 12.3a2 2 0 0 1-2 2.2H5a2 2 0 0 1-2-2.2zM8 9V6a4 4 0 0 1 8 0v3"></path>
 
@@ -96,6 +96,18 @@
     </div>
   </div>
 </header>
+  <dialog class="drawer slide-bag" id="BagDrawer" aria-labelledby="DrawerHeading">
+    <div class="drawer-heading">
+      <h2 id="DrawerHeading">Your bag</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Close bag" autofocus><svg class="icon icon-close" viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">
+  <path d="m5 5 14 14M5 19 19 5"></path>
+
+</svg></button>
+    </div>
+    <div class="drawer-content" data-drawer-content></div>
+    <a href="/cart" class="drawer-full">View full bag</a>
+    <span class="visually-hidden" role="status" data-drawer-status></span>
+  </dialog>
 <dialog id="Menu" aria-labelledby="MenuHeading" class="drawer left">
   <div class="drawer-heading"><h2 id="MenuHeading">Pristine</h2><button data-close="" class="icon-btn" aria-label="Close menu"><svg class="icon icon-close" viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">
   <path d="m5 5 14 14M5 19 19 5"></path>

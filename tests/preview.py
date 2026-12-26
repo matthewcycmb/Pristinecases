@@ -169,6 +169,11 @@ def suite(browser,offline):
         expect(q('[name=colour]:checked')).to_have_value('(PRODUCT)RED')
         expect(q('.purchase [data-price]')).to_have_text('$399')
         q('button[name=add]').click()
+        expect(q('#BagDrawer .line-summary')).to_have_text('iPhone 13 · 2 cards · 3 packs')
+        expect(q('#BagDrawer [name=checkout]')).to_be_in_viewport()
+        snap('drawer')
+        q('.drawer-full').click()
+        expect(q('.page-cart')).to_be_visible()
         expect(q('.line-summary')).to_have_text('iPhone 13 · 2 cards · 3 packs')
         expect(q('.bag .bag-wide').first).to_be_hidden()
         expect(q('.charges')).to_have_count(0)
@@ -212,6 +217,9 @@ def suite(browser,offline):
                 for group in ['cards','packs']:
                     q(f'[name={group}][value="{number}"]').click()
                 q('button[name=add]').click()
+                expect(q('#BagDrawer .line-summary')).to_have_text(label)
+                q('.drawer-full').click()
+                expect(q('.page-cart')).to_be_visible()
                 expect(q('.line-summary')).to_have_text(label)
                 for dims in page.locator('#size option').evaluate_all('opts=>opts.map(o=>o.value)'):
                     page.locator('#size').select_option(dims)

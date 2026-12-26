@@ -148,6 +148,8 @@ def verify(browser, width, height):
     else:
         q('.purchase').evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
     q('button[name=add]').click()
+    expect(q('#BagDrawer .bag-row')).to_contain_text('Deep Blue')
+    q('.drawer-full').click()
     expect(q('.page-cart .bag-row')).to_contain_text('Deep Blue')
     expect(q('.page-cart .bag-total')).to_contain_text('399')
     q('.page-cart .remove').click()

@@ -16,6 +16,9 @@
         {%- else -%}{{ item.price_min | money_with_currency }}{%- endif -%}
       </span>
       <a class="case-nav-buy" href="{% if product %}#case-order{% else %}{{ item.url }}{% endif %}">Buy</a>
+      <a class="case-nav-bag icon-btn" href="{{ routes.cart_url }}" data-open-bag aria-label="View bag" aria-haspopup="dialog"{% if cart.empty? %} hidden{% endif %}>
+        {% render 'icon', icon: 'bag' %}<span data-count>{{ cart.item_count }}</span>
+      </a>
     </div>
   </nav>
 {%- endif -%}

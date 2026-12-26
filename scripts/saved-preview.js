@@ -87,6 +87,7 @@
     },
     connect(win,doc) {
       win.fetch=async (path,opts)=>{
+        if (path==='/cart?section_id=bag') return {ok:true,text:async()=>renderBag().outerHTML};
         const body=JSON.parse(opts.body);
         if (path==='/cart/add.js') {
           const entry=body.items[0];

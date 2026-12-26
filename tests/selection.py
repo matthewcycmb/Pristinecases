@@ -29,16 +29,25 @@ def verify(browser, width, height):
     page.goto(HOST + CASE + '?country=HK')
     expect(q('.steps')).to_be_visible()
     submit = q('[name=add]')
+    wallet = q('[data-product-wallet]')
+    # Reserve the native checkout element's height without loading a payment provider.
+    page.add_style_tag(content='[data-product-wallet]{min-height:46px}')
     panels = q('.steps fieldset')
 
     def state(count):
         assert panels.evaluate_all('els=>els.map(e=>e.disabled)') == [i > count for i in range(4)]
         assert q('[data-step-link]').evaluate_all('els=>els.map(e=>e.disabled)') == [i > count for i in range(5)]
         expect(q('.steps input:checked')).to_have_count(count)
+        payload = q('#CaseForm').evaluate('form=>Object.fromEntries(new FormData(form))')
         if count == 4:
             expect(submit).to_be_enabled()
             expect(q('.configuration')).to_be_visible()
+            expect(wallet).not_to_have_attribute('hidden','')
+            assert payload['id'] == q('.native-select').input_value()
+            assert payload['properties[iPhone colour]'] == q('[name=colour]:checked').input_value()
             return
+        expect(wallet).to_be_hidden()
+        assert 'id' not in payload and 'properties[iPhone colour]' not in payload
         expect(submit).to_be_disabled()
         expect(q('.configuration')).to_be_hidden()
         expect(q('.native-select')).to_have_value('')
@@ -107,6 +116,10 @@ def verify(browser, width, height):
     selected = q('.native-select').input_value()
     expect(q('[data-selection]')).to_have_text('iPhone 16 · Pink · 2 cards + 3 packs')
     jump(q('#case-order'))
+    add, express, shipping = [el.bounding_box() for el in (submit, wallet, q('.order-actions .shipping'))]
+    assert 0 <= express['y'] - add['y'] - add['height'] <= 12
+    assert express['y'] + express['height'] <= shipping['y'] + 1
+    assert abs(express['width'] - add['width']) < 1
     snap('complete')
     jump(panels.first)
     choose('model','iPhone 16 Pro')
@@ -137,7 +150,7 @@ def verify(browser, width, height):
     expect(q('.steps input:checked')).to_have_count(1)
     assert not errors, errors
     page.close()
-    print('PASS', browser.browser_type.name, width, 'ordered choices, reset, navigation, saved link and cart line')
+    print('PASS', browser.browser_type.name, width, 'ordered choices, reset, saved link, wallet placement, variant, colour and cart line')
 
 
 if __name__ == '__main__':

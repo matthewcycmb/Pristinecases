@@ -71,6 +71,10 @@
             <button class="btn" name="add" type="submit" {% if outside_market %}hidden{% endif %} {% unless selected.available %}disabled{% endunless %}>
               <span data-add-label>{% if selected.available %}Add to Bag{% else %}Sold out{% endif %}</span><span data-price data-short>{{ selected.price | money_without_trailing_zeros }} {{ cart.currency.iso_code }}</span>
             </button>
+            <input type="hidden" name="properties[iPhone colour]" value="" data-phone-property disabled>
+            <div class="case-wallet" data-product-wallet data-express hidden>
+              {{ form | payment_button }}
+            </div>
             <a href="#shipping" class="shipping" aria-label="Ships same business day for orders before 4 pm Hong Kong time on business days. View delivery details."><span></span>Ships same business day</a>
           </div>
         </div>

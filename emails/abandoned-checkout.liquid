@@ -1,0 +1,35 @@
+{% comment %}Shopify Messaging custom Liquid section. Keep the native subscription footer.{% endcomment %}
+{% assign products = abandoned_checkout.line_items %}
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" style="width:100%;background:#fff;font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;color:#1d1d1f">
+  <tr>
+    <td align="center" style="text-align:center!important;padding:30px 20px 18px">
+      <h1 style="text-align:center!important;margin:0 auto 18px;max-width:445px;font-family:inherit;font-size:40px;line-height:1.08;letter-spacing:-1.4px;font-weight:600;color:#1d1d1f">Your case is still<br>in your bag.</h1>
+      <p style="text-align:center!important;margin:0 auto 24px;max-width:390px;font-size:17px;line-height:25px;letter-spacing:-.25px;color:#424245">Pick up where you left off. Review your selections and finish checking out when you’re ready.</p>
+      {% if abandoned_checkout.url != blank %}
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" style="width:auto!important;margin:0 auto;text-align:center">
+          <tr><td bgcolor="#0071e3" style="border-radius:32px;mso-padding-alt:14px 25px">
+            <a href="{{ abandoned_checkout.url | escape }}" style="display:inline-block;font-family:inherit;color:#fff;text-decoration:none;font-size:17px;font-weight:400;line-height:21px;padding:13px 24px;border-radius:32px">Complete checkout</a>
+          </td></tr>
+        </table>
+      {% endif %}
+    </td>
+  </tr>
+  {% for item in products %}
+    <tr>
+      <td align="center" style="text-align:center!important;padding:18px 20px 24px">
+        {% if item.image_url != blank %}
+          <img src="{{ item.image_url | escape }}" width="270" alt="{{ item.product_title | replace: 'Premium Pokémon iPhone Case', 'Pristine Phone Case' | escape }}" style="display:block;width:100%;max-width:270px;height:auto;margin:0 auto 22px;border:0">
+        {% endif %}
+        <p style="text-align:center!important;font-size:21px;line-height:26px;font-weight:600;letter-spacing:-.5px;margin:0 0 6px;color:#1d1d1f">{{ item.product_title | replace: 'Premium Pokémon iPhone Case', 'Pristine Phone Case' | escape }}</p>
+        {% if item.variant_title != blank and item.variant_title != 'Default Title' %}
+          <p style="text-align:center!important;font-size:15px;line-height:22px;color:#515154;margin:0 auto 4px">{{ item.variant_title | replace: ' / Transparent / ', ' · ' | escape }}</p>
+        {% endif %}
+        {% if item.quantity > 1 %}<p style="text-align:center!important;font-size:15px;line-height:22px;margin:0;color:#515154">Quantity {{ item.quantity }}</p>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  {% if abandoned_checkout.remaining_products_count > 0 %}
+    <tr><td align="center" style="text-align:center!important;padding:0 18px 22px;font-size:15px;color:#515154">Plus {{ abandoned_checkout.remaining_products_count }} more in your bag.</td></tr>
+  {% endif %}
+  <tr><td align="center" style="text-align:center!important;border-top:1px solid #d2d2d7;padding:25px 18px 30px;font-size:15px;line-height:22px;color:#515154">Free standard delivery in Hong Kong.<br><a href="{{ shop.url }}/#faq" style="color:#06c;text-decoration:none">Questions about your case? ›</a></td></tr>
+</table>

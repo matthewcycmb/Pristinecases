@@ -311,6 +311,8 @@ def suite(browser, width, height):
     print('Details, shipping and review controls passed')
     click('button[name=add]')
     count(1)
+    expect(page.locator('#BagDrawer .bag-row')).to_be_visible()
+    click('.drawer-full')
     expect(page.locator('.page-cart .bag-row')).to_be_visible()
     row=cart()
     assert row['total_price']==39900 and row['items'][0]['sku']=='PC-17PM-CL-C3P3'
@@ -330,6 +332,7 @@ def suite(browser, width, height):
     select('packs',1)
     click('button[name=add]')
     count(1)
+    click('.drawer-full')
     page.wait_for_url('**/cart')
     expect(page.locator('.bag-row')).to_contain_text('Black')
     page.locator('[data-quantity]').select_option('2')

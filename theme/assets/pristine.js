@@ -180,17 +180,59 @@
       el.textContent = count;
       el.hidden = Number(count) === 0;
     });
+    const shortcut = one('.case-nav-bag');
+    if (shortcut) shortcut.hidden = Number(count) === 0;
+    all('[data-open-bag]').forEach(a=>a.setAttribute('aria-label',
+      Number(count) ? 'View bag, ' + count + (Number(count)===1?' item':' items') : 'View bag'));
   }
+  const drawer = one('#BagDrawer');
+  const drawerContent = drawer && one('[data-drawer-content]',drawer);
+
+  // Reuse Shopify's cart section. Its line keys, price adjustments, quantities,
+  // artwork and checkout form stay authoritative in both views.
+  function renderDrawer(bag, origin) {
+    const form = one('#CartForm',bag);
+    const previous = one('.drawer-items',drawer);
+    const offset = previous?.scrollTop || 0;
+    if (form) {
+      const items = document.createElement('div');
+      items.className='drawer-items';
+      items.append(...all('.bag-row',form));
+      const totals = one('.bag-totals',form);
+      const checkout = one('button[name=checkout]',totals);
+      const total = one('.bag-total',totals);
+      const summary = document.createElement('div');
+      summary.className='drawer-summary';
+      summary.append(...all('.subtotal',totals),total,checkout);
+      form.replaceChildren(items,summary);
+    }
+    const body = form || one('.empty-bag',bag);
+    const error = one('[data-bag-error]',bag);
+    bag.replaceChildren(body,error);
+    drawerContent.replaceChildren(bag);
+    one('.drawer-full',drawer).hidden = !form;
+    const status = one('[data-drawer-status]',drawer);
+    status.textContent = form ? bag.dataset.bag + ' in bag. ' + one('[data-amount]',bag).textContent : 'Your bag is empty.';
+    if (!origin) return;
+    if (form) one('.drawer-items',bag).scrollTop=offset;
+    const focus = all('[data-quantity]',bag).find(el=>el.dataset.key===origin.dataset.key);
+    (focus || one('[data-close]',drawer)).focus({preventScroll:true});
+  }
+
   function updateBag(html, origin) {
     const next = html && one('[data-bag]', new DOMParser().parseFromString(html, 'text/html'));
     if (!next) { goToBag(); return; }
+    updateCount(next.dataset.bag);
+    if (drawer && (drawer.open || origin?.closest('#BagDrawer'))) {
+      renderDrawer(next,origin);
+      return;
+    }
     if (document.body.dataset.viewport==='mobile') {
       all('[data-express]',next).forEach(n=>n.remove());
     }
     one('[data-bag]').replaceWith(next);
     setupTrustBox(next);
     refreshDelivery();
-    updateCount(next.dataset.bag);
     if (one('[data-express]',next)) window.Shopify?.PaymentButton?.init?.();
     if (!origin) return;
     const focusTarget = origin.matches('[data-quantity]') && all('[data-quantity]',next).find(n=>n.dataset.key===origin.dataset.key) || one('[data-bag-title]',next);
@@ -207,6 +249,34 @@
 
   let cartBusy = false;
   let cartRevision = 0;
+  async function showBag(html) {
+    if (!drawer || !drawer.showModal) { goToBag(); return; }
+    const revision = ++cartRevision;
+    drawerContent.replaceChildren();
+    drawerContent.removeAttribute('aria-busy');
+    one('.drawer-full',drawer).hidden = false;
+    openDialog(drawer);
+    if (!html) {
+      drawerContent.setAttribute('aria-busy','true');
+      one('[data-drawer-status]',drawer).textContent='Loading your bag.';
+      try {
+        const response=await fetch(root+'cart?section_id=bag',{cache:'no-store'});
+        if (response.ok) html=await response.text();
+      } catch { /* Fall through to the full Shopify bag. */ }
+    }
+    if (revision!==cartRevision) return;
+    drawerContent.removeAttribute('aria-busy');
+    if (drawer.open) updateBag(html);
+  }
+  if (drawer) {
+    updateCount(one('.utilities [data-count]')?.textContent.trim() || 0);
+    document.addEventListener('click',event=>{
+      if (!event.target.closest('[data-open-bag]') || event.button!==0 ||
+          event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (!cartBusy) showBag();
+    },true);
+  }
   async function cartRequest(action, payload, errorEl, button) {
     if (cartBusy) return;
     cartBusy = true;
@@ -215,20 +285,23 @@
     const disabled = button.disabled;
     button.setAttribute('aria-busy', 'true');
     if ('disabled' in button) button.disabled = true;
+    const editing = button.closest('#BagDrawer #CartForm');
+    if (editing) editing.inert=true;
     try {
       const result = await fetch(root + 'cart/' + action + '.js', {
         method: 'POST',
         headers: {'Content-Type':'application/json', Accept:'application/json'},
-        body: JSON.stringify(action==='add' ? payload : {...payload, sections:['bag'], sections_url: root+'cart'})
+        body: JSON.stringify({...payload, sections:['bag'], sections_url: root+'cart'})
       });
       const data = await result.json();
       if (!result.ok || data.status >= 400) throw new Error(data.description || data.message || 'Please check the quantity and try again.');
-      if (action === 'add') { goToBag(); return; }
+      if (action === 'add') { await showBag(data.sections?.bag); return; }
       updateBag(data.sections?.bag,button);
     } catch (err) {
       errorEl.textContent = err.message || 'Your bag could not be updated. Please try again.';
       errorEl.hidden = false;
     } finally {
+      if (editing) editing.inert=false;
       button.removeAttribute('aria-busy');
       if ('disabled' in button) button.disabled = disabled;
       cartBusy = false;
@@ -358,6 +431,8 @@
     const panels = all('[data-panel]', steps);
     const stock = one('[data-stock-status]', steps);
     const submit = one('[name=add]', form);
+    const wallet = one('[data-product-wallet]',form);
+    const phoneProperty = one('[data-phone-property]',form);
     const switchLink = one('[data-market]', form);
     const country = window.Shopify?.country || document.body.dataset.country;
     const market = country && country !== 'HK' && choices.every(item => item.disabled);
@@ -484,8 +559,16 @@
       submit.hidden = Boolean(current && market);
       switchLink.hidden = !submit.hidden;
       one('[data-add-label]',form).textContent = !complete || available ? 'Add to Bag' : current ? 'Sold out' : 'Unavailable';
+      const variantId = current?.option.value || '';
+      const notifyWallet = select.value!==variantId || phoneProperty.value!==(finish?.name || '');
       select.disabled = !available;
-      select.value = current?.option.value || '';
+      select.value = variantId;
+      phoneProperty.disabled = !available;
+      phoneProperty.value = finish?.name || '';
+      if (wallet) {
+        wallet.hidden = !available || document.body.dataset.viewport==='mobile';
+        if (notifyWallet && !wallet.hidden) select.dispatchEvent(new Event('change',{bubbles:true}));
+      }
       one('.configuration',form).hidden = !complete;
       one('[data-review-model]',form).textContent=model.value;
       one('[data-review-finish]',form).textContent=finish?.name || '';
@@ -574,6 +657,7 @@
       if (mobile.matches && (!viewingPhone || ['cards','packs'].includes(event.target.name))) carousels.get(gallery)?.(0);
     };
     form.onsubmit = e => {
+      if (wallet && !wallet.hidden && wallet.contains(e.submitter)) return;
       e.preventDefault();
       if (current && finish && !submit.disabled && !current.option.disabled && !market) {
         const line = {id:Number(current.option.value), quantity:1, properties:{'iPhone colour':finish.name}};
@@ -882,7 +966,8 @@
   window.addEventListener('pageshow', async event => {
     if (event.persisted) refreshDelivery();
     if (!event.persisted || cartBusy || document.body.dataset.viewport==='mobile') return;
-    const bag = one('[data-bag]');
+    const bag = one('#Main [data-bag]');
+    if (drawer?.open) { showBag(); return; }
     const revision = ++cartRevision;
     try {
       const response = await fetch(root + (bag ? 'cart?section_id=bag' : 'cart.js'), {cache:'no-store'});

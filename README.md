@@ -4,6 +4,10 @@ This Shopify theme lets customers preview a clear case on their iPhone, choose a
 
 The builder starts with an example phone and no choices selected. Picking a series filters the models. Shoppers then choose a model, phone colour, card count and pack count in order. Changing the model resets the remaining choices. A valid bundle link from the bag restores all four.
 
+After all four selections, Shopify displays its accelerated checkout button below **Add to Bag**. Shopify chooses the eligible wallet based on the shop, device and browser. The framed preview skips payment controls. Check Apple Pay on the storefront itself.
+
+**Add to Bag** opens a slide-out bag. The drawer and full cart share the Shopify bag section, so both use Shopify line keys, totals and checkout. The bag icon stays in the sticky navigation while the cart has items.
+
 **Before public launch**, follow the [owner checklist](LAUNCH.md). The password-protected design uses a labelled sample rating in the express checkout divider. Reset the divider to **OR** before opening the store. The product page calculates its rating from approved reviews.
 
 ## Run the offline preview
@@ -32,9 +36,17 @@ python3 tests/phone_scenes.py
 python3 tests/navigation.py
 python3 tests/case_nav.py
 python3 tests/selection.py
+python3 tests/drawer.py
 python3 tests/price_labels.py
 python3 tests/hk_checkout.py
 ```
+
+## Customer emails
+
+Shopify stores both emails separately from the theme. Publishing the theme leaves them unchanged.
+
+- **Messaging → Automations → Recover abandoned checkout** uses one reminder for eligible email subscribers. The custom Liquid block is in `emails/abandoned-checkout.liquid`. Keep Shopify’s unsubscribe footer. The subject is “Your Pristine case is still in your bag”.
+- **Settings → Notifications → Customer notifications → Order confirmation** uses Shopify’s transactional template. To restyle a fresh, unmodified export, run `python3 scripts/order_email.py original.liquid styled.liquid`. Review the diff and preview the output in Shopify before saving. The script keeps Shopify’s payment, delivery and order status logic and applies `emails/order-confirmation.css`.
 
 ## Update the catalogue
 
