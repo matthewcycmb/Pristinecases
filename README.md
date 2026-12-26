@@ -35,7 +35,7 @@ python3 tests/hk_checkout.py
 
 ## Update the catalogue
 
-- Edit `data/iphones.json` to change supported devices or finishes. Run `node scripts/phones.mjs` to regenerate the artwork. The homepage and its preload use `iphone-17-pro-silver.svg` from the same set as the case builder.
+- Edit `data/iphones.json` to change supported devices or finishes. Run `node scripts/phones.mjs` to regenerate the artwork. The homepage preloads `pristine-lineup.svg`, which combines the Deep Blue, Silver and Cosmic Orange cases in one image.
 - Run `python3 scripts/catalog.py` to regenerate the product CSV. It contains nine bundles per model. Shopify controls prices and stock at checkout.
 - Update the sanitised HTML fixtures in `data/preview` when changing Liquid markup. Rebuild the preview before running the tests.
 - The deployable theme is in `theme/`. Keep the product handle `pristine-pokemon-iphone-case` and the Model, Case and Bundle option order in sync with Shopify.

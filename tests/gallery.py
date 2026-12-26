@@ -48,8 +48,8 @@ def check(browser, width, height):
     expect(phone).to_have_css('filter','none')
     assert phone.evaluate("""img=>{
       const r=img.getBoundingClientRect();
-      return new URL(img.currentSrc).pathname.endsWith('/iphone-17-pro-silver.svg')
-        && img.naturalWidth===img.naturalHeight && Math.abs(r.x+r.width/2-innerWidth/2)<1;
+      return new URL(img.currentSrc).pathname.endsWith('/pristine-lineup.svg')
+        && img.naturalWidth>0 && Math.abs(r.width-1.4*r.height)<1 && Math.abs(r.x+r.width/2-innerWidth/2)<1;
     }""")
     expect(q('.site-head .wordmark,#Menu .wordmark,.community-link,#contact .kicker')).to_have_count(0)
     expect(q('#contact h2+p br')).to_have_count(1)
@@ -61,7 +61,7 @@ def check(browser, width, height):
     }""")
     assert phone.evaluate("""async img=>{
       const source=await (await fetch(img.src)).text();
-      return source.includes('iPhone 17 Pro in Silver') && source.split('data:image/webp').length===2;
+      return source.split('href="#insert"').length===4 && source.split('data:image/webp').length===2;
     }""")
     headline = q('.hero-copy p')
     expect(headline).to_have_text('Your favourite cards. On display.')
@@ -100,7 +100,7 @@ def check(browser, width, height):
     assert buy['y'] + buy['height'] < price['y']
     assert abs(price['x']+price['width']/2-buy['x']-buy['width']/2)<1
     if not mobile:
-        # Measure the visible rim of the phone in the square SVG.
+        # Measure the centre phone’s visible rim inside the transparent SVG.
         phone_bottom = phone.evaluate("""img=>{
           const c=document.createElement('canvas');
           c.width=img.naturalWidth;

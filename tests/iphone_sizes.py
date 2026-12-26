@@ -51,7 +51,9 @@ def run(browser):
               if(path==='/'){
                 for(const s of ['h1','.hero-copy p','.starting-price','.hero-action a']){fits(s);line(s)}
                 const r=rect('.hero-phone');
-                if (Math.abs(r.x+r.width/2-w/2)>1 || r.width>w+1 || Math.abs(r.height-r.width)>1)
+                // The outer 3.5% of each side of the lineup SVG is transparent.
+                if (Math.abs(r.x+r.width/2-w/2)>1 || r.x+r.width*.035<-1 || r.right-r.width*.035>w+1 ||
+                    Math.abs(r.height*1.4-r.width)>1)
                   fails.push(['phone bounds',r.x,r.width,r.height]);
                 if (r.top<rect('.hero-copy').bottom-1 || r.bottom>rect('.hero-action').top+1)
                   fails.push(['phone overlap',r.top,r.bottom]);

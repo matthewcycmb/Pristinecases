@@ -25,7 +25,7 @@ def suite(browser,offline):
         expect(q('#Main')).to_be_visible()
         assert q('body').evaluate('()=>[innerWidth,innerHeight]')==[390,844]
         expect(q('.hero img')).to_have_count(1)
-        expect(q('.hero-phone')).to_have_attribute('alt',re.compile('silver iPhone 17 Pro'))
+        expect(q('.hero-phone')).to_have_attribute('alt',re.compile('Deep Blue, Silver and Cosmic Orange'))
         expect(q('#hero-heading')).to_have_text('Pristine Phone Case')
         expect(q('.hero-copy p')).to_have_text('Your favourite cards. On display.')
         expect(q('.hero-copy p')).to_have_css('color','rgb(29, 29, 31)')
