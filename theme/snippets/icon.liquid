@@ -1,0 +1,25 @@
+<svg class="icon icon-{{ icon }}" viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">
+  {% case icon %}
+    {% when 'phone' %}<rect x="5.5" y="1.5" width="13" height="21" rx="3"/><path d="M10 4h4m-3 16h2"/>
+    {% when 'case' %}<rect x="4.5" y="1.5" width="15" height="21" rx="3"/><rect x="7" y="4" width="10" height="4" rx="1.5"/><rect x="7" y="10" width="10" height="10" rx="1.5"/>
+    {% when 'cards' %}<rect x="9" y="5" width="12" height="17" rx="2"/><path d="m6 19-2-1a2 2 0 0 1-1-2L6 3a2 2 0 0 1 2-1l3 .6M15 10l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1Z"/>
+    {% when 'pack' %}<path d="M5 2h14v20H5zM5 5h14M5 19h14M8 2v3m4-3v3m4-3v3M8 19v3m4-3v3m4-3v3"/><circle cx="12" cy="12" r="3.2"/><path d="M9 12h6"/>
+    {% when 'arrow' %}<path d="M3 12h18m-7-7 7 7-7 7"/>
+    {% when 'left' %}<path d="m14.5 5-7 7 7 7"/>
+    {% when 'right' %}<path d="m9 5 7 7-7 7"/>
+    {% when 'compare' %}<path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5"/>
+    {% when 'menu' %}<path d="M2 5h20M2 12h20M2 19h15"/>
+    {% when 'search' %}<circle cx="10.5" cy="10.5" r="7.7"/><path d="m16 16 6 6"/>
+    {% when 'zoom' %}<circle cx="10.5" cy="10.5" r="7.7"/><path d="m16 16 6 6M7 10.5h7m-3.5-3.5v7"/>
+    {% when 'bag' %}<path d="M4 7.5h16l1 12.3a2 2 0 0 1-2 2.2H5a2 2 0 0 1-2-2.2zM8 9V6a4 4 0 0 1 8 0v3"/>
+    {% when 'close' %}<path d="m5 5 14 14M5 19 19 5"/>
+    {% when 'box' %}<path d="m3.5 7 8.5-4 8.5 4v10L12 21l-8.5-4zM3.5 7l8.5 4 8.5-4M12 11v10M8 5l8.5 4"/>
+    {% when 'check' %}<path d="m4 12 5 5 11-11"/>
+    {% when 'minus' %}<path d="M5 12h14"/>
+    {% when 'plus' %}<path d="M5 12h14m-7-7v14"/>
+    {% when 'play' %}<path stroke="none" fill="currentColor" d="M6 3v18l15-9z"/>
+    {% when 'star' %}<path fill="currentColor" stroke="none" d="m12 1 3.4 7L23 9l-5.5 5.5 1.3 7.7-6.8-3.7-6.8 3.7 1.3-7.7L1 9l7.6-1z"/>
+    {% when 'spark' %}<path fill="currentColor" stroke="none" d="M12 0Q13 10.6 24 12 13 13.4 12 24 10.6 13.4 0 12 10.6 10.6 12 0"/>
+    {% when 'truck' %}<path d="M2 17V5h13v12H9m6-9h4l3 5v4h-2M3 17h1m11 0h1"/><circle cx="6.5" cy="17" r="2.3"/><circle cx="18" cy="17" r="2.3"/>
+  {% endcase %}
+</svg>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="{{ request.locale.iso_code }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <link rel="canonical" href="{{ canonical_url }}">
+    {% render 'store-icon' %}
+    <title>{% if request.page_type == 'index' %}Pristine Phone Case{% else %}{{ page_title | escape }}{% unless page_title contains shop.name %} · {{ shop.name | escape }}{% endunless %}{% endif %}</title>
+    <meta name="description" content="{{ page_description | default: 'Carry your favourite Pokémon card in a Pristine display case for selected iPhone models. Includes a Jirachi ex card and Scarlet ex booster pack.' | escape }}">
+    <meta property="og:title" content="{% if request.page_type == 'index' %}Pristine Phone Case{% else %}{{ page_title | escape }}{% endif %}">
+    <meta property="og:site_name" content="{{ shop.name | escape }}">
+    <meta property="og:url" content="{{ canonical_url }}">
+    <meta property="og:type" content="{% if product %}product{% else %}website{% endif %}">
+    <meta property="og:image" content="https:{{ 'in-hand.webp' | asset_url }}">
+    <style data-store-style>:root { --red: {{ settings.accent | default: '#da292d' }} }</style>
+    {{ 'pristine.css' | asset_url | stylesheet_tag: preload: true }}
+    {{ 'mobile.css' | asset_url | stylesheet_tag: preload: true }}
+    {% if product.handle == 'pristine-pokemon-iphone-case' %}
+      <script data-store-js src="{{ 'phone-scenes.js' | asset_url }}" defer></script>
+      <link rel="stylesheet" href="{{ 'desktop.css' | asset_url }}" media="(min-width: 761px)">
+    {% endif %}
+    <script data-store-js src="{{ 'pristine.js' | asset_url }}" defer></script>
+    {% if request.page_type == 'index' %}
+      {{ 'pristine-lineup.svg' | asset_url | preload_tag: as: 'image' }}
+      <script type="application/ld+json">
+        {"@context":"https://schema.org","@type":"Organization","name":{{ shop.name | json }},"url":{{ request.origin | json }},"logo":{% if shop.brand.square_logo %}{{ shop.brand.square_logo | image_url: width: 512 | prepend: 'https:' | json }}{% else %}{{ 'pristine-wordmark.png' | asset_url | prepend: 'https:' | json }}{% endif %}}
+      </script>
+      <script type="speculationrules">
+        {"prefetch":[{"where":{"selector_matches":".hero-action a.btn"},"eagerness":"eager"}]}
+      </script>
+    {% endif %}
+    {{ content_for_header }}
+  </head>
+  <body class="page-{{ request.page_type | handleize }}" data-root="{{ routes.root_url }}" data-country="{{ localization.country.iso_code }}">
+    <a href="#Main" class="skip">{{ 'general.skip' | t }}</a>
+    {% render 'header' %}
+    {% if request.page_type == 'index' or product.handle == 'pristine-pokemon-iphone-case' %}
+      {% render 'case-nav', product: product %}
+    {% endif %}
+    <main id="Main" tabindex="-1">
+      {{ content_for_layout }}
+      {% if request.page_type == 'index' or product.handle == 'pristine-pokemon-iphone-case' %}
+        {% section 'reviews' %}
+        {% render 'faq' %}
+      {% endif %}
+      {% if request.page_type == 'index' %}{% section 'contact' %}{% endif %}
+    </main>
+    {% render 'footer' %}
+    <dialog id="Zoom" class="lightbox" aria-label="Enlarged image">
+      <button class="dot-button" data-close aria-label="Close image">{% render 'icon', icon: 'close' %}</button>
+      <img src="{{ 'clear.webp' | asset_url }}" width="1200" height="1200" loading="lazy" alt="">
+    </dialog>
+  </body>
+</html>

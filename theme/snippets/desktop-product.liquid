@@ -1,0 +1,13 @@
+{%- capture starting -%}{% render 'starting-price', item: product %}{%- endcapture -%}
+<header class="wide-only order-intro">
+  <div>
+    {% render 'rating-link' %}
+    <h1>Buy Pristine Phone Case</h1>
+    <div class="starting-price">{{ starting }}</div>
+    <p>Choose up to three cards and three booster packs at no extra cost.</p>
+  </div>
+</header>
+<nav class="wide-only builder-index" aria-label="Case options" inert>
+  {%- assign sections = 'Model|Color|Cards|Packs|Your case and delivery' | split: '|' -%}
+  {% for name in sections %}<button type="button" data-step-link="{{ forloop.index0 }}" aria-label="{{ name }}"><span>{{ name }}</span></button>{% endfor %}
+</nav>

@@ -1,0 +1,46 @@
+{%- capture case_url -%}{%- render 'case-url' -%}{%- endcapture -%}
+{%- capture links -%}
+  <a href="{{ case_url }}">Shop cases</a>
+  <a href="{{ routes.root_url }}#how">How it works</a>
+  <a href="{% if request.page_type == 'index' %}{{ routes.root_url }}{% else %}{{ case_url }}{% endif %}#reviews">Reviews</a>
+  <a href="{% if product.handle == 'pristine-pokemon-iphone-case' %}{{ product.url }}{% else %}{{ routes.root_url }}{% endif %}#faq">FAQs</a>
+{%- endcapture -%}
+<header class="site-head">
+  <div class="bulletin" data-carousel aria-label="Announcements">
+    <button data-prev aria-label="Previous announcement">{% render 'icon', icon: 'left' %}</button>
+    <div aria-live="polite">
+      <a data-slide href="{{ case_url }}#shipping">{{ settings.included | default: 'Free shipping in Hong Kong · Ships same business day' | escape }}</a>
+      <a data-slide hidden href="{{ case_url }}">Fits 16 iPhone models · Check yours</a>
+      <a data-slide hidden href="{{ routes.root_url }}#how">How to display your favourite card</a>
+      {% if shop.refund_policy.body != blank %}<a data-slide hidden href="{{ shop.refund_policy.url }}">30-day returns · View refund policy</a>{% endif %}
+    </div>
+    <button data-next aria-label="Next announcement">{% render 'icon', icon: 'right' %}</button>
+  </div>
+  <div class="navigation wrap">
+    <button data-open="Menu" class="icon-btn mobile" aria-label="Open menu">{% render 'icon', icon:'menu' %}</button>
+    <nav class="desktop" aria-label="Main">
+      <a href="{{ routes.root_url }}">Home</a>{{ links }}
+    </nav>
+    <div class="utilities">
+      <button data-open="Search" class="icon-btn" aria-label="Search">{% render 'icon', icon: 'search' %}</button>
+      <a href="{{ routes.cart_url }}" class="icon-btn" aria-label="View bag">
+        {% render 'icon', icon: 'bag' %}<span data-count {% if cart.empty? %}hidden{% endif %}>{{ cart.item_count }}</span>
+      </a>
+    </div>
+  </div>
+</header>
+<dialog id="Menu" aria-labelledby="MenuHeading" class="drawer left">
+  <div class="drawer-heading"><h2 id="MenuHeading">Pristine</h2><button data-close class="icon-btn" aria-label="Close menu">{% render 'icon', icon: 'close' %}</button></div>
+  <nav class="mobile-links" aria-label="Mobile">
+    <a href="{{ routes.root_url }}">Home</a>{{ links }}
+    <a href="{{ case_url }}#box">What’s in the box</a>
+    <a href="{{ case_url }}#shipping">Shipping</a>
+    {% if shop.refund_policy.body != blank %}<a href="{{ shop.refund_policy.url }}">Refund policy</a>{% endif %}
+    <a href="{{ routes.root_url }}#contact">Contact us</a>
+  </nav>
+</dialog>
+<dialog id="Search" aria-label="Search" class="drawer">
+  <div class="drawer-heading"><h2>Search</h2><button data-close class="icon-btn" aria-label="Close search">{% render 'icon', icon: 'close' %}</button></div>
+  {% render 'search-form' %}
+  <a class="search-hint" href="{{ case_url }}"><img src="{{ 'iphone-17-pro-deep-blue.svg' | asset_url }}" width="74" height="74" alt="" loading="lazy">Premium Pokémon iPhone Case{% render 'icon', icon: 'arrow' %}</a>
+</dialog>

@@ -1,0 +1,7 @@
+{%- if finish != blank -%}
+  {%- assign phone = variant.option1 | handleize -%}
+  {%- assign tone = finish | replace: '(PRODUCT)RED', 'product-red' | handleize -%}
+  {{- phone | append: '-' | append: tone | append: '.svg' -}}
+{%- else -%}
+  {{- 'clear.webp' -}}
+{%- endif -%}

@@ -1,0 +1,15 @@
+<div class="order-summary" id="case-order">
+  <h2>Your new Pristine Phone Case. <em>Everything look good?</em></h2>
+  <div class="configuration">
+    <h3>Fits <span data-review-model>{{ selected.option1 | escape }}</span></h3>
+    <p class="phone-finish"><span data-review-swatch></span><span class="visually-hidden">Phone colour </span><span data-review-finish></span></p>
+    <p class="phone-note">iPhone not included.</p>
+    <ul class="spec-grid">
+      <li>{% render 'icon', icon:'cards' %}<span data-review-cards></span></li>
+      <li>{% render 'icon', icon:'pack' %}<span data-review-packs></span></li>
+    </ul>
+    <p class="fit-note summary-extra">The back holds one card at a time. Swap it whenever you like.</p>
+  </div>
+  {% render 'delivery' %}
+  <div class="order-price" aria-live="polite">{{ selected.price | money_with_currency }}</div>
+</div>

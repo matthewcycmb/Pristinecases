@@ -1,0 +1,10 @@
+{%- comment -%}Serve gallery photos at their displayed size. The img src stays full-size for zoom.{%- endcomment -%}
+{%- assign source = file | asset_url -%}
+{%- if thumbnail -%}{{ source | replace: '.webp', '_180x.webp' }} 180w, {% endif -%}
+{{ source | replace: '.webp', '_360x.webp' }} 360w, {{ source | replace: '.webp', '_540x.webp' }} 540w,
+{{ source | replace: '.webp', '_720x.webp' }} 720w,
+{% if file == 'collector.webp' or file == 'in-hand.webp' -%}
+  {{ source | replace: '.webp', '_900x.webp' }} 900w, {{ source }} 1122w
+{%- else -%}
+  {{ source }} 810w
+{%- endif -%}

@@ -1,0 +1,7 @@
+{%- if shop.brand.square_logo -%}
+  <link rel="icon" type="image/png" sizes="64x64" href="{{ shop.brand.square_logo | image_url: width: 64, height: 64 }}&amp;format=png">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ shop.brand.square_logo | image_url: width: 180, height: 180 }}&amp;format=png">
+{%- else -%}
+  <link rel="icon" type="image/png" sizes="64x64" href="{{ 'pristine-wordmark.png' | asset_img_url: '64x64' }}&amp;format=png">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ 'pristine-wordmark.png' | asset_img_url: '180x180' }}&amp;format=png">
+{%- endif -%}

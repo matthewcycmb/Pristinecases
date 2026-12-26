@@ -1,0 +1,15 @@
+{%- capture case_url -%}{% render 'case-url' %}{%- endcapture -%}
+<footer>
+  <div class="wrap footer-row">
+    {% render 'brand' %}
+    <nav aria-label="Footer">
+      <a href="{{ case_url }}">Shop cases</a>
+      <a href="{{ case_url }}#shipping">Shipping</a>
+      <a href="{{ routes.root_url }}#faq">FAQs</a>
+      <a href="{{ routes.root_url }}#contact">Contact us</a>
+      {% for policy in shop.policies %}{% if policy.body != blank %}<a href="{{ policy.url }}">{{ policy.title | escape }}</a>{% endif %}{% endfor %}
+    </nav>
+    <span>Hong Kong &nbsp;·&nbsp; {{ cart.currency.iso_code }}</span>
+  </div>
+  <div class="wrap fine-print">© {{ 'now' | date: '%Y' }} {{ shop.name | escape }}. Pristine Cases is an independent brand and is not affiliated with Pokémon or Apple.</div>
+</footer>

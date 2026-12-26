@@ -1,0 +1,18 @@
+<section class="how wrap section-space" id="how">
+  <h2>How it works</h2>
+  <ol>
+    {% assign steps = 'Sleeve|Top/Side Loader|Place Into Case|Place Phone' | split: '|' %}
+    {% for step in steps %}
+      {% assign picture = 'step-' | append: forloop.index | append: '.webp' %}
+      <li>
+        <img src="{{ picture | asset_url }}" loading="lazy" width="246" height="300" alt="">
+        <small class="kicker">Step {{ forloop.index }}</small>
+        <h3>{{ step }}</h3>
+      </li>
+    {% endfor %}
+  </ol>
+  <a class="btn" href="{% render 'case-url' %}">Shop cases {% render 'icon', icon:'arrow' %}</a>
+</section>
+{% schema %}
+{"name":"How it works","settings":[]}
+{% endschema %}

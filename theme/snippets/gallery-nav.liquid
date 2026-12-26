@@ -1,0 +1,9 @@
+<div class="slide-nav">
+  <button type="button" class="icon-btn" aria-label="Previous {{ label }}" data-prev>{% render 'icon', icon: 'left' %}</button>
+  <span class="indicators">
+    {% for i in (1..count) %}
+      <button type="button" data-index="{{ forloop.index0 }}" aria-label="Show {{ label }} {{ i }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}"></button>
+    {% endfor %}
+  </span>
+  <button type="button" class="icon-btn" aria-label="Next {{ label }}" data-next>{% render 'icon', icon: 'right' %}</button>
+</div>

@@ -1,0 +1,197 @@
+"""Mobile builder position, motion and gesture regression checks on the theme preview or captured store."""
+import os
+import sys
+from urllib.parse import urlparse
+
+from playwright.sync_api import sync_playwright, expect
+
+from parity import HOST, captured_store
+
+SITE = os.environ.get('PRISTINE_URL',HOST).rstrip('/')
+assert SITE == HOST or urlparse(SITE).hostname.endswith('.shopifypreview.com')
+URL = SITE + '/products/pristine-pokemon-iphone-case?country=HK&pb=0'
+
+
+def builder(page):
+    if SITE==HOST:
+        page.route('**/*',captured_store)
+    page.set_default_timeout(12000)
+    page.goto(URL, wait_until='domcontentloaded')
+    page.wait_for_function('document.querySelector(".steps")?.hidden === false')
+    page.locator('[data-case]').evaluate("n=>n.decode()")
+    expect(page.locator('.phone-info .case-title')).to_be_visible()
+    expect(page.locator('.model-panel legend')).to_be_visible()
+    expect(page.locator('.bundle-pack')).to_be_visible()
+    page.evaluate("document.fonts.ready")
+    page.wait_for_timeout(400)
+
+
+def jump(page, selector):
+    page.locator(selector).evaluate("el=>el.scrollIntoView({block:'start',behavior:'instant'})")
+
+
+def geometry(browser, width, height):
+    page = browser.new_page(viewport=dict(width=width,height=height), has_touch=True,
+                            is_mobile=True, reduced_motion='reduce')
+    builder(page)
+    assert page.evaluate('document.documentElement.scrollWidth===innerWidth')
+    opening_height = page.locator('[data-case]').bounding_box()['height']
+    assert page.locator('[name=add]').evaluate('''button=>{
+        const bar = button.closest('.order-actions'), css = getComputedStyle(bar);
+        const available = bar.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+        return Math.abs(button.getBoundingClientRect().width - available) < 1;
+    }''')
+    overlap = []
+    for name, end in [('model','.model-list'), ('colour','.colour-list'),
+                      ('cards','.cards-panel .qty-options'), ('packs','.packs-panel .qty-options')]:
+        jump(page, '.'+name+'-panel')
+        page.wait_for_timeout(120)
+        expect(page.locator('.gallery .slide-nav')).to_be_hidden()
+        photo = page.locator('[data-case]').bounding_box()
+        frame = page.locator('.gallery-stage').bounding_box()
+        assert photo['height']>opening_height+40 and photo['height']<frame['height']
+        assert abs(photo['y']+photo['height']/2-frame['y']-frame['height']/2)<1
+        if name != 'packs':
+            assert abs(photo['x']+photo['width']/2-frame['x']-frame['width']/2)<1
+        result = page.evaluate("""([name,end])=>{
+          const box = s=>document.querySelector(s).getBoundingClientRect();
+          const gap = box('.'+name+'-panel').top - box('.gallery').bottom;
+          const remaining = box('.order-actions').top - box(end).bottom;
+          return [Math.round(gap),Math.round(remaining)]
+        }""", [name,end])
+        if result[1]<-2 or abs(result[0])>2:
+            overlap.append((name,result))
+    jump(page,'.order-summary')
+    expect(page.locator('.order-summary h2')).to_be_in_viewport(ratio=1)
+    expect(page.locator('.purchase [name=add]')).to_be_in_viewport(ratio=1)
+    jump(page,'.order-price')
+    expect(page.locator('.purchase [data-short]')).to_be_hidden()
+    expect(page.locator('.purchase [name=add]')).to_be_in_viewport(ratio=1)
+    expect(page.locator('.summary,[data-edit]')).to_have_count(0)
+    print(browser.browser_type.name, width, height, 'obstructions', overlap)
+    page.close()
+    return not overlap
+
+
+def motion(browser, reduced):
+    page = browser.new_page(viewport=dict(width=390,height=844), has_touch=True,
+                            is_mobile=True, reduced_motion='reduce' if reduced else 'no-preference')
+    builder(page)
+    def sample():
+        # Wait for both the scroll event and its requested paint even when the
+        # browser is throttling an off-screen WebKit window.
+        page.evaluate("() => new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))")
+        return page.evaluate("""()=>{
+          const get=selector=>getComputedStyle(document.querySelector(selector));
+          const {height,x}=document.querySelector('[data-case]').getBoundingClientRect();
+          const image=document.querySelector('[data-case]');
+          if (!image.naturalWidth || image.src.includes('#empty') || get('[data-case]').opacity!=='1'
+              || document.querySelector('.empty-insert')) throw new Error('The case must keep the card visible');
+          return [height,x,Number(get('.bundle-pack').opacity)]
+        }""")
+    initial = sample()
+    nav = page.locator('.gallery .slide-nav')
+    expect(nav).to_be_visible()
+    jump(page,'.phone-info')
+    page.evaluate("scrollBy({top:document.querySelector('.phone-info').offsetHeight*.45,behavior:'instant'})")
+    partway = sample()
+    jump(page,'.model-panel')
+    model = sample()
+    expect(nav).to_be_hidden()
+    jump(page,'.colour-panel')
+    colour = sample()
+    assert initial[0]<model[0] and model==colour and model[2]==0
+    if reduced:
+        assert partway==initial
+    else:
+        assert initial[0]<partway[0]<model[0],(initial,partway,model)
+    expect(page.locator('.colour-panel legend')).to_have_text('Color. Pick your color.')
+    expect(page.locator('.colour-panel p,.colour-description,[data-finish]')).to_have_count(0)
+    expect(page.locator('.colour-choice .swatch').first).to_have_css('width','32px')
+    expect(page.locator('.purchase [name=add]')).to_have_css('background-color','rgb(0, 0, 0)')
+    expect(page.locator('.icon-heart,[data-save-case],[data-saved-link],[data-save-status]')).to_have_count(0)
+    page.locator('[name=colour][value="Cosmic Orange"]').tap()
+    page.locator('[data-case]').evaluate('i=>i.decode()')
+    page.wait_for_timeout(420)
+    expect(page.locator('.prior-finish')).to_have_count(0)
+    assert 'cosmic-orange' in page.locator('[data-case]').get_attribute('src')
+    page.evaluate("""()=>{
+      const el=document.querySelector('.colour-panel');
+      window.scrollBy({top:el.offsetHeight*.39,behavior:'instant'})
+    }""")
+    moving = sample()
+    jump(page, '.cards-panel')
+    cards = sample()
+    assert moving==cards==model,(moving,cards,model)
+    page.locator('[name=cards][value="2"]').tap()
+    expect(page.locator('[data-card-count]')).to_have_text('×2')
+    expect(page.locator('.packshot img[src*="jirachi"]')).to_have_count(0)
+    jump(page,'.packs-panel')
+    packs=sample()
+    page.locator('[name=packs][value="3"]').tap()
+    expect(page.locator('[data-pack-count]')).to_have_text('×3')
+    expect(page.locator('.bundle-pack img')).to_have_count(1)
+    expect(page.locator('.purchase [data-price]')).to_have_text('$399')
+    jump(page,'.order-summary')
+    recap=sample()
+    assert recap==packs and packs[0]==model[0] and packs[1]<cards[1] and packs[2]==1, (model, cards, packs, recap)
+    expect(page.locator('.order-price')).to_have_text('HK$399.00')
+    jump(page,'.cards-panel')
+    assert sample()==cards
+    jump(page,'.config-controls > .phone-info')
+    final=sample()
+    assert final==initial,(initial,final)
+    expect(nav).to_be_visible()
+    expect(nav).to_have_css('opacity','1')
+    print(browser.browser_type.name, 'reduced' if reduced else 'normal', 'case, cards, packs, reversal', initial,moving,cards,packs,recap)
+    anim = page.evaluate("""()=>{
+      document.querySelector('.gallery [data-next]').click();
+      return document.querySelector('.photo-in-hand').getAnimations().map(a=>a.effect.getTiming().duration);
+    }""")
+    assert anim == ([] if reduced else [340]), anim
+    expect(page.locator('.gallery [data-index="1"]')).to_have_attribute('aria-pressed','true')
+    if browser.browser_type.name=='chromium' and not reduced:
+        jump(page,'.model-panel')
+        expect(nav).to_be_hidden()
+        expect(page.locator('.photo-in-hand')).to_be_visible()
+        # Drive a touch gesture through the browser to check pointer cancellation and tap suppression.
+        session = page.context.new_cdp_session(page)
+        def touch(kind, x):
+            points = [] if kind=='End' else [dict(x=x,y=170)]
+            session.send('Input.dispatchTouchEvent',dict(type='touch'+kind,touchPoints=points))
+        touch('Start',302)
+        for x in range(282,64,-22):
+            touch('Move',x)
+        touch('End',0)
+        expect(page.locator('.gallery [data-index="2"]')).to_have_attribute('aria-pressed','true')
+        expect(page.locator('#Zoom')).not_to_be_visible()
+        print('Touch swipe advanced one gallery photo without triggering zoom')
+    page.goto(SITE+'/?country=HK&pb=0',wait_until='domcontentloaded')
+    expect(page.locator('.hero img')).to_have_count(1)
+    expect(page.locator('.bulletin')).to_be_visible()
+    expect(page.locator('#Compare,.media-block :is(a,button,h3)')).to_have_count(0)
+    expect(page.locator('.hero-copy p')).to_have_text('Your favourite cards. On display.')
+    expect(page.locator('#highlights-heading')).to_have_text('Showoff your best card.')
+    expect(page.locator('.hero .starting-price')).to_have_text('$399 HKD')
+    expect(page.locator('.hero-action .btn')).to_have_count(1)
+    expect(page.locator('.hero-action .btn')).to_have_css('background-color','rgb(0, 0, 0)')
+    price=page.locator('.hero-action > .starting-price').bounding_box()
+    buy=page.locator('.hero-action .btn').bounding_box()
+    assert buy['y'] + buy['height'] < price['y'] and abs(price['x']+price['width']/2-buy['x']-buy['width']/2)<1
+    print('PASS three cases, price placement and clean highlights')
+    page.close()
+
+
+if __name__ == '__main__':
+    with sync_playwright() as driver:
+        all_clear = True
+        for engine in (driver.webkit, driver.chromium):
+            if len(sys.argv)>1 and engine.name!=sys.argv[1]: continue
+            browser = engine.launch(**({'channel':'chrome'} if engine.name == 'chromium' else {}))
+            for reduced in (False,True):
+                motion(browser,reduced)
+            for w,h in [(320,568),(375,710),(390,745),(390,844),(430,932)]:
+                all_clear &= geometry(browser,w,h)
+            browser.close()
+        assert all_clear
+        print('PASS mobile layout, gallery and motion checks')

@@ -1,0 +1,7 @@
+<section class="wrap basic">
+  <h1>{{ collection.title | escape }}</h1>
+  {% paginate collection.products by 12 %}
+    <div class="results">{% for item in collection.products %}{% render 'result', item:item %}{% else %}<p>This collection is empty.</p>{% endfor %}</div>
+    {{ paginate | default_pagination }}
+  {% endpaginate %}
+</section>

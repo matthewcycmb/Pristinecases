@@ -1,0 +1,78 @@
+{% layout none %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Pristine Phone Case · Mobile preview</title>
+  {% render 'store-icon' %}
+  {{ 'mobile-preview.css' | asset_url | stylesheet_tag }}
+</head>
+<body>
+  <aside>
+    <img class="brand" src="{{ 'pristine-wordmark.png' | asset_img_url: '180x180' }}" width="72" height="72" alt="Pristine Cases">
+    <h1>Mobile preview</h1>
+    <p id="state" role="status">Loading storefront…</p>
+    <nav aria-label="Preview page">
+      <button data-href="/" aria-pressed="true">Home</button>
+      <button data-href="/products/pristine-pokemon-iphone-case">Case builder</button>
+      <button data-href="/cart">Bag</button>
+    </nav>
+    <label for="size">Viewport</label>
+    <select id="size">
+      <option value="320,480">320 × 480</option>
+      <option value="320,568">320 × 568</option>
+      <option value="375,667">375 × 667</option>
+      <option value="375,710">375 × 710</option>
+      <option value="375,812">375 × 812</option>
+      <option value="390,699">390 × 699</option>
+      <option value="390,745">390 × 745</option>
+      <option value="390,844" selected>390 × 844</option>
+      <option value="393,852">393 × 852</option>
+      <option value="402,874">402 × 874</option>
+      <option value="414,736">414 × 736</option>
+      <option value="414,896">414 × 896</option>
+      <option value="420,912">420 × 912</option>
+      <option value="428,926">428 × 926</option>
+      <option value="430,932">430 × 932</option>
+      <option value="440,956">440 × 956</option>
+    </select>
+    <div class="row">
+      <button id="scale" aria-pressed="false">Fit to window</button>
+      <button id="reload" aria-label="Reload preview" title="Reload preview">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v6h-6M20 10a8.5 8.5 0 1 0-.2 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <p id="hint">Live Shopify data. Bag changes carry over to the store.</p>
+    <a id="external" href="{{ routes.root_url }}" target="_blank" rel="noopener">Open storefront ↗</a>
+  </aside>
+  <main>
+    <div id="canvas">
+      <div id="device">
+        <i class="side-key action" aria-hidden="true"></i>
+        <i class="side-key louder" aria-hidden="true"></i>
+        <i class="side-key quieter" aria-hidden="true"></i>
+        <i class="side-key power" aria-hidden="true"></i>
+        <div id="display">
+          <div class="statusbar" aria-hidden="true">
+            <time id="clock">9:41</time>
+            <span class="island"></span>
+            <svg width="77" height="14" viewBox="0 0 77 14" fill="currentColor">
+              <rect x="0" y="8" width="3.4" height="5" rx=".9"/><rect x="5" y="6" width="3.4" height="7" rx=".9"/>
+              <rect x="10" y="3.5" width="3.4" height="9.5" rx=".9"/><rect x="15" y="1" width="3.4" height="12" rx=".9"/>
+              <path d="M24 4a14.4 14.4 0 0 1 20 0l-2.1 2.2a11.4 11.4 0 0 0-15.8 0Zm3.6 3.7a9.3 9.3 0 0 1 12.8 0l-2 2.15a6.4 6.4 0 0 0-8.8 0Zm3.5 3.6a4.25 4.25 0 0 1 5.8 0L34 14Z"/>
+              <rect x="50" y="1.2" width="24" height="11.6" rx="3.6" fill="none" stroke="currentColor" opacity=".4"/>
+              <rect x="51.6" y="2.8" width="20.8" height="8.4" rx="2.3"/><path d="M75.4 5a2.1 2.1 0 0 1 0 4Z" opacity=".55"/>
+            </svg>
+          </div>
+          <iframe id="phone" title="Pristine Cases mobile storefront"></iframe>
+          <div class="homebar" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <button id="tools" aria-expanded="false" aria-label="Preview controls">•••</button>
+  <script src="{{ 'mobile-preview.js' | asset_url }}" defer></script>
+</body>
+</html>

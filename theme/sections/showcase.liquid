@@ -1,0 +1,53 @@
+<section class="showcase" id="showcase" aria-labelledby="highlights-heading">
+  <div class="wrap">
+    <div class="title-block">
+      <h2 id="highlights-heading">Showoff your best card.</h2>
+    </div>
+    <div class="features">
+      <div class="media-block">
+        <img class="cover" src="{{ 'collector.webp' | asset_url }}"
+          srcset="{% render 'photo-srcset', file: 'collector.webp' %}"
+          sizes="auto, (max-width: 760px) calc(100vw - 44px), clamp(480px, 38vw, 610px)"
+          width="1122" height="1402" loading="lazy" decoding="async" fetchpriority="low" alt="Clear case beside a Pokémon card collection">
+      </div>
+      <div class="media-block">
+        <picture>
+          <source media="(max-width:760px)" srcset="{% render 'photo-srcset', file: 'whitehand.webp' %}" sizes="calc(100vw - 44px)">
+          <img class="cover" src="{{ 'in-hand.webp' | asset_url }}"
+            srcset="{% render 'photo-srcset', file: 'in-hand.webp' %}"
+            sizes="auto, clamp(480px, 38vw, 610px)"
+            width="1122" height="1402" alt="Clear case in hand" loading="lazy" decoding="async" fetchpriority="low">
+        </picture>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="bundle wrap section-space" id="specs" aria-labelledby="bundle-heading">
+  <div class="title-block">
+    <h2 id="bundle-heading">3 items in 1 box.</h2>
+  </div>
+  <p class="case-fit">Fits 16 iPhone models. The window holds one card in a sleeve and a rigid top loader.</p>
+  <div class="bundle-items">
+    {% assign pieces = 'clear|jirachi|booster' | split:'|' %}
+    {% assign names = 'Pristine Phone Case|Jirachi ex card|Scarlet ex booster pack' | split:'|' %}
+    {% for piece in pieces %}
+      {% assign asset = piece | append:'.webp' %}
+      <button data-zoom aria-label="Enlarge {{ names[forloop.index0] }}">
+        <img src="{{ asset | asset_url }}" width="440" height="440" alt="{{ names[forloop.index0] | escape }}" loading="lazy">
+      </button>
+    {% endfor %}
+  </div>
+</section>
+<section class="community section-space" aria-labelledby="community-heading" data-community>
+  <div class="wrap title-block">
+    <h2 id="community-heading">{{ section.settings.heading | escape }}</h2>
+    <div class="rail-controls">
+      <button class="icon-btn" data-back aria-label="Previous collector photo">{% render 'icon', icon:'left' %}</button>
+      <button class="icon-btn" data-forward aria-label="Next collector photo">{% render 'icon', icon:'right' %}</button>
+    </div>
+  </div>
+  {% render 'lookbook' %}
+</section>
+{% schema %}
+{"name":"Showcase","settings":[{"type":"text","id":"heading","label":"Title","default":"Your Collection, Showcased."}]}
+{% endschema %}

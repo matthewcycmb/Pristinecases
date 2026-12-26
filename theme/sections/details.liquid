@@ -1,0 +1,48 @@
+{% if product.handle == 'pristine-pokemon-iphone-case' %}
+  <section class="box wrap section-space center" id="box">
+    <h2>What’s in the Box</h2>
+    <div class="box-slides" data-carousel role="region" aria-label="Box contents">
+      {% assign assets = 'clear.webp|jirachi.webp|booster.webp' | split:'|' %}
+      {% assign labels = 'Display case|Jirachi ex card|Scarlet ex booster pack' | split:'|' %}
+      {% for file in assets %}
+        <figure data-slide {% unless forloop.first %}hidden{% endunless %}>
+          <img loading="lazy" src="{{ file | asset_url }}" width="350" height="350" alt="{{ labels[forloop.index0] }}">
+        </figure>
+      {% endfor %}
+      {% render 'gallery-nav', label:'box item', count:3 %}
+    </div>
+  </section>
+  <section class="quality wrap" id="specs">
+    <h2 class="phone-only">Highest Quality</h2>
+    <div class="quality-image">
+      <div class="specs">
+        <p><strong>2</strong>layers of card protection</p>
+        <p><strong>16</strong>iPhone models</p>
+      </div>
+      <img loading="lazy" src="{{ 'clear.webp' | asset_url }}" width="1248" height="1248" alt="Clear display window and raised edge of the case">
+    </div>
+    <div>
+      <p class="kicker">{% render 'icon', icon:'spark' %} The details</p>
+      <h2>Made for collectors.</h2>
+      <p>A sleeve and a rigid top loader protect your card inside the display window.</p>
+      <details><summary>Will it fit my iPhone?</summary><p>Find your Model Name in Settings → General → About. Choose the exact name in the <a href="#product">case builder</a>. Screen size alone can’t tell you which case fits. We offer iPhone 13, 14, 16 and 17 in standard, Pro and Pro Max sizes, plus iPhone 15, 15 Pro Max, 18 Pro and 18 Pro Max.</p></details>
+      <details><summary>Can I change the card?</summary><p>Yes. Take off the case, swap the card in the display window, then fit your phone back in place. <a href="{{ routes.root_url }}#how">See the steps</a></p></details>
+      <details id="shipping"><summary>Shipping in Hong Kong</summary>
+        <p>Standard shipping is free on every Hong Kong order. {% render 'dispatch' %}</p>
+        {% render 'arrival' %}
+      </details>
+    </div>
+  </section>
+  <section class="spotlight section-space center wrap">
+    <h2>Your Collection, Showcased.</h2>
+    {% render 'lookbook' %}
+    <div data-carousel role="region" aria-label="Collector gallery">
+      <figure data-slide><img loading="lazy" src="{{ 'in-hand.webp' | asset_url }}" alt="Clear case in daylight" width="1122" height="1402"></figure>
+      <figure data-slide hidden><img loading="lazy" src="{{ 'collector.webp' | asset_url }}" alt="Clear case on a collector’s desk" width="1122" height="1402"></figure>
+      {% render 'gallery-nav', label:'collector photo', count:2 %}
+    </div>
+  </section>
+{% endif %}
+{% schema %}
+{"name":"Box and details","settings":[]}
+{% endschema %}

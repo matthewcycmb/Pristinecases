@@ -1,0 +1,7 @@
+<a class="rating-link" href="#reviews">
+  {%- capture five_stars -%}{% for i in (1..5) %}{% render 'icon', icon: 'star' %}{% endfor %}{%- endcapture -%}
+  <span class="rating-scale" aria-hidden="true">
+    <span>{{ five_stars }}</span><span class="rating-fill">{{ five_stars }}</span>
+  </span>
+  <span data-average>0 reviews</span>
+</a>

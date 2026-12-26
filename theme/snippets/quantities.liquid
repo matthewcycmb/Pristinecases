@@ -1,0 +1,16 @@
+<fieldset class="{{ kind }}-panel" data-panel>
+  <legend>{% if kind == 'cards' %}Cards. <em>Choose your favorite.</em>{% else %}Packs. <em>Choose how many.</em>{% endif %}</legend>
+  <div class="qty-options">
+    {% for count in (1..3) %}
+      <label class="option">
+        <input type="radio" name="{{ kind }}" value="{{ count }}" {% if count == 1 %}checked{% endif %}>
+        <span class="stack" data-amount="{{ count }}">
+          {% for n in (1..count) %}<img src="{{ image | asset_url }}" alt="" width="90" height="128" loading="lazy">{% endfor %}
+        </span>
+        <b><span class="wide-only">{{ name }} · </span>{{ count }} {% if kind == 'cards' %}card{% else %}pack{% endif %}{% if count > 1 %}s{% endif %}</b>
+        <small data-surcharge></small>
+      </label>
+    {% endfor %}
+  </div>
+  <p class="hint">Choose up to three {{ name }} {% if kind == 'cards' %}cards{% else %}booster packs{% endif %} at no extra cost.</p>
+</fieldset>

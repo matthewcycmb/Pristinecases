@@ -1,0 +1,5 @@
+<div class="phone-info phone-only">
+  {% render 'rating-link' %}
+  <h1 class="case-title">Buy Pristine Phone Case</h1>
+  <div class="intro-value"><span data-from {% unless product.price_varies and selected.price == product.price_min %}hidden{% endunless %}>From </span><span data-price>{{ selected.price | money_without_trailing_zeros }} {{ cart.currency.iso_code }}</span></div>
+</div>

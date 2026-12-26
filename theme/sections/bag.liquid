@@ -1,0 +1,96 @@
+<div class="bag" data-bag="{{ cart.item_count }}">
+  {%- capture total -%}{% render 'bag-money', amount:cart.total_price %}{%- endcapture -%}
+  {% if cart.empty? %}
+    <div class="bag-intro empty-bag">
+      <h1 tabindex="-1" data-bag-title>Your bag is empty.</h1>
+      <p>Choose your iPhone, card and booster pack.</p>
+      <a href="{% render 'case-url' %}" class="btn">Shop cases {% render 'icon', icon:'arrow' %}</a>
+    </div>
+  {% else %}
+    <form action="{{ routes.cart_url }}" method="post" id="CartForm">
+      <div class="bag-intro">
+        <h1 data-bag-title tabindex="-1">Your bag total is <span data-amount>{{ total }}</span>.</h1>
+        <p>{{ settings.shipping | default:'Free standard shipping in Hong Kong' | escape }}.</p>
+        <button type="submit" class="btn" name="checkout">Check Out</button>
+      </div>
+      {% for item in cart.items %}
+        {%- assign phone_colour = item.properties['iPhone colour'] -%}
+        {%- assign item_link = item.url -%}
+        {%- assign is_case = false -%}
+        {% if item.product.handle == 'pristine-pokemon-iphone-case' %}
+          {%- assign is_case = true -%}
+          {%- assign item_link = item.product.url | append:'?variant=' | append:item.variant.id -%}
+          {% if phone_colour != blank %}
+            {%- assign encoded = phone_colour | url_encode -%}
+            {%- assign item_link = item_link | append: '&phone_colour=' | append: encoded -%}
+          {% endif %}
+        {% endif %}
+        <article class="bag-row">
+          <a href="{{ item_link | escape }}" class="cart-image">
+            {% if is_case %}
+              {% capture case_photo %}{% render 'variant-image', variant: item.variant, finish: phone_colour %}{% endcapture %}
+              <img src="{{ case_photo | asset_url }}" width="260" height="260" alt="Clear case for {{ item.variant.option1 | escape }}{% if phone_colour != blank %} in {{ phone_colour | escape }}{% endif %}">
+            {% elsif item.image %}{{ item.image | image_url: width:520 | image_tag }}{% endif %}
+          </a>
+          <div class="bag-description">
+            <h2><a class="line-link" href="{{ item_link | escape }}">{% if is_case %}Pristine Phone Case<span class="bag-wide"> for {{ item.variant.option1 | escape }}</span>{% else %}{{ item.product.title | escape }}{% endif %}</a></h2>
+            {% if is_case %}
+              <p class="line-summary">{{ item.variant.option1 | escape }} · {{ item.variant.option3 | replace: ' + ', ' · ' | escape }}</p>
+              <div class="bag-wide">
+                {% if phone_colour != blank %}<p class="line-finish">iPhone colour · {{ phone_colour | escape }}</p>{% endif %}
+                <p class="line-bundle">{{ item.variant.option3 | escape }}</p>
+              </div>
+              <details class="line-details">
+                <summary><span>Show product details</span><span>Hide product details</span>{% render 'icon', icon:'right' %}</summary>
+                {% if phone_colour != blank %}<p class="line-colour">iPhone colour · {{ phone_colour | escape }}</p>{% endif %}
+                <p>Clear case with a single card window. Your bundle includes Jirachi ex and Scarlet ex.</p>
+                <a href="{{ item_link | escape }}">View configuration</a>
+              </details>
+            {% else %}
+              {% if phone_colour != blank %}<p class="line-finish">iPhone colour · {{ phone_colour | escape }}</p>{% endif %}
+              <p class="line-bundle">{{ item.variant.title | escape }}</p>
+            {% endif %}
+            {% for discount in item.line_level_discount_allocations %}<p>{{ discount.discount_application.title | escape }} (−{{ discount.amount | money }})</p>{% endfor %}
+          </div>
+          <label class="quantity-picker">
+            <span class="visually-hidden">Quantity for {{ item.title | escape }} {{ phone_colour | escape }}</span>
+            <select data-quantity data-current="{{ item.quantity }}" data-key="{{ item.key | escape }}">
+              {% for n in (1..10) %}<option value="{{ n }}"{% if item.quantity == n %} selected{% endif %}>{{ n }}</option>{% endfor %}
+              {% if item.quantity > 10 %}<option value="{{ item.quantity }}" selected>{{ item.quantity }}</option>{% endif %}
+            </select>
+            {% render 'icon', icon:'right' %}
+          </label>
+          <div class="line-amount">
+            <b>{% render 'bag-money', amount:item.final_line_price %}</b>
+            <a class="remove" href="{{ item.url_to_remove }}" data-change="0" data-key="{{ item.key | escape }}">Remove</a>
+          </div>
+        </article>
+      {% endfor %}
+      <div class="bag-totals">
+        {% render 'delivery' %}
+        <div class="subtotal"><span>Subtotal</span><span data-subtotal>{% render 'bag-money', amount:cart.items_subtotal_price %}</span></div>
+        {% for discount in cart.cart_level_discount_applications %}
+          <div class="subtotal"><span>{{ discount.title | escape }}</span><span>−{% render 'bag-money', amount:discount.total_allocated_amount %}</span></div>
+        {% endfor %}
+        <div class="subtotal"><span>Standard shipping in Hong Kong</span><span>Free</span></div>
+        <div class="bag-total"><strong>Total</strong><strong data-amount>{{ total }}</strong></div>
+        <div class="bag-terms">Taxes included · <a href="{{ shop.refund_policy.url | default: '/policies/refund-policy' }}">30-day returns</a></div>
+        <div class="bag-buttons" id="payment-options">
+          <button type="submit" class="btn" name="checkout">Check Out</button>
+          {% if additional_checkout_buttons %}
+            <div class="express additional-checkout-buttons--vertical" data-express>{{ content_for_additional_checkout_buttons }}</div>
+            <a class="preview-wallets" href="{{ routes.cart_url }}?country={{ localization.country.iso_code }}#payment-options" target="_blank" rel="noopener">Open wallet options on Shopify ↗</a>
+          {% endif %}
+        </div>
+        {% render 'trustbox' %}
+        {% assign customers = settings.hk_happy_customers | default: 0 | floor %}
+        {% if customers > 0 %}<p class="customer-line">{{ customers }} happy {% if customers == 1 %}customer{% else %}customers{% endif %} in Hong Kong</p>{% endif %}
+      </div>
+    </form>
+  {% endif %}
+  <p class="error" role="alert" data-bag-error hidden></p>
+  <p class="bag-help">Need help with your order? <a href="{{ routes.root_url }}#faq">Search FAQs</a> or <a href="{{ routes.root_url }}#contact">contact us</a>.</p>
+</div>
+{% schema %}
+{"name":"Shopping bag","settings":[]}
+{% endschema %}

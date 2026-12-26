@@ -1,0 +1,854 @@
+(() => {
+  'use strict';
+  const one = (sel, el = document) => el.querySelector(sel);
+  const all = (sel, el = document) => Array.from(el.querySelectorAll(sel));
+  const root = document.body.dataset.root;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const mobile = matchMedia('(max-width: 760px)');
+  const compact = matchMedia('(max-width:760px), (max-height:520px) and (orientation:landscape) and (pointer:coarse)');
+  const motion = {duration: 340, easing: 'cubic-bezier(.22,.68,.24,1)'};
+  function animateIn(el, from) {
+    if (!reducedMotion.matches && el?.animate) el.animate([from, {opacity: 1, transform: 'none'}], motion);
+  }
+  const carousels = new WeakMap();
+
+  function openDialog(dialog) {
+    if (!dialog || dialog.open) return;
+    dialog.showModal();
+    one('input[type=search]', dialog)?.focus();
+  }
+
+  all('dialog').forEach(dialog => {
+    dialog.addEventListener('click', e => {
+      const rect = dialog.getBoundingClientRect();
+      if (e.target.closest('[data-close], a:not([data-change])') ||
+         (e.target === dialog && (e.clientX < rect.left || e.clientX > rect.right ||
+                                  e.clientY < rect.top || e.clientY > rect.bottom))) dialog.close();
+    });
+  });
+  document.addEventListener('click', event => {
+    const trigger = event.target.closest('[data-open], [data-zoom]');
+    if (!trigger) return;
+    if (trigger.hasAttribute('data-zoom')) {
+      const origin = one('img', trigger);
+      const photo = one('#Zoom img');
+      photo.src = origin.src;
+      photo.loading = 'eager';
+      photo.alt = origin.alt;
+      openDialog(one('#Zoom'));
+    } else {
+      const dialog = document.getElementById(trigger.dataset.open);
+      if (dialog) { event.preventDefault(); openDialog(dialog); }
+    }
+  });
+
+  function setupCarousel(el) {
+    if (carousels.has(el)) return;
+    const slides = all('[data-slide]', el);
+    const dots = all('[data-index]', el);
+    let index = 0;
+    function show(i) {
+      const direction = i < index ? -1 : 1;
+      const old = index;
+      index = (i + slides.length) % slides.length;
+      // A chosen slide can start loading immediately, even while it is hidden.
+      const image = one('img', slides[index]);
+      if (image) image.loading = 'eager';
+      slides.forEach((s, n) => s.hidden = n !== index);
+      el.dispatchEvent(new Event('pristine:slide'));
+      dots.forEach((dot, n) => dot.setAttribute('aria-pressed', String(n === index)));
+      if (old !== index) animateIn(slides[index], {opacity: 0.4, transform: 'translateX(' + direction * 12 + '%)'});
+    }
+    carousels.set(el, show);
+    one('[data-prev]', el).onclick = () => show(index - 1);
+    one('[data-next]', el).onclick = () => show(index + 1);
+    dots.forEach((d, i) => d.onclick = () => show(i));
+    el.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        show(index + (e.key === 'ArrowRight' ? 1 : -1));
+        if (e.target.matches('[data-index]')) dots[index].focus();
+        else if (e.target.matches('[data-slide]')) slides[index].focus();
+      }
+    });
+    let start, lastSwipe = 0;
+    el.addEventListener('pointerdown', e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      start = {x: e.clientX, y: e.clientY};
+    });
+    el.addEventListener('pointercancel', () => start = null);
+    el.addEventListener('pointerup', e => {
+      if (!start) return;
+      const dx = e.clientX - start.x;
+      const dy = e.clientY - start.y;
+      start = null;
+      if (Math.abs(dx) > Math.max(36, Math.abs(dy) * 1.5)) {
+        show(index + (dx > 0 ? -1 : 1));
+        lastSwipe = Date.now();
+      }
+    });
+    el.addEventListener('click', e => {
+      if (Date.now() - lastSwipe < 300) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+  }
+
+  const clamp01 = n => Math.min(1, Math.max(0, n));
+  const smooth = n => n * n * (3 - 2 * n);
+  function onFrame(element, update) {
+    let pending = false;
+    function refresh() {
+      pending = false;
+      if (!element.isConnected) {
+        window.removeEventListener('scroll', queue);
+        window.removeEventListener('resize', queue);
+        reducedMotion.removeEventListener('change', queue);
+        return;
+      }
+      update();
+    }
+    function queue() {
+      if (!pending) { pending = true; requestAnimationFrame(refresh); }
+    }
+    window.addEventListener('scroll', queue, {passive:true});
+    window.addEventListener('resize', queue);
+    reducedMotion.addEventListener('change', queue);
+    refresh();
+  }
+
+  function setupReveals(scope) {
+    if (reducedMotion.matches || !('IntersectionObserver' in window)) return;
+    // Paint the first screen at full opacity, even when opening a deep link.
+    let firstPass = true;
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(({target,isIntersecting}) => {
+        if (!isIntersecting) return;
+        observer.unobserve(target);
+        if (!firstPass && !reducedMotion.matches) {
+          const media = target.matches('.media-block, .quality-image, .bundle-items button');
+          target.animate([
+            {opacity:media ? .62 : .25, transform:media ? 'translateY(14px) scale(.965)' : 'translateY(17px)'},
+            {opacity:1,transform:'none'}
+          ],{duration:media ? 720 : 560, easing:'cubic-bezier(.22,.72,.15,1)'});
+        }
+      });
+      firstPass = false;
+    }, {rootMargin:'0px 0px -32px'});
+    const targets = '.media-block, .title-block, .bundle-items button, .how h2, .how li, .box h2, .quality h2, .quality-image, .spotlight h2, .review-top';
+    all(targets, scope).forEach(node => observer.observe(node));
+  }
+
+  function setupMobileScene(gallery) {
+    const stage = one('.packshot', gallery);
+    const controls = one('.slide-nav', gallery);
+    let previous = -1, focus = 0;
+    // Let the controls fade out before the expanding photo reaches them.
+    function framePhoto(next) {
+      if (next === focus) return;
+      focus = next;
+      const opacity = clamp01(1 - 4 * focus);
+      controls.hidden = opacity === 0;
+      controls.style.opacity = String(opacity);
+      gallery.style.setProperty('--controls-space', (1 - focus).toFixed(3));
+    }
+    return (height, anchors) => {
+      if (!height) {
+        if (previous === -1) return;
+        framePhoto(0);
+        previous = -1;
+        stage.style.removeProperty('--pack');
+        return;
+      }
+      const style = getComputedStyle(gallery);
+      const line = height + (parseFloat(style.top) || 0);
+      let i = 0;
+      while (i < anchors.length-2 && anchors[i+1] <= line) i++;
+      const fraction = clamp01((line - anchors[i]) / Math.max(1, anchors[i+1] - anchors[i]));
+      const amount = reducedMotion.matches ? Math.round(fraction) : smooth(clamp01((fraction - .12)/.8));
+      const progress = i + amount;
+      // Stop enlarging at Model. Short landscape layouts scroll the whole gallery away.
+      framePhoto(style.position === 'sticky' ? Math.min(1, progress) : 0);
+      if (previous === progress) return;
+      // Keep the chosen angle while comparing phones. Restore the bundle at the pack step.
+      if (progress >= 3 && previous < 3) carousels.get(gallery)?.(0);
+      if (progress >= 3 || previous >= 3) stage.style.setProperty('--pack', clamp01(progress-3).toFixed(3));
+      previous = progress;
+    };
+  }
+
+  function updateCount(count) {
+    all('[data-count]').forEach(el => {
+      el.textContent = count;
+      el.hidden = Number(count) === 0;
+    });
+  }
+  function updateBag(html, origin) {
+    const next = html && one('[data-bag]', new DOMParser().parseFromString(html, 'text/html'));
+    if (!next) { goToBag(); return; }
+    if (document.body.dataset.viewport==='mobile') {
+      all('[data-express]',next).forEach(n=>n.remove());
+    }
+    one('[data-bag]').replaceWith(next);
+    setupTrustBox(next);
+    refreshDelivery();
+    updateCount(next.dataset.bag);
+    if (one('[data-express]',next)) window.Shopify?.PaymentButton?.init?.();
+    if (!origin) return;
+    const focusTarget = origin.matches('[data-quantity]') && all('[data-quantity]',next).find(n=>n.dataset.key===origin.dataset.key) || one('[data-bag-title]',next);
+    if (focusTarget) focusTarget.focus({preventScroll:true});
+  }
+
+  function goToBag() {
+    if (document.body.dataset.viewport === 'mobile') {
+      document.dispatchEvent(new Event('pristine:bag'));
+    } else {
+      location.assign(root + 'cart');
+    }
+  }
+
+  let cartBusy = false;
+  let cartRevision = 0;
+  async function cartRequest(action, payload, errorEl, button) {
+    if (cartBusy) return;
+    cartBusy = true;
+    cartRevision++;
+    errorEl.hidden = true;
+    const disabled = button.disabled;
+    button.setAttribute('aria-busy', 'true');
+    if ('disabled' in button) button.disabled = true;
+    try {
+      const result = await fetch(root + 'cart/' + action + '.js', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json', Accept:'application/json'},
+        body: JSON.stringify(action==='add' ? payload : {...payload, sections:['bag'], sections_url: root+'cart'})
+      });
+      const data = await result.json();
+      if (!result.ok || data.status >= 400) throw new Error(data.description || data.message || 'Please check the quantity and try again.');
+      if (action === 'add') { goToBag(); return; }
+      updateBag(data.sections?.bag,button);
+    } catch (err) {
+      errorEl.textContent = err.message || 'Your bag could not be updated. Please try again.';
+      errorEl.hidden = false;
+    } finally {
+      button.removeAttribute('aria-busy');
+      if ('disabled' in button) button.disabled = disabled;
+      cartBusy = false;
+    }
+  }
+  document.addEventListener('click', e => {
+    const change = e.target.closest('[data-change]');
+    if (!change) return;
+    e.preventDefault();
+    cartRequest('change', {id: change.dataset.key, quantity: Number(change.dataset.change)}, one('[data-bag-error]'), change);
+  });
+
+  document.addEventListener('change', event => {
+    const control=event.target.closest('[data-quantity]');
+    if (!control) return;
+    const previous=control.dataset.current;
+    cartRequest('change',{id:control.dataset.key,quantity:Number(control.value)},one('[data-bag-error]'),control)
+      .then(()=>{ if(control.isConnected) control.value=previous; });
+  });
+
+  function setupOrder(product, panels) {
+    const order = one('.purchase',product);
+    const totalLabel = one('[data-case-nav] [data-total]');
+    const bar = one('[data-case-nav]');
+    const intro = one('.order-intro',product);
+    const index = one('.builder-index',product);
+    if (!index) return {update(){}, scroll(){}};
+    const dots = all('[data-step-link]',index);
+    const sections = [...panels,order];
+    let currentStep = -1;
+    dots.forEach((dot,i)=>dot.onclick=()=>{
+      const target=sections[i];
+      const summary=i===panels.length;
+      one(summary ? '.btn:not([hidden])' : 'input:checked',target)?.focus({preventScroll:true});
+      target.scrollIntoView({block:summary?'end':'center',behavior:reducedMotion.matches?'instant':'smooth'});
+    });
+    return {
+      update(total) {
+        if (totalLabel && totalLabel.textContent !== total) totalLabel.textContent = total;
+      },
+      scroll() {
+        if (mobile.matches) {
+          if (!index.inert) index.inert=true;
+          return;
+        }
+        const introBox=intro.getBoundingClientRect();
+        const end=order.getBoundingClientRect().bottom;
+        const hideIndex=introBox.bottom>innerHeight*.6 || end<100;
+        if (index.inert!==hideIndex) index.inert=hideIndex;
+        const line = (innerHeight+(bar?.offsetHeight || 0))/2;
+        let closest=Infinity,next=0;
+        sections.forEach((section,i)=>{
+          const rect=section.getBoundingClientRect();
+          const distance=Math.max(0,rect.top-line,line-rect.bottom);
+          if(distance<closest){next=i;closest=distance;}
+        });
+        if(currentStep!==next) {
+          currentStep=next;
+          dots.forEach((dot,i)=>i===next?dot.setAttribute('aria-current','step'):dot.removeAttribute('aria-current'));
+        }
+      }
+    };
+  }
+
+  // One purchasable bundle, never a sum across options that share a case.
+  // Only tracked variants that stop selling at zero expose a quantity.
+  function updateStock(el, choice, market) {
+    el.hidden = Boolean(market);
+    if (el.hidden) return;
+    const count = Number(choice?.option.dataset.stock);
+    let state = 'available', message = 'Available to order';
+    if (!choice || choice.option.disabled) {
+      state = 'sold';
+      message = choice ? 'Sold out' : 'Unavailable';
+    } else if (Number.isInteger(count) && count > 0) {
+      if (count <= 10) {
+        state = count <= 5 ? 'low' : 'limited';
+        message = 'Only ' + count + ' left. Order soon!';
+      } else {
+        state = 'ready';
+        message = 'In stock, ready to ship!';
+      }
+    }
+    if (el.dataset.state !== state) el.dataset.state = state;
+    if (el.firstElementChild.textContent !== message) el.firstElementChild.textContent = message;
+  }
+
+  function setupBuilder(builder) {
+    const form = one('#CaseForm', builder);
+    const select = form.elements.id;
+    const steps = one('.steps', form);
+    const choices = Array.from(select.options);
+    const variants = choices.map(option => {
+      const [cards, packs] = option.dataset.bundle.match(/\d+/g).map(Number);
+      return {option, ...option.dataset, cost:Number(option.dataset.cost), cards, packs};
+    });
+    const currency = steps.dataset.currency;
+    // Shopify supplies integer cents. The HK catalogue uses whole dollars, so
+    // its labels can be built without initializing the two locale formatters.
+    const wholeHKD = currency === 'HKD' && variants.every(v => v.cost % 100 === 0);
+    const dollars = cents => String(cents / 100).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const format = wholeHKD ? null : new Intl.NumberFormat('en-HK', {maximumFractionDigits:2});
+    const fullMoney = wholeHKD ? null : new Intl.NumberFormat('en-HK',{style:'currency',currency,minimumFractionDigits:2});
+    const money = (value, code = false) => (currency === 'HKD' ? '$' : currency + ' ') +
+      (wholeHKD ? dollars(value) : format.format(value / 100)) + (code && currency === 'HKD' ? ' HKD' : '');
+    const totalPrice = value => wholeHKD ? 'HK$' + dollars(value) + '.00' :
+      fullMoney.format(value/100).replace(/^\$/,'HK$');
+    const panels = all('[data-panel]', steps);
+    const stock = one('[data-stock-status]', steps);
+    const submit = one('[name=add]', form);
+    const switchLink = one('[data-market]', form);
+    const country = window.Shopify?.country || document.body.dataset.country;
+    const market = country && country !== 'HK' && choices.every(item => item.disabled);
+    switchLink.hidden = !market;
+    submit.hidden = Boolean(market);
+    const gallery = one('.gallery');
+    const picture = one('[data-case]', gallery);
+    const updatePhotos = window.pristineGallery?.(gallery);
+    const product = builder.closest('.product');
+    const caseArt = picture.parentElement;
+    const cardCount = one('[data-card-count]',gallery);
+    const packCount = one('[data-pack-count]',gallery);
+    const models = all('input[name=model]', steps);
+    const devices = new Map(JSON.parse(one('[data-phones]', form).textContent).map(d => [d.name,d]));
+    const series = all('[data-series]', form);
+    const colourList = one('.colour-list', form);
+    const legacy = JSON.parse(one('[data-old-ids]', form).textContent);
+    const seriesOf = value => value.split(' ')[1];
+    const savedColours = new Map();
+    const order = setupOrder(product,panels);
+    const minimum = Math.min(...variants.map(v=>v.cost));
+    const variablePrice = variants.some(v => v.cost !== minimum);
+    let current, device, finish;
+    let configured = new URL(document.baseURI).searchParams.has('variant');
+
+    for (const radio of models) radio.disabled = !devices.has(radio.value);
+    for (const btn of series) {
+      const members = models.filter(r => !r.disabled && seriesOf(r.value) === btn.dataset.series);
+      btn.hidden = !members.length;
+      btn.onclick = () => {
+        if (!members.length || btn.getAttribute('aria-pressed') === 'true') return;
+        const suffix = form.elements.model.value.split(' ').slice(2).join(' ');
+        const next = members.find(r => r.value.split(' ').slice(2).join(' ') === suffix) || members[0];
+        next.checked = true;
+        next.dispatchEvent(new Event('change',{bubbles:true}));
+      };
+    }
+
+    // Only the model, transparent shell and bundle determine the SKU.
+    // A phone finish belongs to one device, and travels with that cart line.
+    function showDevice(value, requested) {
+      const next = devices.get(value);
+      if (!next || device === next) return;
+      device = next;
+      const active = seriesOf(value);
+      series.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.series === active)));
+      models.forEach(r => {
+        r.parentElement.hidden = r.disabled || seriesOf(r.value) !== active;
+      });
+      const previous = requested || savedColours.get(value) || finish?.name;
+      const selected = device.colors.find(c => c.name === previous) || device.colors[0];
+      colourList.replaceChildren(...device.colors.map(c => {
+        const label = document.createElement('label');
+        label.className = 'colour-choice';
+        label.title = c.name;
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'colour';
+        radio.value = c.name;
+        radio.checked = c === selected;
+        radio.setAttribute('aria-label', c.name);
+        const dot = document.createElement('span');
+        dot.className = 'swatch';
+        dot.style.backgroundColor = c.hex;
+        label.append(radio, dot);
+        return label;
+      }));
+    }
+
+    function changeFinish(finish, interactive) {
+      if (picture.getAttribute('src') === finish.file) return;
+      one('.prior-finish',gallery)?.remove();
+      const fade = interactive && !reducedMotion.matches && picture.naturalWidth;
+      const prior = fade ? caseArt.cloneNode(true) : null;
+      if (prior) {
+        prior.className = 'prior-finish';
+        prior.setAttribute('aria-hidden','true');
+        one('img',prior).removeAttribute('data-case');
+        caseArt.after(prior);
+      }
+      picture.src = finish.file;
+      if (prior) {
+        picture.decode().then(() => {
+          if (!prior.isConnected) return;
+          if (reducedMotion.matches) { prior.remove(); return; }
+          const animation = prior.animate([{opacity:1},{opacity:0}],motion);
+          animation.onfinish = animation.oncancel = () => prior.remove();
+        }).catch(() => prior.remove());
+      }
+    }
+
+    // Don't hit WebKit's history update limit when scrubbing through swatches.
+    let lastWrite = -Infinity, pendingWrite;
+    function syncSelection(url) {
+      clearTimeout(pendingWrite);
+      if (url.href === location.href) return;
+      const wait = 125 - (performance.now() - lastWrite);
+      if (wait > 0) {
+        pendingWrite = setTimeout(() => syncSelection(url), Math.ceil(wait));
+        return;
+      }
+      lastWrite = performance.now();
+      history.replaceState(history.state, '', url);
+    }
+    function render(writeUrl) {
+      const {model, cards, packs} = form.elements;
+      showDevice(model.value);
+      const colour = form.elements.colour;
+      finish = device.colors.find(c => c.name === colour.value) || device.colors[0];
+      savedColours.set(model.value,finish.name);
+      const group = variants.filter(v => v.model === model.value);
+      const find = (cardCount, packCount) => group.find(v => v.cards === cardCount && v.packs === packCount);
+      const c = Number(cards.value), p = Number(packs.value);
+      current = find(c, p);
+      const available = current && !current.option.disabled && !market;
+      if (stock) updateStock(stock,current,market);
+      submit.disabled = !available;
+      one('[data-add-label]', form).textContent = !current ? 'Unavailable' : available ? 'Add to Bag' : 'Sold out';
+      select.value = current?.option.value || '';
+      one('[data-review-model]',form).textContent=model.value;
+      one('[data-review-finish]',form).textContent=finish.name;
+      one('[data-review-swatch]',form).style.backgroundColor=finish.hex;
+      one('[data-review-cards]',form).textContent=c+' Jirachi ex '+(c===1?'card':'cards');
+      one('[data-review-packs]',form).textContent=p+' Scarlet ex booster '+(p===1?'pack':'packs');
+      one('.order-price',form).textContent=current ? totalPrice(current.cost) : 'Unavailable';
+      const displayPrice = current ? (currency==='HKD'?'HK':'')+money(current.cost) : 'Unavailable';
+      const navPrice = mobile.matches && current ? money(current.cost) : displayPrice;
+      order.update(variablePrice && !configured && current?.cost===minimum?'From '+money(current.cost):navPrice);
+      one('[data-error]', form).hidden = true;
+      one('[data-from]',builder).hidden = !variablePrice || current?.cost !== minimum;
+      all('[data-price]', builder).forEach(el => {
+        const text = current ? money(current.cost, !mobile.matches || !el.hasAttribute('data-short')) : '';
+        if (text === el.textContent) return;
+        el.textContent = text;
+        if (mobile.matches && writeUrl && el.hasAttribute('data-short')) {
+          animateIn(el, {opacity:.36,transform:'translateY(9px)'});
+        }
+      });
+      for (const [badge, count] of [[cardCount,c],[packCount,p]]) {
+        badge.hidden = count <= 1;
+        badge.textContent = '×' + count;
+      }
+      one('[data-selection]', form).textContent = [model.value, colour.value, current?.bundle || 'Unavailable'].join(' · ');
+
+      // Compute each upgrade from the matching Shopify prices, including market adjustments.
+      ['cards','packs'].forEach((kind, i) => {
+        const base = i ? find(c,1) : find(1,p);
+        const panel = panels[i + 2];
+        all('[data-surcharge]', panel).forEach((label, j) => {
+          const variant = i ? find(c,j+1) : find(j+1,p);
+          label.textContent = !variant || !base ? 'Unavailable' : variant.option.disabled && !market ? 'Sold out' :
+            variant.cost === base.cost ? 'Free' : '+' + money(variant.cost - base.cost);
+        });
+      });
+      if (!current) return;
+      if (market) {
+        const target = new URL(switchLink.href);
+        target.searchParams.set('variant', select.value);
+        target.searchParams.set('phone_colour', finish.name);
+        switchLink.href = target;
+      }
+      changeFinish(finish,writeUrl);
+      updatePhotos?.(model.value, finish);
+      picture.alt = 'Transparent case on ' + model.value + ' in ' + finish.name;
+      if (writeUrl) {
+        const url = new URL(document.baseURI);
+        url.searchParams.set('variant', select.value);
+        url.searchParams.set('phone_colour', finish.name);
+        if (document.body.dataset.viewport === 'mobile') {
+          one('base').href = url.href;
+          document.dispatchEvent(new Event('pristine:selection'));
+        } else {
+          syncSelection(url);
+        }
+      }
+    }
+    function hydrate() {
+      const params = new URL(document.baseURI).searchParams;
+      const old = legacy[params.get('variant')];
+      const active = (Array.isArray(old) && variants.find(v => v.model===old[0] && v.bundle===old[1])) ||
+        variants.find(v => v.option.selected) || variants[0];
+      for (const field of ['model','cards','packs']) form.elements[field].value = String(active[field]);
+      showDevice(active.model,params.get('phone_colour'));
+      render(Boolean(old || params.has('phone_colour')));
+    }
+    steps.onchange = event => {
+      configured = true;
+      render(true);
+      const viewingPhone = one('.photo-in-hand:not([hidden]),.photo-collector:not([hidden]),.photo-clear:not([hidden])', gallery);
+      if (mobile.matches && (!viewingPhone || ['cards','packs'].includes(event.target.name))) carousels.get(gallery)?.(0);
+    };
+    form.onsubmit = e => {
+      e.preventDefault();
+      if (current && !current.option.disabled && !market) {
+        const line = {id:Number(current.option.value), quantity:1, properties:{'iPhone colour':finish.name}};
+        cartRequest('add', {items:[line]}, one('[data-error]',form), submit);
+      }
+    };
+    hydrate();
+    steps.hidden = false;
+    select.hidden = true;
+    // The gallery is CSS sticky. Only the image moves when a choice enters view.
+    const pricePanel = one('.order-summary', form);
+    const actions = one('.order-actions', form);
+    if (!mobile.matches && 'IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          if (!mobile.matches) animateIn(entry.target, {opacity: .55, transform: 'translateY(12px)'});
+          observer.unobserve(entry.target);
+        });
+      }, {rootMargin:'0px 0px -85px'});
+      [...panels.slice(1), pricePanel].forEach(panel => observer.observe(panel));
+    }
+    const stops = [one('.phone-info', builder), ...panels, pricePanel];
+    const scene = setupMobileScene(gallery);
+    onFrame(product, () => {
+      const phone = mobile.matches;
+      const height = phone ? gallery.offsetHeight : 0;
+      const anchors = phone ? stops.map(node => node.getBoundingClientRect().top) : [];
+      const end = anchors[anchors.length-1];
+      product.classList.toggle('at-order', phone && end + pricePanel.offsetHeight <= innerHeight - actions.offsetHeight + 1);
+      order.scroll();
+      scene(height, anchors);
+    });
+    mobile.addEventListener('change', () => render(false));
+  }
+
+  // Hong Kong has a fixed UTC+8 offset. Match local dispatch even on overseas devices.
+  // General holidays gazetted by the HKSAR Government for 2026 and 2027.
+  const holidays = new Set([
+    '2026-01-01','2026-02-17','2026-02-18','2026-02-19','2026-04-03','2026-04-04',
+    '2026-04-06','2026-04-07','2026-05-01','2026-05-25','2026-06-19','2026-07-01',
+    '2026-09-26','2026-10-01','2026-10-19','2026-12-25','2026-12-26',
+    '2027-01-01','2027-02-06','2027-02-08','2027-02-09','2027-03-26','2027-03-27',
+    '2027-03-29','2027-04-05','2027-05-01','2027-05-13','2027-06-09','2027-07-01',
+    '2027-09-16','2027-10-01','2027-10-08','2027-12-25','2027-12-27'
+  ]);
+  function dispatchEstimate(now) {
+    const day = new Date(now + 8 * 3600000);
+    const working = () => day.getUTCDay() % 6 !== 0 && !holidays.has(day.toISOString().slice(0,10));
+    const advance = () => day.setUTCDate(day.getUTCDate()+1);
+    if (day.getUTCHours() >= 16) advance();
+    while (!working()) advance();
+    // Shopify's hosted checkout provides the destination-specific arrival dates.
+    // Show only the merchant's dispatch date here, within the published calendar.
+    if (day.getUTCFullYear() < 2026 || day.getUTCFullYear() > 2027) return '3–5 business days after dispatch';
+    const date = day.toLocaleDateString('en-GB', {weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
+    return 'Estimated dispatch ' + date;
+  }
+  let deliveryTimer;
+  function refreshDelivery() {
+    clearTimeout(deliveryTimer);
+    const estimates = all('[data-dispatch]');
+    if (!estimates.length) return;
+    const now = Date.now();
+    const dispatch = dispatchEstimate(now);
+    estimates.forEach(el => { el.textContent = dispatch; });
+    const cutoff = new Date(now);
+    cutoff.setUTCHours(8,0,0,0);
+    if (+cutoff <= now) cutoff.setUTCDate(cutoff.getUTCDate()+1);
+    deliveryTimer = setTimeout(refreshDelivery, cutoff - now + 100);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDelivery(); });
+
+  function setupFAQ(section) {
+    const search = one('.faq-search', section);
+    const input = one('input', search), clear = one('button', search);
+    const status = one('[role=status]', section);
+    const words = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[^a-z0-9]+/).filter(Boolean);
+    const items = all('details', section).map(el => [el, words(el.textContent + ' ' + el.dataset.keywords)]);
+    function filter() {
+      const query = words(input.value);
+      let count = 0;
+      for (const [el, tokens] of items) {
+        // Keep partial text matching, but don't match "3 packs" to "30 days".
+        el.hidden = !query.every(word => /^\d+$/.test(word)
+          ? tokens.includes(word) : tokens.some(token => token.includes(word)));
+        if (!el.hidden) count++;
+      }
+      clear.hidden = !input.value;
+      status.textContent = !query.length ? '' : count ? count + (count === 1 ? ' result' : ' results') : 'No matches. Try “shipping” or “returns”.';
+      status.classList.toggle('visually-hidden', count > 0);
+    }
+    input.addEventListener('input', filter);
+    clear.addEventListener('click', () => { input.value = ''; filter(); input.focus(); });
+    search.hidden = false;
+    filter();
+  }
+
+  // Accept identifiers from the merchant's public TrustBox. Never insert pasted
+  // HTML or load merchant-supplied scripts. The hosted checkout is independent.
+  let trustpilot;
+  function setupTrustBox(scope) {
+    const box = one('[data-trustbox]',scope);
+    if (!box) return;
+    const template = document.createElement('template');
+    template.innerHTML = box.dataset.trustbox;
+    const widget = one('.trustpilot-widget',template.content);
+    const profile = widget && one('a[href]',widget)?.getAttribute('href');
+    const id = /^[a-f0-9]{24}$/i;
+    if (!/^https:\/\/(?:[a-z0-9-]+\.)?trustpilot\.com\/review\/[a-z0-9.-]+\/?$/i.test(profile) ||
+        !id.test(widget?.dataset.businessunitId) || !id.test(widget?.dataset.templateId)) {
+      box.hidden = !box.querySelector('p');
+      return;
+    }
+    const link = document.createElement('a');
+    link.href = profile;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'Read our reviews on Trustpilot';
+    box.replaceChildren(link);
+    box.hidden = false;
+    box.removeAttribute('data-trustbox');
+    const height = Math.min(500,Math.max(20,parseInt(widget.dataset.styleHeight,10) || 24));
+    box.style.minHeight = height + 'px';
+    const load = () => {
+      if (!window.Trustpilot && !trustpilot) {
+        trustpilot = new Promise(resolve => {
+          const script = document.createElement('script');
+          script.src = 'https://widget.trustpilot.com/bootstrap/v5/tp.widget.bootstrap.min.js';
+          script.async = true;
+          script.onload = () => resolve(window.Trustpilot);
+          script.onerror = () => resolve(null);
+          document.head.appendChild(script);
+        });
+      }
+      Promise.resolve(window.Trustpilot || trustpilot).then(api => {
+        if (!api?.loadFromElement || !box.isConnected) return;
+        for (const name of ['templateId','businessunitId','token','locale','theme']) {
+          if (widget.dataset[name]) box.dataset[name] = widget.dataset[name];
+        }
+        box.dataset.styleWidth = '100%';
+        box.dataset.styleHeight = height + 'px';
+        box.classList.add('trustpilot-widget');
+        api.loadFromElement(box);
+      });
+    };
+    if (!('IntersectionObserver' in window)) return load();
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(e => e.isIntersecting)) return;
+      observer.disconnect();
+      load();
+    },{rootMargin:'300px'});
+    observer.observe(box);
+  }
+
+  function setupReviewControls(section) {
+    const reviews = all('[data-stars]', section);
+    const score = reviews.reduce((sum, el) => sum + Number(el.dataset.stars), 0) / (reviews.length || 1);
+    all('.rating-link').forEach(el => {
+      el.style.setProperty('--rating', (score * 20) + '%');
+      one('[data-average]',el).textContent = '0 reviews';
+    });
+    if (reviews.length) {
+      all('[data-average]').forEach(el => el.textContent = score.toFixed(1) + '/5 from ' + reviews.length + (reviews.length === 1 ? ' review' : ' reviews'));
+    }
+    all('[data-filter], [data-order-by]', section).forEach(button => {
+      button.onclick = () => {
+        const dialog = button.closest('dialog');
+        all('[aria-pressed]', dialog).forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+        const filtering = button.hasAttribute('data-filter');
+        const select = one(filtering ? '[data-rating]' : '[data-sort]', section);
+        const value = filtering ? button.dataset.filter : button.dataset.orderBy;
+        const opener = one('[data-open="' + dialog.id + '"]', section);
+        opener.classList.toggle('changed', value !== '' && value !== 'index');
+        opener.title = button.textContent;
+        if (select) {
+          select.value = value;
+          select.dispatchEvent(new Event('change'));
+        } else {
+          const filter = one('[data-filter][aria-pressed=true]', section).dataset.filter;
+          one('[data-empty-reviews]', section).textContent = filter ? 'No ' + filter + '-star reviews yet.' : 'Have a Pristine Phone Case? Tell other collectors about the fit and the card you chose.';
+        }
+        dialog.close();
+      };
+    });
+  }
+
+  function setupReviews(list) {
+    const rating = one('[data-rating]');
+    const sort = one('[data-sort]');
+    const reviews = all('article', list);
+    sort.onchange = rating.onchange = () => {
+      const by = sort.value;
+      reviews.sort((a,b) => by === 'index' ? a.dataset.order - b.dataset.order :
+        (by === 'high' ? -1 : 1) * (a.dataset.stars - b.dataset.stars));
+      reviews.forEach(el => {
+        el.hidden = Boolean(rating.value && el.dataset.stars !== rating.value);
+        list.appendChild(el);
+      });
+      one('[data-no-reviews]').hidden = reviews.some(el => !el.hidden);
+    };
+  }
+
+  function revealHash() {
+    if (location.hash === '#shipping' && one('#shipping')) {
+      one('#shipping').open = true;
+      one('#shipping').scrollIntoView({block:'center'});
+    }
+    if (location.hash === '#ReviewForm' || (location.hash !== '#ContactForm' && one('#Review [data-response]'))) openDialog(one('#Review'));
+  }
+  function setupHero(hero) {
+    const lineup=one('.lineup',hero);
+    let previous=0;
+    onFrame(hero,()=>{
+      const rect=hero.getBoundingClientRect();
+      const progress=reducedMotion.matches ? 0 : clamp01(-rect.top/rect.height);
+      if(progress===previous) return;
+      previous=progress;
+      lineup.style.setProperty('--drift',(progress*4).toFixed(2)+'%');
+      lineup.style.setProperty('--zoom',(1+progress*.055).toFixed(3));
+    });
+  }
+
+  function setupCaseNav(bar) {
+    const header = one('.site-head');
+    const links = all('[data-section]',bar);
+    let active = links[0], targets;
+    const measure = () => {
+      // Anchor the outgoing controls at the same edge as the gallery, even
+      // when the announcement wraps or Safari changes the safe area.
+      if (compact.matches) header.style.setProperty('--head-height', header.offsetHeight+'px');
+      targets = links.filter(a => a.offsetWidth).map(a => [a, one(a.hash)]).filter(([, section]) => section);
+    };
+    measure();
+    const update = () => {
+      const bottom = bar.offsetHeight;
+      // A small return threshold keeps a resting finger from flipping the two rows.
+      const slack = compact.matches && !bar.inert ? 6 : 1;
+      const hide = header.getBoundingClientRect().bottom > bottom + slack;
+      if (hide !== bar.inert) bar.inert = hide;
+      const covered = compact.matches && !hide;
+      if (header.inert !== covered) header.inert = covered;
+      if (hide) return;
+      let current = links[0];
+      for (const [link,section] of targets) {
+        if (section.getBoundingClientRect().top <= bottom + innerHeight * .23) current = link;
+      }
+      if (current !== active) {
+        active.removeAttribute('aria-current');
+        current.setAttribute('aria-current','location');
+        active = current;
+      }
+    };
+    if ('ResizeObserver' in window) {
+      const observer = new ResizeObserver(() => { measure(); update(); });
+      observer.observe(bar);
+      observer.observe(header);
+    } else window.addEventListener('resize', measure);
+    onFrame(bar,update);
+  }
+
+  function setupCommunity(section) {
+    const rail=one('.lookbook',section);
+    const back=one('[data-back]',section);
+    const next=one('[data-forward]',section);
+    function update(){
+      back.disabled=rail.scrollLeft<=1;
+      next.disabled=rail.scrollLeft+rail.clientWidth>=rail.scrollWidth-1;
+    }
+    function move(direction) {
+      const offset=rail.children[1].offsetLeft-rail.children[0].offsetLeft;
+      rail.scrollBy({left:direction*offset,behavior:reducedMotion.matches?'instant':'smooth'});
+    }
+    back.onclick=()=>move(-1);
+    next.onclick=()=>move(1);
+    rail.addEventListener('scroll',update,{passive:true});
+    if ('ResizeObserver' in window) new ResizeObserver(update).observe(rail);
+    update();
+  }
+
+  function init(scope) {
+    refreshDelivery();
+    setupTrustBox(scope);
+    all('.faq',scope).forEach(setupFAQ);
+    setupReveals(scope);
+    all('.hero',scope).forEach(setupHero);
+    all('[data-case-nav]',scope).forEach(setupCaseNav);
+    all('[data-community]',scope).forEach(setupCommunity);
+    all('[data-carousel]', scope).forEach(setupCarousel);
+    all('[data-builder]', scope).forEach(setupBuilder);
+    all('.review-list', scope).forEach(setupReviews);
+    all('.reviews', scope).forEach(setupReviewControls);
+    all('.lookbook', scope).forEach(rail => {
+      if (!mobile.matches) return;
+      const photo = rail.children[rail.closest('.spotlight') ? 2 : 1];
+      rail.scrollLeft = photo.offsetLeft - rail.getBoundingClientRect().left - (rail.clientWidth - photo.clientWidth)/2;
+    });
+  }
+  init(document);
+  revealHash();
+  window.addEventListener('hashchange', revealHash);
+  // Preserve scroll, focus and options when the browser restores a cached page.
+  window.addEventListener('pageshow', async event => {
+    if (event.persisted) refreshDelivery();
+    if (!event.persisted || cartBusy || document.body.dataset.viewport==='mobile') return;
+    const bag = one('[data-bag]');
+    const revision = ++cartRevision;
+    try {
+      const response = await fetch(root + (bag ? 'cart?section_id=bag' : 'cart.js'), {cache:'no-store'});
+      if (!response.ok) throw new Error();
+      const data = bag ? await response.text() : await response.json();
+      if (revision !== cartRevision) return;
+      if (bag) updateBag(data);
+      else updateCount(data.item_count);
+    } catch {
+      if (bag && revision === cartRevision) location.reload();
+    }
+  });
+  document.addEventListener('shopify:section:load', e => init(e.target));
+  if (document.body.dataset.viewport==='mobile') window.frameElement?.dispatchEvent(new Event('pristine:ready'));
+})();

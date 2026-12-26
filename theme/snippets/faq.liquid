@@ -1,0 +1,46 @@
+{%- capture case_url -%}{% render 'case-url' %}{%- endcapture -%}
+<section id="faq" class="faq wrap section-space" aria-labelledby="faq-heading">
+  <h2 id="faq-heading">Frequently asked questions</h2>
+  <div class="faq-search" role="search" aria-label="Frequently asked questions" hidden>
+    {% render 'icon', icon:'search' %}
+    <input type="search" placeholder="Search FAQs" aria-label="Search FAQs" autocomplete="off" aria-controls="faq-list">
+    <button type="button" hidden>Clear</button>
+  </div>
+  <div id="faq-list">
+    <details data-keywords="price cost taxes tax charge extra bundle HKD 1 2 3">
+      <summary>What does HK$399 cover?</summary>
+      <p>One clear case, your choice of one to three Jirachi ex cards and one to three Scarlet ex booster packs. Every combination costs HK$399, including taxes and standard shipping in Hong Kong.</p>
+    </details>
+    <details data-keywords="free delivery dispatch arrival ETA cutoff weekends holidays">
+      <summary>When will my order arrive?</summary>
+      {% render 'arrival' %}
+      <p>{% render 'dispatch' %}</p>
+    </details>
+    <details data-keywords="postage cost free shipping HK location">
+      <summary>Where do you ship?</summary>
+      <p>We ship within Hong Kong. Standard delivery is free, with no minimum spend.</p>
+    </details>
+    <details data-keywords="returns return refund exchange postage policy">
+      <summary>How do I return a case?</summary>
+      <p><a href="{{ routes.root_url }}#contact">Contact us</a> within 30 days of delivery with your order number. Send back the complete, unused set with all booster packs unopened. You pay return postage if you change your mind. <a href="{{ shop.refund_policy.url | default: '/policies/refund-policy' }}">Read the refund policy</a></p>
+    </details>
+    <details data-keywords="damaged defective incorrect broken return refund">
+      <summary>What if my item is wrong or faulty?</summary>
+      <p><a href="{{ routes.root_url }}#contact">Message us</a> with your order number and what went wrong. We’ll cover return costs, even if you’ve opened the set.</p>
+    </details>
+    <details data-keywords="model compatibility fit size colour color transparent">
+      <summary>How do I choose the right iPhone case?</summary>
+      <p>On your iPhone, open Settings → General → About. Match the Model Name to the options in the <a href="{{ case_url }}">case builder</a>. The colour swatches preview your phone behind the clear case.</p>
+    </details>
+    <details data-keywords="replace swap insert sleeve change cards window">
+      <summary>Can I display my own card?</summary>
+      <p>Yes. The window holds one card at a time. Remove the case, swap the card and fit the case back on your phone. <a href="{{ routes.root_url }}#how">See how it works</a></p>
+    </details>
+    <details data-keywords="guest login sign in account checkout">
+      <summary>Do I need an account to order?</summary>
+      <p>No. Check out as a guest using your contact details and delivery address.</p>
+    </details>
+  </div>
+  <p class="faq-status" role="status"></p>
+  <p class="faq-contact">Still have a question? <a href="{{ routes.root_url }}#contact">Send us a message</a></p>
+</section>

@@ -1,0 +1,36 @@
+{
+  "source": "https://www.alibaba.com/product-detail/PC-Phone-Case-Built-in-TCG_1602019520168.html",
+  "apple": "https://support.apple.com/en-hk/108044",
+  "checked": "2026-12-25",
+  "palettes": {
+    "18pro": {"Black":"#373739","Silver":"#e6e5e2","Glacier":"#beced9","Burgundy":"#702f40"},
+    "17": {"Black":"#38383b","White":"#f6f6f2","Mist Blue":"#cad8e4","Sage":"#bac6ae","Lavender":"#d8d1eb"},
+    "17pro": {"Deep Blue":"#394962","Cosmic Orange":"#ed803f","Silver":"#e2e3e4"},
+    "16": {"Black":"#353637","White":"#f5f5f4","Pink":"#ef9fc9","Teal":"#8dd3d3","Ultramarine":"#9299ec"},
+    "16pro": {"Black Titanium":"#434341","White Titanium":"#f2f1ed","Natural Titanium":"#c2bdb2","Desert Titanium":"#e0c8b4"},
+    "15": {"Black":"#393b3e","Blue":"#d1dde1","Green":"#d6e1d2","Yellow":"#ece9cd","Pink":"#eed8db"},
+    "15pro": {"Black Titanium":"#464649","White Titanium":"#eeede8","Blue Titanium":"#485366","Natural Titanium":"#bdb7ac"},
+    "14": {"Midnight":"#2d3540","Starlight":"#f4efe8","(PRODUCT)RED":"#db283e","Blue":"#a7c1d9","Purple":"#dfd9ed","Yellow":"#f7e487"},
+    "14pro": {"Space Black":"#504e50","Silver":"#f1f2ed","Gold":"#f3e5cb","Deep Purple":"#695f71"},
+    "13": {"Midnight":"#27313b","Starlight":"#f5f0e7","(PRODUCT)RED":"#bb1d34","Blue":"#437799","Pink":"#f6dedd","Green":"#465d4b"},
+    "13pro": {"Graphite":"#626262","Gold":"#f3e2cd","Silver":"#e7e8e4","Sierra Blue":"#a8bed2","Alpine Green":"#617261"}
+  },
+  "models": [
+    ["iPhone 18 Pro", "6.3", "18pro", "-3"],
+    ["iPhone 18 Pro Max", "6.9", "18pro", "-4"],
+    ["iPhone 17", "6.3", "17", "1983134696"],
+    ["iPhone 17 Pro", "6.3", "17pro", "-3"],
+    ["iPhone 17 Pro Max", "6.9", "17pro", "-4"],
+    ["iPhone 16", "6.1", "16", "1981790202"],
+    ["iPhone 16 Pro", "6.3", "16pro", "1981789801"],
+    ["iPhone 16 Pro Max", "6.9", "16pro", "1981790201"],
+    ["iPhone 15", "6.1", "15", "190077581"],
+    ["iPhone 15 Pro Max", "6.7", "15pro", "190086831"],
+    ["iPhone 14", "6.1", "14", "190077107"],
+    ["iPhone 14 Pro", "6.1", "14pro", "190077106"],
+    ["iPhone 14 Pro Max", "6.7", "14pro", "190077356"],
+    ["iPhone 13", "6.1", "13", "190074251"],
+    ["iPhone 13 Pro", "6.1", "13pro", "190074250"],
+    ["iPhone 13 Pro Max", "6.7", "13pro", "190074252"]
+  ]
+}

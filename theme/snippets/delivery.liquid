@@ -1,0 +1,11 @@
+<div class="delivery-info">
+  {% render 'icon', icon:'truck' %}
+  <div>
+    <strong>Free Delivery</strong>
+    {% render 'arrival' %}
+    <details class="delivery-options">
+      <summary>Shipping details {% render 'icon', icon:'plus' %}</summary>
+      <p>{% render 'dispatch' %}</p>
+    </details>
+  </div>
+</div>

@@ -1,0 +1,26 @@
+{% assign item = settings.featured_case | default: all_products['pristine-pokemon-iphone-case'] %}
+{%- capture case_url -%}{% render 'case-url' %}{%- endcapture -%}
+<section class="hero" id="overview" aria-labelledby="hero-heading">
+  <div class="hero-copy">
+    <h1 id="hero-heading">Pristine Phone Case</h1>
+    <p><strong>{{ section.settings.line_one | escape }}</strong> <span>{{ section.settings.line_two | escape }}</span></p>
+  </div>
+  <div class="hero-art">
+    <div class="lineup" role="img" aria-label="Jirachi ex in clear Pristine cases on Deep Blue, Silver and Cosmic Orange iPhones">
+      <img src="{{ 'pristine-lineup.svg' | asset_url }}" alt="" width="1680" height="1200" fetchpriority="high">
+    </div>
+  </div>
+  <div class="hero-action">
+    <a class="btn" href="{{ case_url }}">Buy</a>
+    {% if item != blank %}<span class="starting-price">{% render 'starting-price', item: item %}</span>{% endif %}
+  </div>
+</section>
+{% schema %}
+{
+ "name":"Case introduction",
+ "settings":[
+   {"type":"text","id":"line_one","label":"First phrase","default":"Your favourite cards."},
+   {"type":"text","id":"line_two","label":"Second phrase","default":"On display."}
+ ]
+}
+{% endschema %}

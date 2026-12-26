@@ -1,0 +1,27 @@
+<div class="gallery" data-diagonal="{{ 'camera-diagonal.webp' | asset_url }}" data-vertical="{{ 'camera-vertical.webp' | asset_url }}" data-triple="{{ 'camera-triple.webp' | asset_url }}" data-carousel role="region" aria-label="Product gallery">
+  <div class="gallery-stage">
+    <div data-slide class="packshot">
+      {%- capture case_photo -%}{% render 'default-phone', model: selected.option1 %}{%- endcapture -%}
+      <span class="composition">
+        <span class="case-art">
+          <img data-case src="{{ case_photo | asset_url }}" width="1200" height="1200" alt="Clear case for {{ selected.option1 | escape }}" fetchpriority="high">
+        </span>
+        <span class="phone-only insert-count art-count" data-card-count aria-hidden="true" hidden></span>
+        <span class="phone-only bundle-pack" aria-hidden="true">
+          <img src="{{ 'booster.webp' | asset_url }}" alt="" width="223" height="460" loading="lazy">
+          <span class="art-count" data-pack-count hidden></span>
+        </span>
+      </span>
+    </div>
+    {% assign photos = 'in-hand|collector|clear' | split: '|' %}
+    {% assign captions = 'Clear case in hand|Clear case beside a card binder|Empty display case' | split: '|' %}
+    {% for photo in photos %}
+      {% assign filename = photo | append: '.webp' %}
+      <div data-slide hidden class="photo-{{ photo }}">
+        <img crossorigin="anonymous" src="{{ filename | asset_url }}" loading="lazy" width="720" height="720" alt="{{ captions[forloop.index0] }}">
+      </div>
+    {% endfor %}
+  </div>
+  {% assign image_count = photos.size | plus: 1 %}
+  {% render 'gallery-nav', label:'product image', count:image_count %}
+</div>

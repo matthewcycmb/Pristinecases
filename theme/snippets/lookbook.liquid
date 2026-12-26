@@ -1,0 +1,14 @@
+{% comment %}A swipeable editorial gallery. Captions describe finishes, never customer testimonials.{% endcomment %}
+<div class="lookbook phone-only" aria-label="Case lookbook" role="region">
+  {% assign looks = 'mirror|trainer|flower|collector|in-hand' | split:'|' %}
+  {% assign captions = 'In the mirror|On the go|In bloom|The collection|In hand' | split:'|' %}
+  {% for shot in looks %}
+    {% assign image = shot | append: '.webp' %}
+    <button data-zoom aria-label="Enlarge {{ captions[forloop.index0] }} photo {{ forloop.index }}">
+      <img src="{{ image | asset_url }}" srcset="{% render 'photo-srcset', file: image %}"
+        sizes="auto, (max-width: 760px) 75vw, clamp(260px, 26vw, 406px)"
+        width="810" height="1080" loading="lazy" decoding="async" alt="{{ captions[forloop.index0] }} · Pristine display case">
+      <span><small>Pristine Cases</small>{{ captions[forloop.index0] }}</span>
+    </button>
+  {% endfor %}
+</div>

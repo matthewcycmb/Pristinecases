@@ -1,0 +1,4 @@
+# Keep the Shopify CSV in the same CRLF format produced by Python's csv.writer.
+data/*.csv -text whitespace=cr-at-eol
+# Preserve the upstream font licence texts byte for byte.
+theme/assets/*-license.txt -text

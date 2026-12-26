@@ -1,0 +1,87 @@
+{%- assign review_product = product | default: settings.featured_case | default: all_products['pristine-pokemon-iphone-case'] -%}
+<section class="reviews wrap section-space" id="reviews">
+  <div class="review-top">
+    <h2>Customer reviews</h2>
+    {% if section.blocks.size > 0 %}<div class="review-count" data-average>{{ section.blocks.size }} {% if section.blocks.size == 1 %}review{% else %}reviews{% endif %}</div>{% endif %}
+    <button class="btn" data-open="Review">Write a review</button>
+  </div>
+  {% render 'trustbox' %}
+  {% render 'feedback-controls' %}
+  <div class="detail-roll" aria-label="Product photos">
+    {% assign photos = 'collector|mirror|whitehand|in-hand|trainer' | split:'|' %}
+    {% for photo in photos %}
+      {% assign path = photo | append: '.webp' %}
+      <button data-zoom aria-label="Enlarge product detail {{ forloop.index }}">
+        <img src="{{ path | asset_url }}" srcset="{% render 'photo-srcset', file: path, thumbnail: true %}"
+          sizes="auto, (max-width: 760px) 25.6vw, 112px" width="170" height="170"
+          alt="Pristine Phone Case detail {{ forloop.index }}" loading="lazy" decoding="async">
+      </button>
+    {% endfor %}
+  </div>
+  {% if section.blocks.size > 0 %}
+    <div class="filters">
+      <label>Rating<select data-rating><option value="">All ratings</option>{% for i in (1..5) reversed %}<option value="{{ i }}">{{ i }} ★</option>{% endfor %}</select></label>
+      <label>Sort<select data-sort><option value="index">Featured</option><option value="high">Highest rated</option><option value="low">Lowest rated</option></select></label>
+    </div>
+    <div class="review-list">
+      {% for block in section.blocks %}
+        <article data-stars="{{ block.settings.rating }}" data-order="{{ forloop.index }}" {{ block.shopify_attributes }}>
+          <div class="stars" aria-label="{{ block.settings.rating }} out of 5 stars">{% for i in (1..block.settings.rating) %}{% render 'icon', icon:'star' %}{% endfor %}</div>
+          <h3 class="review-name">
+            <span class="phone-only review-initial" aria-hidden="true">{{ block.settings.author | strip | slice: 0 | upcase | escape }}</span>
+            {{ block.settings.author | escape }}
+          </h3>
+          {% if block.settings.title != blank %}<strong>{{ block.settings.title | escape }}</strong>{% endif %}
+          <p>{{ block.settings.body | escape | newline_to_br }}</p>
+          {% if block.settings.photo != blank or block.settings.second_photo != blank %}
+            <div class="review-photos">
+              {% assign keys = 'photo|second_photo' | split: '|' %}
+              {% for key in keys %}
+                {% assign photo = block.settings[key] %}
+                {% if photo != blank %}
+                  <button data-zoom aria-label="Enlarge review photo {{ forloop.index }}">
+                    {{ photo | image_url: width: 1000 | image_tag: loading: 'lazy', alt: 'Customer case photo' }}
+                  </button>
+                {% endif %}
+              {% endfor %}
+            </div>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+    <p data-no-reviews hidden>No reviews match this rating.</p>
+  {% else %}
+    <p class="empty-reviews" data-empty-reviews>Have a Pristine Phone Case? Tell other collectors about the fit and the card you chose.</p>
+  {% endif %}
+  <dialog id="Review" class="drawer" aria-labelledby="ReviewTitle">
+    <div class="drawer-heading"><h2 id="ReviewTitle">Write a review</h2><button data-close class="icon-btn" aria-label="Close review">{% render 'icon', icon:'close' %}</button></div>
+    {% form 'contact', id:'ReviewForm', class:'fields' %}
+      {% if form.posted_successfully? %}
+        <p role="status" data-response>Thank you. Your review was sent to Pristine Cases for moderation.</p>
+      {% else %}
+        {% if form.errors %}<div data-response>{{ form.errors | default_errors }}</div>{% endif %}
+        <input type="hidden" name="contact[product]" value="{{ review_product.title | escape }}">
+        <label>Rating<select name="contact[rating]" required><option value="">Choose a rating</option>{% for i in (1..5) reversed %}<option value="{{ i }}">{{ i }} out of 5</option>{% endfor %}</select></label>
+        <label>Display name<input name="contact[name]" required autocomplete="name" value="{{ form.name | escape }}"></label>
+        <label>Email<input name="contact[email]" required type="email" autocomplete="email" value="{{ form.email | escape }}"></label>
+        <label>Your review<textarea name="contact[body]" rows="5" required>{{ form.body | escape }}</textarea></label>
+        <p class="hint">Reviews are checked before posting. Your email will stay private.</p>
+        <button class="btn" type="submit">Submit review</button>
+      {% endif %}
+    {% endform %}
+  </dialog>
+</section>
+{% schema %}
+{
+ "name":"Customer Reviews",
+ "settings":[],
+ "blocks":[{"name":"Approved review","type":"review","settings":[
+   {"type":"text","id":"author","label":"Display name"},
+   {"type":"range","id":"rating","min":1,"max":5,"step":1,"default":5,"label":"Rating"},
+   {"type":"text","id":"title","label":"Review title"},
+   {"type":"textarea","id":"body","label":"Customer review"},
+   {"type":"image_picker","id":"photo","label":"Approved customer photo"},
+   {"type":"image_picker","id":"second_photo","label":"Second approved photo"}
+ ]}]
+}
+{% endschema %}

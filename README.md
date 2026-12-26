@@ -1,0 +1,41 @@
+# Pristine Phone Case
+
+This Shopify theme lets customers preview a clear case on their iPhone, choose a card and pack quantity, and complete a purchase through Shopify checkout. The model and bundle select a Shopify variant. The phone finish travels with the line item so the customer can revisit the same configuration.
+
+**Before public launch**, follow the [owner checklist](LAUNCH.md). The password-protected design uses a labelled sample rating in the express checkout divider. Reset the divider to **OR** before opening the store. The product page calculates its rating from approved reviews.
+
+## Run the offline preview
+
+From the repository root, run the following command with Python 3.
+
+```sh
+python3 scripts/preview.py data/preview
+```
+
+Open `release/mobile-preview.html` in a browser. Its phone frame uses the theme styles, scripts, assets and saved storefront markup. The local bag is disposable. Live checkout, payment and account settings stay in Shopify.
+
+## Check the theme
+
+With Shopify CLI, Python Playwright, Google Chrome and Playwright WebKit installed, run the checks below with `PRISTINE_URL` unset. Build the preview first.
+
+```sh
+shopify theme check --path theme
+python3 tests/desktop.py
+python3 tests/mobile.py
+python3 tests/iphone_sizes.py
+python3 tests/preview.py file
+python3 tests/parity.py
+python3 tests/gallery.py
+python3 tests/phone_scenes.py
+python3 tests/navigation.py
+python3 tests/case_nav.py
+python3 tests/price_labels.py
+python3 tests/hk_checkout.py
+```
+
+## Update the catalogue
+
+- Edit `data/iphones.json` to change supported devices or finishes. Run `node scripts/phones.mjs` and `node scripts/lineup.mjs` to rebuild the artwork.
+- Run `python3 scripts/catalog.py` to regenerate the product CSV. It contains nine bundles per model. Shopify controls prices and stock at checkout.
+- Update the sanitised HTML fixtures in `data/preview` when changing Liquid markup. Rebuild the preview before running the tests.
+- The deployable theme is in `theme/`. Keep the product handle `pristine-pokemon-iphone-case` and the Model, Case and Bundle option order in sync with Shopify.

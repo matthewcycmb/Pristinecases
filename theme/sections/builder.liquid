@@ -1,0 +1,93 @@
+{% assign selected = product.selected_or_first_available_variant %}
+{% assign outside_market = false %}
+{% if localization.country.iso_code != 'HK' and product.available == false %}
+  {% assign outside_market = true %}
+{% endif %}
+{% if product.selected_variant == nil and product.handle == 'pristine-pokemon-iphone-case' %}
+  {% assign featured = product.variants | where: 'option1', 'iPhone 17 Pro' | where: 'available', true | first %}
+  {% if outside_market %}{% assign featured = product.variants | where: 'option1', 'iPhone 17 Pro' | first %}{% endif %}
+  {% assign selected = featured | default: selected %}
+{% endif %}
+{% assign model = product.options_with_values[0] %}
+
+<section class="product wrap" id="product">
+  {% if product.handle == 'pristine-pokemon-iphone-case' %}
+    {% render 'desktop-product', product: product %}
+    <div class="choices" data-builder>
+      {% form 'product', product, id:'CaseForm' %}
+        <div class="builder-options">
+          {% render 'case-gallery', selected: selected %}
+          <div class="config-controls">
+            {% render 'product-intro', product: product, selected: selected %}
+            <select name="id" aria-label="Case and bundle" class="native-select">
+              {% for variant in product.variants %}
+                <option value="{{ variant.id }}" {% if variant.id == selected.id %}selected{% endif %} {% unless variant.available %}disabled{% endunless %}
+                  data-model="{{ variant.option1 | escape }}" data-bundle="{{ variant.option3 | escape }}"
+                  {% if variant.inventory_management != blank and variant.inventory_policy == 'deny' %}data-stock="{{ variant.inventory_quantity | at_least: 0 }}"{% endif %}
+                  data-cost="{{ variant.price }}">
+                  {{ variant.title | escape }} · {{ variant.price | money_with_currency }}
+                </option>
+              {% endfor %}
+            </select>
+            <div class="steps" hidden data-currency="{{ cart.currency.iso_code }}">
+              <fieldset class="model-panel" data-panel>
+                <legend>Model. <em>Choose your iPhone.</em></legend>
+                <div class="stock" data-stock-status role="status" aria-atomic="true" hidden>
+                  <span></span><div class="stock-track" aria-hidden="true"></div>
+                </div>
+                <div class="series-picker" role="group" aria-label="iPhone series">
+                  {% for number in (13..18) reversed %}
+                    <button type="button" data-series="{{ number }}" aria-label="iPhone {{ number }} series" aria-pressed="false">{{ number }}</button>
+                  {% endfor %}
+                </div>
+                <div class="model-list">
+                  {% for value in model.values %}
+                    <label class="option">
+                      <input type="radio" name="model" value="{{ value | escape }}" {% if value == selected.option1 %}checked{% endif %}>
+                      <span>{{ value | escape }}</span>
+                    </label>
+                  {% endfor %}
+                </div>
+              </fieldset>
+              <fieldset class="colour-panel" data-panel>
+                <legend>Color. <em>Pick your color.</em></legend>
+                <div class="colour-label">Color</div>
+                <div class="colour-list"></div>
+              </fieldset>
+              <script type="application/json" data-phones>{% render 'phone-data' %}</script>
+              <script type="application/json" data-old-ids>{% render 'legacy-variants' %}</script>
+              {% render 'quantities', kind:'cards', name:'Jirachi ex', image:'jirachi.webp' %}
+              {% render 'quantities', kind:'packs', name:'Scarlet ex', image:'booster.webp' %}
+            </div>
+          </div>
+        </div>
+        <div class="purchase">
+          {% render 'case-summary', selected: selected %}
+          <div class="order-actions">
+            <p class="error" data-error role="alert" hidden></p>
+            <span class="selection" aria-live="polite" data-selection>{{ selected.title | escape }}</span>
+            <a class="btn" data-market {% unless outside_market %}hidden{% endunless %} href="{{ product.url }}?country=HK&amp;variant={{ selected.id }}">Shop for delivery in Hong Kong {% render 'icon', icon:'arrow' %}</a>
+            <button class="btn" name="add" type="submit" {% if outside_market %}hidden{% endif %} {% unless selected.available %}disabled{% endunless %}>
+              <span data-add-label>{% if selected.available %}Add to Bag{% else %}Sold out{% endif %}</span><span data-price data-short>{{ selected.price | money_without_trailing_zeros }} {{ cart.currency.iso_code }}</span>
+            </button>
+            <a href="#shipping" class="shipping" aria-label="Ships same business day for orders before 4 pm Hong Kong time on business days. View delivery details."><span></span>Ships same business day</a>
+          </div>
+        </div>
+      {% endform %}
+    </div>
+  {% else %}
+    {% if product.featured_image %}{{ product.featured_image | image_url: width: 900 | image_tag }}{% endif %}
+    <div class="choices"><h1>{{ product.title | escape }}</h1>{{ product.description }}
+      {% form 'product', product %}
+        <select name="id" aria-label="Variant">
+          {% for variant in product.variants %}<option value="{{ variant.id }}" {% if selected == variant %}selected{% endif %} {% unless variant.available %}disabled{% endunless %}>{{ variant.title | escape }} · {{ variant.price | money_with_currency }}</option>{% endfor %}
+        </select>
+        <button type="submit" class="btn" {% unless product.available %}disabled{% endunless %}>Add to cart</button>
+      {% endform %}
+    </div>
+  {% endif %}
+</section>
+<script type="application/ld+json">{{ product | structured_data }}</script>
+{% schema %}
+{"name":"Build your case","settings":[]}
+{% endschema %}

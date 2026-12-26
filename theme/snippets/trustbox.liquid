@@ -1,0 +1,5 @@
+{% if settings.trustpilot_widget != blank %}
+  <div class="case-trust" data-trustbox="{{ settings.trustpilot_widget | escape }}" hidden>
+    {% if request.design_mode %}<p>Check the TrustBox HTML. Include the widget and its public Trustpilot profile link.</p>{% endif %}
+  </div>
+{% endif %}

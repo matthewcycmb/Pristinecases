@@ -1,0 +1,2 @@
+{%- assign display_case = settings.featured_case | default: all_products['pristine-pokemon-iphone-case'] -%}
+{{- display_case.url | default: routes.all_products_collection_url -}}

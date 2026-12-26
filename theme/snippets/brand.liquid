@@ -1,0 +1,9 @@
+{% unless standalone %}<a href="{{ routes.root_url }}" class="brand" aria-label="Pristine Cases home">{% endunless %}
+  <span class="wordmark">
+    {%- if shop.brand.logo -%}
+      <img src="{{ shop.brand.logo | image_url: width: 480 }}" width="480" height="480" alt="Pristine Cases"{% unless standalone %} loading="lazy" decoding="async"{% endunless %}>
+    {%- else -%}
+      <img src="{{ 'pristine-wordmark.png' | asset_img_url: '480x' }}" width="480" height="480" alt="Pristine Cases"{% unless standalone %} loading="lazy" decoding="async"{% endunless %}>
+    {%- endif -%}
+  </span>
+{% unless standalone %}</a>{% endunless %}

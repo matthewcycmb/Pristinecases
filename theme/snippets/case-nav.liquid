@@ -1,0 +1,21 @@
+{%- assign item = product | default: settings.featured_case | default: all_products['pristine-pokemon-iphone-case'] -%}
+{%- if item != blank -%}
+  <nav class="case-nav" data-case-nav aria-label="Pristine Phone Case" inert>
+    <div class="case-nav-row wrap">
+      <a class="case-nav-name" href="{{ routes.root_url }}">Pristine Phone Case</a>
+      <div class="case-nav-links">
+        <a data-section href="{% if product %}#product{% else %}#overview{% endif %}" aria-current="location">Overview</a>
+        <a data-section href="#specs">Specs</a>
+        {% unless product %}<a data-section class="case-nav-extra" href="#how">How it works</a>{% endunless %}
+        <a data-section href="#reviews">Reviews</a>
+        <a data-section class="case-nav-extra" href="#faq">FAQs</a>
+      </div>
+      <span class="case-nav-price" data-total>
+        {%- if cart.currency.iso_code == 'HKD' -%}
+          <span class="case-currency">HK</span>${{ item.price_min | money_without_currency | remove: '.00' }}
+        {%- else -%}{{ item.price_min | money_with_currency }}{%- endif -%}
+      </span>
+      <a class="case-nav-buy" href="{% if product %}#case-order{% else %}{{ item.url }}{% endif %}">Buy</a>
+    </div>
+  </nav>
+{%- endif -%}
