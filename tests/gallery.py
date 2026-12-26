@@ -53,8 +53,6 @@ def check(browser, width, height):
       const style=getComputedStyle(e);
       return Math.abs(parseFloat(style.letterSpacing)/parseFloat(style.fontSize)+.023)<.001 && e.clientHeight<1.1*parseFloat(style.lineHeight);
     }""")
-    if width==1440:
-        assert q('.lineup').bounding_box()['height'] >= (295 if height==603 else 550)
     assert q('.lineup img').evaluate_all('items=>items.map(i=>i.src.split("/").pop())') == ['pristine-lineup.svg']
     assert q('.lineup img').evaluate('''async i=>{
       const source=await (await fetch(i.src)).text();
@@ -94,6 +92,24 @@ def check(browser, width, height):
     assert buy['y'] + buy['height'] < price['y']
     assert abs(price['x']+price['width']/2-buy['x']-buy['width']/2)<1
     if not mobile:
+        # Measure the centre phone's visible rim rather than the transparent SVG bounds.
+        phone_bottom = q('.lineup img').evaluate("""img=>{
+          const c=document.createElement('canvas');
+          c.width=img.naturalWidth;
+          c.height=img.naturalHeight;
+          const ctx=c.getContext('2d');
+          ctx.drawImage(img,0,0);
+          const pixels=ctx.getImageData(c.width/2,0,1,c.height).data;
+          let y=c.height;
+          while(y && pixels[y*4-1]===0) y--;
+          const r=img.getBoundingClientRect();
+          return r.top+r.height*y/c.height;
+        }""")
+        assert 37 <= buy['y'] - phone_bottom <= 52, (width, height, buy['y'] - phone_bottom)
+        # Keep the artwork prominent even with the new gap on short laptop screens.
+        min_height = {(1440,603):269, (1440,659):315, (1440,920):535}.get((width,height))
+        if min_height:
+            assert q('.lineup').bounding_box()['height'] >= min_height
         gap_below_price = q('.showcase').bounding_box()['y'] - (price['y'] + price['height'])
         assert 58 <= gap_below_price <= 71, (width, height, gap_below_price)
     expect(q('#bundle-heading')).to_have_text('3 items in 1 box.')
@@ -263,6 +279,6 @@ if __name__=='__main__':
         for engine in (pw.webkit,pw.chromium):
             browser=engine.launch(**({'channel':'chrome'} if engine.name=='chromium' else {}))
             check_phone_art(browser)
-            for w,h in [(390,844),(320,568),(375,710),(430,932),(820,900),(1440,603),(1440,920)]:
+            for w,h in [(390,844),(320,568),(375,710),(430,932),(820,900),(1440,603),(1440,659),(1440,920)]:
                 check(browser,w,h)
             browser.close()
