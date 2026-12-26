@@ -67,6 +67,7 @@ def suite(browser,offline):
             q('#Zoom [data-close]').click()
         expect(q('.community-link,#contact .kicker')).to_have_count(0)
         assert q('#contact h2+p').inner_text() == 'Questions about your case or order?\nSend us a message.'
+        expect(q('#ContactForm label')).to_have_text(['Email', 'Message'])
         q('#reviews .review-actions [data-open="Review"]').click()
         expect(q('#ReviewForm')).to_be_visible()
         assert not q('#ReviewForm').evaluate('f=>f.checkValidity()')

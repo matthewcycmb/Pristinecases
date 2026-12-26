@@ -41,11 +41,17 @@ python3 tests/price_labels.py
 python3 tests/hk_checkout.py
 ```
 
+## Guest checkout
+
+In Shopify **Settings → Checkout**, leave sign-in optional and accept an email address or a phone number. Require only the last name, omit company and the extra shipping phone number, and keep address line 2 optional for flat and floor details. Use the shipping address for billing by default.
+
+Keep **Validate shipping address** on under **Advanced preferences → Address collection** and **Address autocompletion** on in the checkout editor. Shopify provides autocomplete and basic field checks in Hong Kong. [Detailed correction suggestions vary by country.](https://help.shopify.com/en/manual/checkout-settings/address-collection-preferences)
+
 ## Customer emails
 
 Shopify stores both emails separately from the theme. Publishing the theme leaves them unchanged.
 
-- **Messaging → Automations → Recover abandoned checkout** uses one reminder for eligible email subscribers. The custom Liquid block is in `emails/abandoned-checkout.liquid`. Keep Shopify’s unsubscribe footer. The subject is “Your Pristine case is still in your bag”.
+- **Messaging → Automations → Recover abandoned checkout** uses one reminder for eligible email subscribers. The custom Liquid block is in `emails/abandoned-checkout.liquid`. Keep Shopify’s unsubscribe footer. The subject and heading are “You forgot something”.
 - **Settings → Notifications → Customer notifications → Order confirmation** uses Shopify’s transactional template. To restyle a fresh, unmodified export, run `python3 scripts/order_email.py original.liquid styled.liquid`. Review the diff and preview the output in Shopify before saving. The script keeps Shopify’s payment, delivery and order status logic and applies `emails/order-confirmation.css`.
 
 ## Update the catalogue

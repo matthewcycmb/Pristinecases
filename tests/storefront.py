@@ -30,17 +30,20 @@ def forms(page, form_id):
     }, true)""", form_id[1:])
     form.locator('[type=submit]').click()
     assert not page.evaluate('window.testPayload')
-    form.locator('[name="contact[name]"]').fill('Form test')
+    if form_id == '#ReviewForm':
+        form.locator('[name="contact[name]"]').fill('Form test')
+        form.locator('select').select_option('4')
+    else:
+        expect(form.locator('[name="contact[name]"]')).to_have_count(0)
     form.locator('[name="contact[body]"]').fill('Private form validation')
     form.locator('[type=email]').fill('invalid')
-    if form_id == '#ReviewForm':
-        form.locator('select').select_option('4')
     assert not form.evaluate('el=>el.checkValidity()')
     form.locator('[type=email]').fill('qa@example.com')
     assert form.evaluate('el=>el.checkValidity()')
     form.locator('[type=submit]').click()
     data = page.evaluate('window.testPayload')
     assert data['form_type'] == 'contact' and data['contact[body]'] == 'Private form validation'
+    assert data['contact[email]'] == 'qa@example.com'
     if form_id == '#ReviewForm':
         assert data['contact[rating]'] == '4' and 'iPhone' in data['contact[product]']
     print(form_id, 'required inputs, validation and intercepted payload passed')
