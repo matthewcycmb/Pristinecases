@@ -87,6 +87,11 @@ def navigation(p, width, height, base=HOST):
             p.wait_for_url('**'+CASE+'*',wait_until='domcontentloaded')
             expect(q('.steps')).to_be_visible()
         else:
+            expect(q('.colour-panel input').first).to_be_focused()
+            expect(q('.colour-panel')).to_be_in_viewport()
+            for name in ['colour','cards','packs']:
+                q(f'[name={name}]').first.evaluate('e=>e.click()')
+            q('.case-nav-buy').click()
             expect(q('#case-order')).to_be_in_viewport()
             expect(q('[data-review-model]')).to_have_text('iPhone 16')
             assert q('#case-order').evaluate("e=>Math.abs(e.getBoundingClientRect().top-document.querySelector('.case-nav').offsetHeight)<2")
@@ -99,6 +104,8 @@ def stock(p):
     # Change only the captured, offline document. Never touch Shopify inventory.
     p.goto(HOST+CASE)
     q=p.locator
+    for name,value in [('model','iPhone 17 Pro'),('colour','Deep Blue'),('cards',1),('packs',1)]:
+        q(f'[name={name}][value="{value}"]').evaluate('e=>e.click()')
     for n,state,expected in [(5,'low','Only 5 left. Order soon!'), (6,'limited','Only 6 left. Order soon!'),
             (9,'limited','Only 9 left. Order soon!'), (10,'limited','Only 10 left. Order soon!'),
             (11,'ready','In stock, ready to ship!'), (0,'sold','Sold out'), (1,'low','Only 1 left. Order soon!'),

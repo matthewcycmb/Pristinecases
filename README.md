@@ -2,6 +2,8 @@
 
 This Shopify theme lets customers preview a clear case on their iPhone, choose a card and pack quantity, and complete a purchase through Shopify checkout. The model and bundle select a Shopify variant. The phone finish travels with the line item so the customer can revisit the same configuration.
 
+The builder starts with an example phone and no choices selected. Picking a series filters the models. Shoppers then choose a model, phone colour, card count and pack count in order. Changing the model resets the remaining choices. A valid bundle link from the bag restores all four.
+
 **Before public launch**, follow the [owner checklist](LAUNCH.md). The password-protected design uses a labelled sample rating in the express checkout divider. Reset the divider to **OR** before opening the store. The product page calculates its rating from approved reviews.
 
 ## Run the offline preview
@@ -29,6 +31,7 @@ python3 tests/gallery.py
 python3 tests/phone_scenes.py
 python3 tests/navigation.py
 python3 tests/case_nav.py
+python3 tests/selection.py
 python3 tests/price_labels.py
 python3 tests/hk_checkout.py
 ```

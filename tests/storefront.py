@@ -74,7 +74,7 @@ def check_catalog(page):
     assert len(variants) == len({v['sku'] for v in variants}) == 144
     assert len(data['images']) == 9
     assert data['options'][1]['values'] == ['Transparent']
-    expect(page.locator('#CaseForm option')).to_have_count(144)
+    expect(page.locator('#CaseForm option[data-model]')).to_have_count(144)
     assert set(page.locator('[name=model]').evaluate_all('rs=>rs.map(r=>r.value)')) == {m[0] for m in CATALOG['models']}
     devices = page.evaluate("""async ()=> {
       const form=document.querySelector('#CaseForm'), results=[];
@@ -224,7 +224,8 @@ def suite(browser, width, height):
     go('/')
     click('.hero-action:visible .btn')
     page.wait_for_url('**/products/**')
-    expect(page.locator('button[name=add]')).to_be_enabled()
+    expect(page.locator('.steps input:checked')).to_have_count(0)
+    expect(page.locator('button[name=add]')).to_be_disabled()
     if mobile:
         expect(page.locator('[data-start],.zoom-indicator')).to_have_count(0)
         scroll_panel('model')
@@ -324,6 +325,9 @@ def suite(browser, width, height):
     assert cart()['item_count']==0
     go(CASE)
     select('model','iPhone 17')
+    select('colour','Black')
+    select('cards',1)
+    select('packs',1)
     click('button[name=add]')
     count(1)
     page.wait_for_url('**/cart')

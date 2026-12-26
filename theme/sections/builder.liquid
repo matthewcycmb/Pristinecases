@@ -19,9 +19,10 @@
           {% render 'case-gallery', selected: selected %}
           <div class="config-controls">
             {% render 'product-intro', product: product, selected: selected %}
-            <select name="id" aria-label="Case and bundle" class="native-select">
+            <select name="id" aria-label="Case and bundle" class="native-select" required>
+              <option value="" disabled selected>Choose a model and bundle</option>
               {% for variant in product.variants %}
-                <option value="{{ variant.id }}" {% if variant.id == selected.id %}selected{% endif %} {% unless variant.available %}disabled{% endunless %}
+                <option value="{{ variant.id }}" {% unless variant.available %}disabled{% endunless %}
                   data-model="{{ variant.option1 | escape }}" data-bundle="{{ variant.option3 | escape }}"
                   {% if variant.inventory_management != blank and variant.inventory_policy == 'deny' %}data-stock="{{ variant.inventory_quantity | at_least: 0 }}"{% endif %}
                   data-cost="{{ variant.price }}">
@@ -29,7 +30,7 @@
                 </option>
               {% endfor %}
             </select>
-            <div class="steps" hidden data-currency="{{ cart.currency.iso_code }}">
+            <div class="steps" hidden data-currency="{{ cart.currency.iso_code }}" data-preview-model="{{ selected.option1 | escape }}">
               <fieldset class="model-panel" data-panel>
                 <legend>Model. <em>Choose your iPhone.</em></legend>
                 <div class="stock" data-stock-status role="status" aria-atomic="true" hidden>
@@ -43,13 +44,13 @@
                 <div class="model-list">
                   {% for value in model.values %}
                     <label class="option">
-                      <input type="radio" name="model" value="{{ value | escape }}" {% if value == selected.option1 %}checked{% endif %}>
+                      <input type="radio" name="model" value="{{ value | escape }}">
                       <span>{{ value | escape }}</span>
                     </label>
                   {% endfor %}
                 </div>
               </fieldset>
-              <fieldset class="colour-panel" data-panel>
+              <fieldset class="colour-panel" data-panel disabled>
                 <legend>Color. <em>Pick your color.</em></legend>
                 <div class="colour-label">Color</div>
                 <div class="colour-list"></div>
@@ -65,7 +66,7 @@
           {% render 'case-summary', selected: selected %}
           <div class="order-actions">
             <p class="error" data-error role="alert" hidden></p>
-            <span class="selection" aria-live="polite" data-selection>{{ selected.title | escape }}</span>
+            <span class="selection" aria-live="polite" data-selection></span>
             <a class="btn" data-market {% unless outside_market %}hidden{% endunless %} href="{{ product.url }}?country=HK&amp;variant={{ selected.id }}">Shop for delivery in Hong Kong {% render 'icon', icon:'arrow' %}</a>
             <button class="btn" name="add" type="submit" {% if outside_market %}hidden{% endif %} {% unless selected.available %}disabled{% endunless %}>
               <span data-add-label>{% if selected.available %}Add to Bag{% else %}Sold out{% endif %}</span><span data-price data-short>{{ selected.price | money_without_trailing_zeros }} {{ cart.currency.iso_code }}</span>

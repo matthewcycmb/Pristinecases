@@ -209,6 +209,12 @@ html:has(.case-nav){--bar-height:calc(56px + env(safe-area-inset-top,0px));scrol
 .how h3{padding-inline:20px}
 .how .btn{display:flex;margin-inline:auto;width:max-content;min-width:170px}
 .order-summary h2 em{display:block;font-style:normal;color:var(--secondary)}
+.order-summary:has(.configuration[hidden]) h2 em{display:none}
+.order-summary [data-next-choice]{
+  width:100%;min-height:44px;grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;
+  padding:12px 16px;border-radius:12px;background:var(--soft);font-size:15px;font-weight:550
+}
+.order-summary [data-next-choice]:after{content:'';width:7px;height:7px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
 .configuration{font-size:12px;line-height:1.34;background:var(--soft);border-radius:18px;padding:18px 16px;letter-spacing:-.006em}
 .configuration h3{font-size:17px;font-weight:600;line-height:1.24}
 .configuration p{color:var(--ink)}
@@ -271,6 +277,10 @@ html:has(.case-nav){--bar-height:calc(56px + env(safe-area-inset-top,0px));scrol
 .mobile-title{display:none}
 .steps legend{font-size:21px;line-height:1.2;letter-spacing:-.035em;font-weight:600;margin:0 0 16px}
 .steps{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto repeat(3,1fr)}
+.steps fieldset{transition:opacity 260ms var(--ease)}
+.steps fieldset:disabled{opacity:.42;pointer-events:none}
+.builder-index button:disabled{pointer-events:none}
+.purchase .order-actions button[name=add]{transition:opacity 240ms var(--ease),background-color .18s}
 /* Keep the purchase panel below the fold until the four option groups mount. */
 @media(scripting:enabled){
   .config-controls:has(.steps[hidden]){min-height:100svh}

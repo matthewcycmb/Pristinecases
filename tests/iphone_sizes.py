@@ -27,6 +27,11 @@ def run(browser):
             page.locator('main').evaluate('(el, html)=>el.innerHTML=html',bag.replace('asset://',HOST+'/assets/'))
         else:
             page.goto(HOST+path)
+        if path==CASE:
+            assert page.locator('.steps input:checked').count()==0
+            for name,value in [('model','iPhone 17 Pro'),('colour','Deep Blue'),('cards',1),('packs',1)]:
+                page.locator(f'[name={name}][value="{value}"]').evaluate('el=>el.click()')
+            assert page.locator('[name=add]').is_enabled()
         page.evaluate('document.fonts.ready')
         for w,h in SIZES + [(h,w) for w,h in SIZES]:
             page.set_viewport_size(dict(width=w,height=h))

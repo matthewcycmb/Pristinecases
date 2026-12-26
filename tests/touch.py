@@ -37,6 +37,9 @@ def check(browser):
     expect(p.locator('.box [data-slide]').nth(1)).to_be_visible()
     tap('.box [data-prev]')
     expect(p.locator('.box [data-slide]').first).to_be_visible()
+    for field,value in [('model','iPhone 17 Pro'), ('colour','Deep Blue'), ('cards',1), ('packs',1)]:
+        p.locator(f'.{field}-panel').evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+        tap(f'input[name={field}][value="{value}"]')
     p.locator('.order-summary').evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
     tap('button[name="add"]')
     expect(p.locator('.page-cart')).to_be_visible()

@@ -98,6 +98,9 @@ def motion(browser, reduced):
     jump(page,'.model-panel')
     model = sample()
     expect(nav).to_be_hidden()
+    expect(page.locator('.steps input:checked')).to_have_count(0)
+    expect(page.locator('.colour-panel input').first).to_be_disabled()
+    page.locator('[name=model][value="iPhone 17 Pro"]').tap()
     jump(page,'.colour-panel')
     colour = sample()
     assert initial[0]<model[0] and model==colour and model[2]==0

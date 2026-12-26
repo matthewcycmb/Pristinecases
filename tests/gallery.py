@@ -148,7 +148,11 @@ def check(browser, width, height):
     expect(q('.gallery [data-index]')).to_have_count(4)
     expect(q('.gallery .photo-jirachi, .gallery .photo-booster')).to_have_count(0)
     expect(q('.model-list [data-size], .model-list svg, [data-review-size]')).to_have_count(0)
-    expect(q('.model-list input:checked')).to_have_count(1)
+    expect(q('.steps input:checked')).to_have_count(0)
+    expect(q('[name=add]')).to_be_disabled()
+    for field,value in [('model','iPhone 17 Pro'), ('colour','Deep Blue'), ('cards',1), ('packs',1)]:
+        q(f'[name="{field}"][value="{value}"]').evaluate('el=>el.click()')
+    expect(q('[name=add]')).to_be_enabled()
     expect(q('.model-list label:has(:checked)')).not_to_have_css('box-shadow','none')
     expect(q('.steps legend')).to_have_text(['Model. Choose your iPhone.', 'Color. Pick your color.',
                                            'Cards. Choose your favorite.', 'Packs. Choose how many.'])

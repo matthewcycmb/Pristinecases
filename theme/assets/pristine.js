@@ -255,21 +255,37 @@
     const bar = one('[data-case-nav]');
     const intro = one('.order-intro',product);
     const index = one('.builder-index',product);
-    if (!index) return {update(){}, scroll(){}};
-    const dots = all('[data-step-link]',index);
+    const buy = bar && one('.case-nav-buy',bar);
+    const nextChoice = one('[data-next-choice]',order);
+    const dots = index ? all('[data-step-link]',index) : [];
     const sections = [...panels,order];
-    let currentStep = -1;
-    dots.forEach((dot,i)=>dot.onclick=()=>{
+    let currentStep = -1, unlocked = 0;
+    function goTo(i) {
       const target=sections[i];
       const summary=i===panels.length;
-      one(summary ? '.btn:not([hidden])' : 'input:checked',target)?.focus({preventScroll:true});
-      target.scrollIntoView({block:summary?'end':'center',behavior:reducedMotion.matches?'instant':'smooth'});
-    });
+      const control=summary ? one('.btn:not([hidden])',target) :
+        one('input:checked',target) || one('label:not([hidden]) input:enabled',target);
+      control?.focus({preventScroll:true});
+      target.scrollIntoView({block:summary?'end':mobile.matches?'start':'center',behavior:reducedMotion.matches?'instant':'smooth'});
+    }
+    dots.forEach((dot,i)=>dot.onclick=()=>goTo(i));
+    nextChoice.onclick=()=>goTo(unlocked);
+    if (buy) buy.onclick=event=>{
+      if (unlocked===panels.length || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      goTo(unlocked);
+    };
     return {
-      update(total) {
+      update(total, next) {
         if (totalLabel && totalLabel.textContent !== total) totalLabel.textContent = total;
+        unlocked=next;
+        panels.forEach((panel,i)=>panel.disabled=i>next);
+        dots.forEach((dot,i)=>dot.disabled=i>next);
+        nextChoice.hidden=next===panels.length;
+        nextChoice.textContent=['Choose your iPhone','Pick your color','Choose your cards','Choose your packs'][next] || '';
       },
       scroll() {
+        if (!index) return;
         if (mobile.matches) {
           if (!index.inert) index.inert=true;
           return;
@@ -285,6 +301,7 @@
           const distance=Math.max(0,rect.top-line,line-rect.bottom);
           if(distance<closest){next=i;closest=distance;}
         });
+        next=Math.min(next,unlocked);
         if(currentStep!==next) {
           currentStep=next;
           dots.forEach((dot,i)=>i===next?dot.setAttribute('aria-current','step'):dot.removeAttribute('aria-current'));
@@ -295,14 +312,16 @@
 
   // One purchasable bundle, never a sum across options that share a case.
   // Only tracked variants that stop selling at zero expose a quantity.
-  function updateStock(el, choice, market) {
+  function updateStock(el, options, market, complete) {
     el.hidden = Boolean(market);
     if (el.hidden) return;
-    const count = Number(choice?.option.dataset.stock);
+    const available = options.find(v=>!v.option.disabled);
+    // A family of bundles has no single stock count.
+    const count = complete ? Number(available?.option.dataset.stock) : NaN;
     let state = 'available', message = 'Available to order';
-    if (!choice || choice.option.disabled) {
+    if (!available) {
       state = 'sold';
-      message = choice ? 'Sold out' : 'Unavailable';
+      message = options.length ? 'Sold out' : 'Unavailable';
     } else if (Number.isInteger(count) && count > 0) {
       if (count <= 10) {
         state = count <= 5 ? 'low' : 'limited';
@@ -320,7 +339,7 @@
     const form = one('#CaseForm', builder);
     const select = form.elements.id;
     const steps = one('.steps', form);
-    const choices = Array.from(select.options);
+    const choices = all('option[data-model]',select);
     const variants = choices.map(option => {
       const [cards, packs] = option.dataset.bundle.match(/\d+/g).map(Number);
       return {option, ...option.dataset, cost:Number(option.dataset.cost), cards, packs};
@@ -342,8 +361,6 @@
     const switchLink = one('[data-market]', form);
     const country = window.Shopify?.country || document.body.dataset.country;
     const market = country && country !== 'HK' && choices.every(item => item.disabled);
-    switchLink.hidden = !market;
-    submit.hidden = Boolean(market);
     const gallery = one('.gallery');
     const picture = one('[data-case]', gallery);
     const updatePhotos = window.pristineGallery?.(gallery);
@@ -357,12 +374,10 @@
     const colourList = one('.colour-list', form);
     const legacy = JSON.parse(one('[data-old-ids]', form).textContent);
     const seriesOf = value => value.split(' ')[1];
-    const savedColours = new Map();
     const order = setupOrder(product,panels);
     const minimum = Math.min(...variants.map(v=>v.cost));
     const variablePrice = variants.some(v => v.cost !== minimum);
     let current, device, finish;
-    let configured = new URL(document.baseURI).searchParams.has('variant');
 
     for (const radio of models) radio.disabled = !devices.has(radio.value);
     for (const btn of series) {
@@ -370,16 +385,22 @@
       btn.hidden = !members.length;
       btn.onclick = () => {
         if (!members.length || btn.getAttribute('aria-pressed') === 'true') return;
-        const suffix = form.elements.model.value.split(' ').slice(2).join(' ');
-        const next = members.find(r => r.value.split(' ').slice(2).join(' ') === suffix) || members[0];
-        next.checked = true;
-        next.dispatchEvent(new Event('change',{bubbles:true}));
+        // Filtering a generation never chooses a case for the customer.
+        clearChoices();
+        showDevice(members[0].value);
+        render(true);
       };
     }
 
     // Only the model, transparent shell and bundle determine the SKU.
     // A phone finish belongs to one device, and travels with that cart line.
-    function showDevice(value, requested) {
+    function clearChoices(keepModel = false) {
+      for (const input of all('input:checked',steps)) {
+        if (!keepModel || input.name !== 'model') input.checked=false;
+      }
+    }
+
+    function showDevice(value) {
       const next = devices.get(value);
       if (!next || device === next) return;
       device = next;
@@ -388,8 +409,6 @@
       models.forEach(r => {
         r.parentElement.hidden = r.disabled || seriesOf(r.value) !== active;
       });
-      const previous = requested || savedColours.get(value) || finish?.name;
-      const selected = device.colors.find(c => c.name === previous) || device.colors[0];
       colourList.replaceChildren(...device.colors.map(c => {
         const label = document.createElement('label');
         label.className = 'colour-choice';
@@ -398,7 +417,6 @@
         radio.type = 'radio';
         radio.name = 'colour';
         radio.value = c.name;
-        radio.checked = c === selected;
         radio.setAttribute('aria-label', c.name);
         const dot = document.createElement('span');
         dot.className = 'swatch';
@@ -444,33 +462,45 @@
       history.replaceState(history.state, '', url);
     }
     function render(writeUrl) {
-      const {model, cards, packs} = form.elements;
-      showDevice(model.value);
-      const colour = form.elements.colour;
-      finish = device.colors.find(c => c.name === colour.value) || device.colors[0];
-      savedColours.set(model.value,finish.name);
-      const group = variants.filter(v => v.model === model.value);
-      const find = (cardCount, packCount) => group.find(v => v.cards === cardCount && v.packs === packCount);
+      const {model, colour, cards, packs} = form.elements;
       const c = Number(cards.value), p = Number(packs.value);
-      current = find(c, p);
+      const missing = [model.value,colour.value,c,p].findIndex(value=>!value);
+      const complete = missing === -1;
+      // Example artwork can be visible before a choice. It is never an order.
+      finish = device.colors.find(f => f.name === colour.value);
+      const preview = finish || device.colors[0];
+      changeFinish(preview,writeUrl);
+      updatePhotos?.(device.name,preview);
+      picture.alt = 'Transparent case on ' + device.name + ' in ' + preview.name;
+      const group = variants.filter(v => v.model === device.name);
+      const find = (cards,packs) => group.find(v => v.cards === cards && v.packs === packs);
+      const matches = model.value ? group.filter(v=>(!c || c===v.cards) && (!p || p===v.packs)) : variants;
+      current = complete && finish ? matches[0] : null;
       const available = current && !current.option.disabled && !market;
-      if (stock) updateStock(stock,current,market);
-      submit.disabled = !available;
-      one('[data-add-label]', form).textContent = !current ? 'Unavailable' : available ? 'Add to Bag' : 'Sold out';
+      const price = Math.min(...matches.map(v=>v.cost));
+      const priced = Number.isFinite(price);
+      if (stock) updateStock(stock,matches,market,complete);
+      submit.disabled = !available || submit.hasAttribute('aria-busy');
+      submit.hidden = Boolean(current && market);
+      switchLink.hidden = !submit.hidden;
+      one('[data-add-label]',form).textContent = !complete || available ? 'Add to Bag' : current ? 'Sold out' : 'Unavailable';
+      select.disabled = !available;
       select.value = current?.option.value || '';
+      one('.configuration',form).hidden = !complete;
       one('[data-review-model]',form).textContent=model.value;
-      one('[data-review-finish]',form).textContent=finish.name;
-      one('[data-review-swatch]',form).style.backgroundColor=finish.hex;
-      one('[data-review-cards]',form).textContent=c+' Jirachi ex '+(c===1?'card':'cards');
-      one('[data-review-packs]',form).textContent=p+' Scarlet ex booster '+(p===1?'pack':'packs');
-      one('.order-price',form).textContent=current ? totalPrice(current.cost) : 'Unavailable';
-      const displayPrice = current ? (currency==='HKD'?'HK':'')+money(current.cost) : 'Unavailable';
-      const navPrice = mobile.matches && current ? money(current.cost) : displayPrice;
-      order.update(variablePrice && !configured && current?.cost===minimum?'From '+money(current.cost):navPrice);
-      one('[data-error]', form).hidden = true;
-      one('[data-from]',builder).hidden = !variablePrice || current?.cost !== minimum;
+      one('[data-review-finish]',form).textContent=finish?.name || '';
+      one('[data-review-swatch]',form).style.backgroundColor=finish?.hex || '';
+      one('[data-review-cards]',form).textContent=c ? c+' Jirachi ex '+(c===1?'card':'cards') : '';
+      one('[data-review-packs]',form).textContent=p ? p+' Scarlet ex booster '+(p===1?'pack':'packs') : '';
+      one('.order-price',form).textContent=priced ? totalPrice(price) : 'Unavailable';
+      const displayPrice = priced ? (currency==='HKD'?'HK':'')+money(price) : 'Unavailable';
+      const navPrice = mobile.matches && priced ? money(price) : displayPrice;
+      order.update(variablePrice && !complete && price===minimum?'From '+money(price):navPrice,
+        complete ? panels.length : missing);
+      one('[data-error]',form).hidden = true;
+      one('[data-from]',builder).hidden = !variablePrice || price !== minimum;
       all('[data-price]', builder).forEach(el => {
-        const text = current ? money(current.cost, !mobile.matches || !el.hasAttribute('data-short')) : '';
+        const text = priced ? money(price, !mobile.matches || !el.hasAttribute('data-short')) : '';
         if (text === el.textContent) return;
         el.textContent = text;
         if (mobile.matches && writeUrl && el.hasAttribute('data-short')) {
@@ -481,32 +511,34 @@
         badge.hidden = count <= 1;
         badge.textContent = '×' + count;
       }
-      one('[data-selection]', form).textContent = [model.value, colour.value, current?.bundle || 'Unavailable'].join(' · ');
+      one('[data-selection]',form).textContent = complete ?
+        [model.value,colour.value,current?.bundle || 'Unavailable'].join(' · ') : one('[data-next-choice]',form).textContent;
 
-      // Compute each upgrade from the matching Shopify prices, including market adjustments.
+      // Quote a single item as the baseline without checking its radio button.
       ['cards','packs'].forEach((kind, i) => {
-        const base = i ? find(c,1) : find(1,p);
+        const base = i ? find(c||1,1) : find(1,p||1);
         const panel = panels[i + 2];
         all('[data-surcharge]', panel).forEach((label, j) => {
-          const variant = i ? find(c,j+1) : find(j+1,p);
+          const variant = i ? find(c||1,j+1) : find(j+1,p||1);
           label.textContent = !variant || !base ? 'Unavailable' : variant.option.disabled && !market ? 'Sold out' :
             variant.cost === base.cost ? 'Free' : '+' + money(variant.cost - base.cost);
         });
       });
-      if (!current) return;
-      if (market) {
+      if (current && market) {
         const target = new URL(switchLink.href);
         target.searchParams.set('variant', select.value);
         target.searchParams.set('phone_colour', finish.name);
         switchLink.href = target;
       }
-      changeFinish(finish,writeUrl);
-      updatePhotos?.(model.value, finish);
-      picture.alt = 'Transparent case on ' + model.value + ' in ' + finish.name;
       if (writeUrl) {
         const url = new URL(document.baseURI);
-        url.searchParams.set('variant', select.value);
-        url.searchParams.set('phone_colour', finish.name);
+        if (current) {
+          url.searchParams.set('variant', select.value);
+          url.searchParams.set('phone_colour', finish.name);
+        } else {
+          url.searchParams.delete('variant');
+          url.searchParams.delete('phone_colour');
+        }
         if (document.body.dataset.viewport === 'mobile') {
           one('base').href = url.href;
           document.dispatchEvent(new Event('pristine:selection'));
@@ -517,24 +549,37 @@
     }
     function hydrate() {
       const params = new URL(document.baseURI).searchParams;
-      const old = legacy[params.get('variant')];
+      const id = params.get('variant');
+      const old = legacy[id];
       const active = (Array.isArray(old) && variants.find(v => v.model===old[0] && v.bundle===old[1])) ||
-        variants.find(v => v.option.selected) || variants[0];
-      for (const field of ['model','cards','packs']) form.elements[field].value = String(active[field]);
-      showDevice(active.model,params.get('phone_colour'));
-      render(Boolean(old || params.has('phone_colour')));
+        variants.find(v => v.option.value===id);
+      clearChoices();
+      const previewModel = active?.model || steps.dataset.previewModel;
+      showDevice(devices.has(previewModel) ? previewModel : models.find(r=>!r.disabled)?.value);
+      // Only a complete, valid link (e.g. from the bag) can restore a configuration.
+      const saved = params.get('phone_colour');
+      if (active && device.colors.some(f=>f.name===saved)) {
+        for (const field of ['model','cards','packs']) form.elements[field].value = String(active[field]);
+        form.elements.colour.value = saved;
+      }
+      render(Boolean(old || saved));
     }
     steps.onchange = event => {
-      configured = true;
+      if (event.target.name==='model') {
+        clearChoices(true);
+        showDevice(event.target.value);
+      }
       render(true);
       const viewingPhone = one('.photo-in-hand:not([hidden]),.photo-collector:not([hidden]),.photo-clear:not([hidden])', gallery);
       if (mobile.matches && (!viewingPhone || ['cards','packs'].includes(event.target.name))) carousels.get(gallery)?.(0);
     };
     form.onsubmit = e => {
       e.preventDefault();
-      if (current && !current.option.disabled && !market) {
+      if (current && finish && !submit.disabled && !current.option.disabled && !market) {
         const line = {id:Number(current.option.value), quantity:1, properties:{'iPhone colour':finish.name}};
-        cartRequest('add', {items:[line]}, one('[data-error]',form), submit);
+        // A shopper may have changed their model while the cart was responding.
+        cartRequest('add', {items:[line]}, one('[data-error]',form), submit)
+          .finally(()=>{ submit.disabled = select.disabled; });
       }
     };
     hydrate();
@@ -547,7 +592,7 @@
       const observer = new IntersectionObserver(entries => {
         entries.forEach(entry => {
           if (!entry.isIntersecting) return;
-          if (!mobile.matches) animateIn(entry.target, {opacity: .55, transform: 'translateY(12px)'});
+          if (!mobile.matches && !entry.target.disabled) animateIn(entry.target, {opacity: .55, transform: 'translateY(12px)'});
           observer.unobserve(entry.target);
         });
       }, {rootMargin:'0px 0px -85px'});

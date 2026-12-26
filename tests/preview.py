@@ -80,7 +80,9 @@ def suite(browser,offline):
         expect(q('.intro-meta,.intro-value a')).to_have_count(0)
         expect(q('.phone-info .rating-link')).to_have_text('0 reviews')
         expect(q('.model-panel legend')).to_be_visible()
-        expect(q('[name=model]:checked')).to_have_value('iPhone 17 Pro')
+        expect(q('.steps input:checked')).to_have_count(0)
+        expect(q('.steps fieldset:disabled')).to_have_count(3)
+        expect(q('[name=add]')).to_be_disabled()
         q('[data-case]').evaluate('i=>i.decode()')
         expect(q('.gallery .slide-nav')).to_be_visible()
         opening_height = q('[data-case]').bounding_box()['height']
@@ -98,7 +100,9 @@ def suite(browser,offline):
         dimensions = 'i=>[i.clientWidth,i.clientHeight,innerWidth,innerHeight]'
         initial = q('[data-case]').evaluate(dimensions)
         q('[data-series="13"]').click()
+        expect(q('.steps input:checked')).to_have_count(0)
         q('[name=model][value="iPhone 13"]').click()
+        expect(q('[name=colour]:checked')).to_have_count(0)
         q('[data-case]').evaluate('i=>i.decode()')
         assert q('[data-case]').evaluate(dimensions)==initial
         q('.colour-panel').evaluate('e=>e.scrollIntoView({block:"start",behavior:"instant"})')
@@ -204,6 +208,7 @@ def suite(browser,offline):
                 page.locator('button[data-href*="products"]').click()
                 q(f'[data-series="{model.split()[1]}"]').click()
                 q(f'[name=model][value="{model}"]').click()
+                q('[name=colour]').first.click()
                 for group in ['cards','packs']:
                     q(f'[name={group}][value="{number}"]').click()
                 q('button[name=add]').click()
