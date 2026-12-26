@@ -201,7 +201,7 @@ def suite(browser, width, height):
     expect(page.locator('.hero img')).to_have_count(1)
     expect(page.locator('.media-block button,.media-block h3,.media-block a')).to_have_count(0)
     expect(page.locator('#highlights-heading')).to_have_text('Showoff your best card.')
-    expect(page.locator('.hero .starting-price')).to_have_text('$399 HKD')
+    expect(page.locator('.hero .starting-price')).to_have_text('From $399 HKD')
     expect(page.locator('#bundle-heading')).to_have_text('3 items in 1 box.')
     expect(page.locator('#community-heading')).to_have_text('Your Collection, Showcased.')
     expect(page.locator('.watch,#Video,.title-block :is(a,p)')).to_have_count(0)

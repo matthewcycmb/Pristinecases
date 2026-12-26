@@ -122,7 +122,7 @@ html:has(.case-nav){--bar-height:calc(56px + env(safe-area-inset-top,0px));scrol
 /* Homepage product preview */
 .hero{
   isolation:isolate;position:relative;display:flex;align-items:center;flex-direction:column;text-align:center;
-  overflow:hidden;background:linear-gradient(#fff 0%,#f9f9fb 60%,#fff 100%);
+  overflow:hidden;background:#fff;
   padding:clamp(28px,4svh,58px) 0 6px
 }
 .hero-copy,.hero-action{position:relative;z-index:1;flex:none}
@@ -147,8 +147,6 @@ html:has(.case-nav){--bar-height:calc(56px + env(safe-area-inset-top,0px));scrol
   grid-template-rows:minmax(0,1fr);width:100%;position:relative;display:grid;place-items:center;
   margin:clamp(22px,3svh,34px) auto 0;height:min(52vw,720px)
 }
-.hero-art:before{content:"";position:absolute;inset:-27% 0 -16%;z-index:-1;mask-image:linear-gradient(transparent,#000 16%,#000 81%,transparent);
-  background:radial-gradient(ellipse 32% 62% at 50% 55%,#bad3f7ae,transparent 96%)}
 .hero-phone{
   height:100%;width:auto;min-height:0;min-width:0;object-fit:contain;pointer-events:none;
   transform:translateY(var(--drift,0)) scale(var(--zoom,1))
@@ -541,7 +539,6 @@ footer{background:var(--soft);color:var(--ink);padding:32px 0 24px}
  .hero h1{font-size:min(9.25vw,62px)}
  .hero-copy p{font-size:clamp(18px,5vw,23px);margin-top:4px}
  .hero-art{height:min(100vw,46svh,440px);min-height:0;margin:clamp(18px,3.6svh,34px) 0}
- .hero-art:before{inset:-20% -38% -8%;background-size:134% 100%;background-position:center;background-repeat:no-repeat}
  .hero .starting-price{font-size:16px}
  .showcase{padding:48px 0}
  .page-index h2:not(dialog h2){font-size:clamp(30px,8.2vw,41px);letter-spacing:-.016em}

@@ -1,1 +1,1 @@
-{% if item.price_varies %}From {% endif %}{% if cart.currency.iso_code == 'HKD' %}${{ item.price_min | money_without_currency | remove: '.00' }} HKD{% else %}{{ item.price_min | money_with_currency }}{% endif %}
+{% if always_from or item.price_varies %}From {% endif %}{% if cart.currency.iso_code == 'HKD' %}${{ item.price_min | money_without_currency | remove: '.00' }} HKD{% else %}{{ item.price_min | money_with_currency }}{% endif %}

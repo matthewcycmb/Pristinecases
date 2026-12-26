@@ -10,7 +10,7 @@
   </div>
   <div class="hero-action">
     <a class="btn" href="{{ case_url }}">Buy</a>
-    {% if item != blank %}<span class="starting-price">{% render 'starting-price', item: item %}</span>{% endif %}
+    {% if item != blank %}<span class="starting-price">{% render 'starting-price', item: item, always_from: true %}</span>{% endif %}
   </div>
 </section>
 {% schema %}

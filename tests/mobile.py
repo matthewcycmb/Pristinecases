@@ -173,7 +173,7 @@ def motion(browser, reduced):
     expect(page.locator('#Compare,.media-block :is(a,button,h3)')).to_have_count(0)
     expect(page.locator('.hero-copy p')).to_have_text('Your favourite cards. On display.')
     expect(page.locator('#highlights-heading')).to_have_text('Showoff your best card.')
-    expect(page.locator('.hero .starting-price')).to_have_text('$399 HKD')
+    expect(page.locator('.hero .starting-price')).to_have_text('From $399 HKD')
     expect(page.locator('.hero-action .btn')).to_have_count(1)
     expect(page.locator('.hero-action .btn')).to_have_css('background-color','rgb(0, 0, 0)')
     price=page.locator('.hero-action > .starting-price').bounding_box()

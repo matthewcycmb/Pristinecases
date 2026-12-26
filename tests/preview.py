@@ -54,6 +54,7 @@ def suite(browser,offline):
         q('.bulletin [data-next]').click()
         expect(q('.bulletin a:visible')).to_contain_text('16 iPhone models')
         q('.bulletin [data-prev]').click()
+        expect(q('.hero .starting-price')).to_have_text('From $399 HKD')
         expect(q('.hero .starting-price')).to_be_in_viewport(ratio=1)
         expect(q('.community .lookbook button')).to_have_count(5)
         for control in ('.bundle-items button:nth-child(1)', '.bundle-items button:nth-child(2)',
