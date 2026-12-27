@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {focusTrack,packingTrack} from './motion.js';
+import {focusTrack,inside,packingTrack} from './motion.js';
 import {buildSet} from './objects.js';
 
 const $=selector=>document.querySelector(selector);
@@ -133,10 +133,6 @@ const portrait={
   pouch:[-55,79,0,.06,.06,.08],case:[56,101,10,.08,-.13,-.085],
   pack:[77,-63,3,.03,-.07,-.12],card:[8,-24,11,.045,-.12,.112],
   note:[-41,-130,8,.04,-.03,-.038],coupon:[-72,-52,18,.04,-.03,.065]
-};
-const inside={
-  pouch:[0,0,0],coupon:[0,-54,-11.64,0,Math.PI,.013],pack:[1,-9,-8.17,0,0,-.017],
-  note:[0,-10,-10.95,0,Math.PI,Math.PI/2],case:[0,-11.8,.32],card:[0,-28.35,7.12]
 };
 const single={case:[96,167],card:[85,103],pack:[83,155],pouch:[135,241],note:[156,110],coupon:[103,64],packed:[154,241]};
 const zero=[0,0,0,0,0,0];

@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f4f3">
+<link rel="icon" href="data:,">
+<title>Pristine · The unboxing</title>
+<style>
+@font-face{font-family:DM;font-weight:100 1000;font-display:swap;src:url(@@FONT@@) format('woff2')}
+:root{--ink:#141517;--sub:#545760;--line:#12182023;--side:clamp(30px,5.45vw,116px);--pill:52px;--mini:42px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#f2f3f4;color:var(--ink);font:500 15px/1.4 DM,-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-.024em;-webkit-font-smoothing:antialiased}
+button{background:none;border:0;color:inherit;letter-spacing:inherit;font:inherit;padding:0;cursor:pointer;user-select:none;touch-action:manipulation}
+button,header,nav,.actions,.zoom,.arrows,.gesture,.step{display:flex;align-items:center}
+button{justify-content:center;gap:9px;transition:background .22s,color .22s,transform .22s}
+button:active{transform:scale(.96)}
+button:focus-visible,canvas:focus-visible{outline:3px solid #386bda;outline-offset:4px}
+svg{height:20px;width:20px;stroke:currentColor;stroke-width:1.65;fill:none;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+[hidden]{display:none!important}
+.shell{height:100vh;height:100svh;min-height:560px;overflow:hidden;position:relative;isolation:isolate;display:grid;
+ grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:45% 55%;padding:0 var(--side);
+ background:linear-gradient(113deg,#faf9f7 6%,#f4f4f3 38%,#e1e5e9 93%)}
+.shell:before,.shell:after{content:"";inset:0;z-index:-1;position:absolute;pointer-events:none}
+.shell:before{background:
+ radial-gradient(ellipse 49% 65% at 76% 44%,#fff9 1%,#ffffff24 61%,transparent 90%),
+ linear-gradient(131deg,transparent 33%,#fcfcfcaa 46%,#a6b5c538 55%,#b6c0cb30 61%,#fff8 70%,transparent 79%),
+ linear-gradient(to top,#f4f5f5 0%,#f8f8fa00 36%)}
+.shell:after{background:linear-gradient(128deg,transparent 64%,#fff6 71%,transparent 78%,#fff5 88%,transparent 91%);opacity:.72}
+header{grid-column:1/-1;position:relative;justify-content:space-between;padding-top:max(env(safe-area-inset-top),clamp(22px,4.55vh,62px));z-index:4}
+#home img{width:clamp(95px,8vw,146px);display:block}
+.tools{display:flex;gap:11px}
+.round,.outline{border:1px solid #13192128;border-radius:100px;height:var(--mini);background:#fffeff24}
+.round{width:var(--mini);flex-shrink:0}
+.outline{padding:0 19px;font-size:14px;font-weight:560;letter-spacing:-.02em}
+.outline svg{width:17px}
+#intro{align-self:center;position:relative;z-index:2;pointer-events:none;margin-left:2.3vw;margin-top:-1.2vh}
+#intro button{pointer-events:auto}
+.step{gap:14px;font-size:12px;font-weight:620;letter-spacing:.13em;text-transform:uppercase}
+#index{font-variant-numeric:tabular-nums;letter-spacing:.055em;font-size:13px}
+.step i{width:36px;height:1px;background:#20242e70}
+#category{color:#51565f}
+h1{font-size:clamp(47px,min(5.96vw,10vh),119px);font-weight:605;line-height:1.017;letter-spacing:-.069em;margin:clamp(16px,2.7vh,31px) 0 0 -.052em}
+h1 span{display:block}
+#description{font-size:clamp(16px,1.34vw,23px);line-height:1.49;letter-spacing:-.024em;color:var(--sub);max-width:21em;font-weight:420;margin:clamp(15px,2.75vh,31px) 0 0}
+.actions{margin-top:clamp(23px,4.1vh,43px);gap:clamp(14px,2vw,39px)}
+#play{height:var(--pill);padding:0 clamp(20px,1.86vw,35px);border-radius:99px;background:#101113;color:white;font-size:clamp(14px,1.05vw,19px);font-weight:540;letter-spacing:-.02em;gap:10px}
+#play svg{width:16px;height:16px;fill:currentColor;stroke:none}
+#action{height:var(--pill);font-size:clamp(14px,1.05vw,19px);font-weight:550;letter-spacing:-.021em}
+#action svg{width:21px}
+#studio{position:relative;min-width:0;isolation:isolate;grid-column:2;grid-row:2;margin-left:-3vw;margin-right:-3.5vw}
+#viewport{position:absolute;inset:1.1% 0 4%;touch-action:none;user-select:none;overflow:hidden}
+#stage,#still{position:absolute;width:100%;height:100%;display:block;object-fit:contain;outline-offset:-5px}
+#stage{cursor:grab;touch-action:none}
+#stage:active{cursor:grabbing}
+#still{user-select:none;pointer-events:none;transform:scale(var(--zoom,1))}
+#contact{position:absolute;pointer-events:none;bottom:3.3%;width:58%;height:8.5%;left:22%;background:radial-gradient(ellipse closest-side,#26364b3b 0%,#1d2c4517 48%,transparent 100%);filter:blur(7px);transform:rotate(-2deg);z-index:-1}
+.zoom{position:relative;border:1px solid #13192128;background:#ffffff24;border-radius:30px;overflow:hidden;height:var(--mini)}
+.zoom button{width:var(--mini);height:var(--mini)}
+.zoom button:disabled{opacity:.35;cursor:default}
+.zoom button svg{width:17px}
+.zoom:before,.zoom:after{content:'';position:absolute;top:25%;height:50%;width:1px;background:var(--line);left:33.333%;pointer-events:none}
+.zoom:after{left:66.666%}
+.gesture{position:absolute;bottom:.2%;width:100%;justify-content:center;font-size:13px;font-weight:440;color:#585e65;letter-spacing:-.012em;gap:7px;pointer-events:none}
+.gesture svg{width:21px;height:21px;stroke-width:1.45}
+nav{grid-column:1/-1;position:relative;gap:5vw;padding-top:clamp(20px,3.2vh,49px);padding-bottom:max(env(safe-area-inset-bottom),clamp(27px,5.9vh,80px));z-index:3}
+#parts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));flex:1;gap:clamp(11px,1.4vw,31px)}
+#parts button{--progress:0%;position:relative;height:58px;justify-content:flex-start;padding-top:17px;gap:10px;font-size:clamp(14px,1.16vw,20px);font-weight:520;letter-spacing:-.025em;color:#62656a}
+#parts button:after,#parts button:before{content:'';position:absolute;left:0;top:8px;width:100%;height:2px;background:#10172921;border-radius:4px}
+#parts button:after{background:var(--ink);width:var(--progress)}
+#parts button[aria-current=step]{color:var(--ink);font-weight:630}
+#parts small{font-weight:540;line-height:1;font-size:.71em;letter-spacing:.025em;font-variant-numeric:tabular-nums;color:inherit}
+.arrows{gap:10px}
+.arrows .round{background:#ffffff4d;height:48px;width:48px}
+.arrows svg{width:22px;height:22px}
+@media(hover:hover){
+ .round:hover,.outline:hover,.zoom button:not(:disabled):hover{background:#fff}
+ #parts button:hover{color:#111}#action:hover{color:#676f79}#play:hover{background:#303137}
+}
+@media(max-width:1080px){
+ :root{--side:4.5vw;--pill:46px;--mini:38px}
+ .actions{gap:16px}#parts button{gap:6px}#description{max-width:95%}#intro{margin-left:1.1vw}
+ h1{font-size:clamp(40px,5.9vw,66px)}.arrows .round{width:42px;height:42px}nav{gap:3vw}
+}
+@media(max-width:760px) and (orientation:portrait),(max-aspect-ratio:4/5){
+ :root{--side:6.2vw;--mini:36px;--pill:46px}
+ .shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;min-height:534px;
+ background:linear-gradient(163deg,#faf9f7 0%,#e1e6eb 39%,#f7f7f6 72%)}
+ header{padding-top:max(17px,env(safe-area-inset-top))}
+ #home img{width:92px}
+ .tools{gap:8px}.outline{padding:0 14px;gap:7px;font-size:13px}.outline svg{width:16px}
+ #studio{grid-column:1;grid-row:2;margin:0 -5vw}
+ #viewport{inset:0 0 1%}
+ .zoom button{width:30px}.zoom button svg{width:15px}
+ #contact{bottom:.5%;height:8%}
+ .gesture{display:none}
+ #intro{grid-row:3;margin:0;text-align:center;padding:10px 0 0;max-width:100%}
+ .step{justify-content:center;font-size:10px;gap:10px}.step i{width:25px}#index{font-size:11px}
+ h1{font-size:clamp(30px,min(10.75vw,5.35svh),65px);letter-spacing:-.061em;margin:11px 0 0}
+ h1{text-wrap:balance}
+ #words{display:flex;flex-direction:column;justify-content:center;min-height:calc(clamp(30px,min(10.75vw,5.35svh),65px)*2.04 + 22px + 2.8em)}
+ h1 span{display:block}
+ #description{font-size:clamp(14px,3.52vw,17px);line-height:1.4;margin:11px auto 0;max-width:24em;text-wrap:balance}
+ .actions{margin:19px auto 0;justify-content:center;gap:23px}
+ #play,#action{font-size:14px}#play{padding:0 20px;gap:8px}
+ nav{padding:21px 0 max(17px,env(safe-area-inset-bottom))}#parts{gap:8px}
+ #parts button{justify-content:center;font-size:clamp(11px,3.15vw,16px);height:45px;padding-top:15px}
+ #parts small,.arrows{display:none}
+}
+@media(max-width:760px) and (orientation:portrait) and (max-height:725px){
+ :root{--pill:39px;--mini:32px}
+ .shell{min-height:475px}
+ header{padding-top:max(11px,env(safe-area-inset-top))}#home img{width:79px}
+ .outline{padding:0 10px;font-size:12px}
+ #words{min-height:0}h1 span{display:inline}
+ h1{font-size:clamp(25px,7.95vw,33px);margin-top:6px}
+ #description{font-size:13px;margin-top:7px;max-width:26em}
+ .actions{margin-top:12px;gap:16px}#play,#action{font-size:13px}#play{padding-inline:15px}
+ nav{padding:8px 0 max(8px,env(safe-area-inset-bottom))}#parts button{height:38px}
+}
+@media(orientation:landscape) and (max-height:560px),(orientation:landscape) and (max-width:760px){
+ :root{--pill:35px;--mini:31px;--side:4.7vw}
+ .shell{min-height:306px;grid-template-columns:48% 52%}header{padding-top:11px}
+ #home img{width:80px}.outline{padding:0 11px;font-size:12px}
+ .zoom button{width:29px}
+ #intro{margin:0}.step,#index{font-size:10px}
+ h1{font-size:clamp(26px,min(5.4vw,9.65vh),43px);margin-top:8px}
+ #description{font-size:clamp(11px,2vh,14px);line-height:1.3;margin-top:8px;max-width:25em}
+ .actions{margin-top:13px}.gesture,.arrows,#parts small{display:none}
+ #play,#action{font-size:12px;gap:6px}#play{padding:0 13px}
+ #viewport{inset:0 0 1%}nav{padding:0 0 8px}#parts button{height:37px;font-size:12px}
+}
+@media(max-width:459px){#screen{display:none}}
+@media(max-width:389px){
+ .outline{padding:0 11px}.tools{gap:6px}
+ #home img{width:79px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="shell">
+ <header>
+  <button id="home" aria-label="Start over"><img src="@@LOGO@@" alt="pristine" draggable="false"></button>
+  <div class="tools">
+   <button id="all" class="outline"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>All items</span></button>
+   <div class="zoom">
+    <button id="minus" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button id="reset" title="Reset view" aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M4 10a8.2 8.2 0 1 1 .9 7.3M4 4v6h6"/></svg></button>
+    <button id="plus" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+   </div>
+   <button id="screen" class="round" title="Full screen" aria-label="Full screen" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+  </div>
+ </header>
+ <section id="intro">
+  <div class="step"><span id="index">01 / 06</span><i></i><span id="category">The pouch</span></div>
+  <div id="words" aria-live="polite" aria-atomic="true">
+   <h1 id="title">Inside your <span>Pristine order.</span></h1>
+   <p id="description">A clear iPhone 17e case, a Jirachi ex card and a Scarlet ex booster pack.</p>
+  </div>
+  <div class="actions">
+   <button id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4q0-2 2-1l13 8q1 1 0 2L8 21q-2 1-2-1Z"/></svg><span>Play unboxing</span></button>
+   <button id="action"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span>Flip over</span></button>
+  </div>
+ </section>
+ <div id="studio">
+  <div id="viewport">
+   <div id="contact"></div>
+   <img id="still" alt="" draggable="false" hidden>
+   <canvas id="stage" aria-label="Pristine order in 3D. Drag to rotate. Use the arrow keys to change items."></canvas>
+  </div>
+  <div class="gesture"><svg viewBox="0 0 28 24"><path d="M8 9C4 9.8 2 11.5 2 13.5c0 3.2 5 5 12 5s12-1.8 12-5c0-2-2-3.7-6-4.5M10 15l4 3.5-4 3.5M14 3v9"/></svg><span>Drag to rotate</span></div>
+ </div>
+ <nav aria-label="Unboxing chapters">
+  <div id="parts"></div>
+  <div class="arrows">
+   <button id="prev" class="round" title="Previous item" aria-label="Previous item"><svg viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7"/></svg></button>
+   <button id="next" class="round" title="Next item" aria-label="Next item"><svg viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></svg></button>
+  </div>
+ </nav>
+</main>
+<script type="application/json" id="media">@@DATA@@</script>
+<script>@@CODE@@</script>
+</body>
+</html>
