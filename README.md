@@ -11,7 +11,7 @@ A clear case costs **HK$399**. Add one card for HK$50 and up to three Scarlet ex
 
 Shopify applies the printed coupon at checkout. It deducts HK$100 from one eligible case per order, once per customer. It does not combine with other discounts. A case alone comes to HK$299. A case with one card and one pack comes to HK$399. Keep the code and artwork out of the public theme.
 
-The builder starts with a sample phone and card. A shopper chooses the model, phone colour, one design or **No card**, then **No pack** or one, two or three packs. Changing the model resets the remaining choices. Shopify prices the selected variant. The phone colour and chosen card name travel with the order as line properties. A bag link restores the configuration. Links from the retired quantity catalogue can restore the phone and finish while leaving the paid extras unanswered.
+The builder starts with a sample phone and card. A shopper chooses the model and phone colour, then can add one card design and up to three packs. **No, thanks** skips an add-on at no extra cost. Changing the model resets the remaining choices. Shopify prices the selected variant. The phone colour and chosen card name travel with the order as line properties. A bag link restores the configuration. Links from the retired quantity catalogue can restore the phone and finish while leaving the paid extras unanswered.
 
 After all four selections, Shopify displays its accelerated checkout button below **Add to Bag**. Shopify chooses the eligible wallet based on the shop, device and browser. The framed preview skips payment controls. Check Apple Pay on the storefront itself.
 

@@ -15,6 +15,7 @@ def verify(browser, width, height):
     expect(q('.reviews [data-stars],.customer-line')).to_have_count(0)
     expect(q('.bulletin a:visible')).to_have_text('Free shipping in Hong Kong · Ships same business day')
     expect(q('.shipping')).to_have_text('Ships same business day')
+    expect(q('.skip-addon b')).to_have_text(['No, thanks', 'No, thanks'])
     expect(q('[data-surcharge]')).to_have_text(['No extra cost', '+$50', '+$50', '+$50', 'No extra cost', '+$50', '+$100', '+$150'])
     expect(q('.intro-value [data-from]')).not_to_have_attribute('hidden','')
     expect(q('.order-price')).to_have_text('HK$399.00')
