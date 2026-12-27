@@ -27,6 +27,8 @@ header{position:relative;z-index:3;display:flex;align-items:center;justify-conte
 .switch button[aria-pressed=true]{background:white;box-shadow:0 2px 6px #18182010,0 .5px 2px #12121d0b;color:#161617}
 .switch svg{width:16px;height:16px}
 .round,.set{height:39px;min-width:39px;border-radius:28px;background:#ffffffde;box-shadow:0 1px 4px #1919230a,0 0 0 1px #10101908}
+#play svg{fill:currentColor;stroke:none;width:17px;height:17px}
+#play[aria-pressed=false] .pause,#play[aria-pressed=true] .play{display:none}
 .set button{width:36px;height:39px;display:grid;place-items:center}
 .set button svg{width:16px}.set:before{content:'';height:16px;border-left:1px solid #ddd;position:absolute;pointer-events:none}
 #view{position:relative;min-height:0;z-index:1;touch-action:none}
@@ -76,7 +78,7 @@ dialog p{line-height:1.5;font-size:14px;color:#5e5e65;margin:12px 0 0;font-weigh
  .actions button{height:34px;padding-inline:14px}
  #previous,#next{display:none}
 }
-@media(max-width:620px){
+@media(max-width:670px){
  header{padding-bottom:49px}.switch{bottom:1px}.switch button{height:31px;padding-inline:17px}.switch{padding:3px}
  .controls .round svg{width:17px}
  h1{font-size:29px}
@@ -114,12 +116,13 @@ footer{padding:6px 15px max(8px,env(safe-area-inset-bottom))}.sample{height:42px
  </div>
  <div class="controls">
   <div class="set"><button id="minus" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="plus" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  <button class="round" id="play" title="Play motion" aria-label="Play motion" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="play" d="M6 4q0-2 2-1l13 8q1 1 0 2L8 21q-2 1-2-1Z"/><path class="pause" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg></button>
   <button class="round" id="reset" title="Reset view" aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M3.5 9a8.6 8.6 0 1 1 .7 8M3.5 3.5V9H9"/></svg></button>
   <button class="round" id="info" title="Order details" aria-label="Order details"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><path d="M12 11v5m0-9v.5" stroke-width="2"/></svg></button>
  </div>
 </header>
 <section id="view" aria-label="Pristine order in 3D">
- <img id="poster" alt="" draggable="false" src="@@POSTER@@">
+ <img id="poster" alt="" draggable="false">
  <canvas id="stage" tabindex="0" aria-label="Drag to rotate. Select an item to inspect it. Arrow keys change items."></canvas>
  <img id="fallback" hidden alt="" draggable="false">
  <button id="previous" class="round" aria-label="Previous item" hidden><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
@@ -147,7 +150,7 @@ footer{padding:6px 15px max(8px,env(safe-area-inset-bottom))}.sample{height:42px
 <div class="dialog-price"><b>HK$499</b><span>HK$399 with <strong>@@COUPON_CODE@@</strong></span></div>
 <p>@@COUPON_CODE@@ takes HK$100 off one case per order, once per customer. The case alone comes to HK$299 with the code.</p>
 <p>This is a packaging preview. The iPhone 17e fit is illustrative and isn’t listed for sale. The phone is not included.</p>
-<p>The pouch and note follow the supplied print specifications. The 90 × 50 mm coupon, pack shape, camera opening and packing order are estimates. Only front artwork was available for the card and booster.</p>
+<p>The pouch and note follow the supplied print dimensions. The clear back, packing order, 90 × 50 mm coupon, pack shape and camera opening are illustrative. Only front artwork was available for the card and booster.</p>
 </dialog>
 <script id="media" type="application/json">@@DATA@@</script>
 <script>@@CODE@@</script>

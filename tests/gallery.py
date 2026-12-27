@@ -187,10 +187,7 @@ def check(browser, width, height):
         colour=q('.colour-panel').bounding_box()
         cards=q('.cards-panel').bounding_box()
         assert .85 < colour['height']/cards['height'] < .9, (width,colour,cards)
-    else:
-        expect(q('.order-intro p')).to_have_text('Add a card and up to three booster packs for HK$50 each.')
-        expect(q('.order-intro p svg')).to_have_count(0)
-        assert q('.order-intro p').bounding_box()['x']==q('.order-intro .starting-price').bounding_box()['x']
+    expect(q('.order-intro p')).to_have_count(0)
     assert page.evaluate('document.documentElement.scrollWidth==innerWidth')
     for i in [1,2,3,0]:
         q(f'.gallery [data-index="{i}"]').click()

@@ -1,11 +1,15 @@
 import * as T from 'three';
+import {focusTrack,packingTrack} from './motion.js';
 import {buildSet} from './objects.js';
 
 const $=selector=>document.querySelector(selector);
 const media=JSON.parse($('#media').textContent);
 const stills=media.stills||{};
 const holder=$('#view'), canvas=$('#stage'), alternate=$('#fallback');
+const tall=()=>holder.clientWidth/holder.clientHeight<1.16;
+if(stills.all)$('#poster').src=tall()?stills.tall:stills.all;
 const reduce=matchMedia('(prefers-reduced-motion:reduce)');
+reduce.addEventListener('change',event=>{if(event.matches)viewer?.play(false)});
 const labels={
   all:['All items','Inside your order.','Drag to rotate. Select an item for a closer look.'],
   case:['Case','iPhone 17e case.','Clear shell with a window for one card.'],
@@ -38,11 +42,12 @@ function cycle(step){
   go(ids[(Math.max(i,0)+step+ids.length)%ids.length]);
 }
 function fallback(){
-  const key=view==='all'&&holder.clientWidth<holder.clientHeight?'tall':insert&&!reverse?'inserted':view+(reverse?'back':'');
+  const face=insert?'inserted':view;
+  const key=view==='all'&&tall()?'tall':face+(reverse?'back':'');
   if(view==='all')$('#subtitle').textContent='Choose an item to take a closer look.';
   alternate.src=stills[key]||stills[view]||stills.all;
   alternate.alt=labels[view][1]; alternate.hidden=false;
-  canvas.hidden=true;$('#poster').hidden=true;
+  canvas.hidden=true;$('#poster').hidden=true;$('#play').hidden=true;
   alternate.style.transform='scale('+zoom+')';
 }
 function sync(){
@@ -96,6 +101,7 @@ $('#other').onclick=async()=>{
     $('#other').style.userSelect='text';range.selectNodeContents($('#other'));sel.removeAllRanges();sel.addRange(range);
   }
 };
+$('#play').onclick=()=>viewer?.play();
 $('#info').onclick=()=>$('#about').showModal();
 $('#close').onclick=()=>$('#about').close();
 $('#about').onclick=e=>{
@@ -129,8 +135,8 @@ const portrait={
   note:[-41,-130,8,.04,-.03,-.038],coupon:[-72,-52,18,.04,-.03,.065]
 };
 const inside={
-  pouch:[0,0,0],coupon:[0,-24,-10.7],pack:[0,-12,-8.42],
-  note:[0,-12,-5.9,Math.PI,0,Math.PI/2],case:[0,-11.8,.32],card:[0,-28.35,7.19]
+  pouch:[0,0,0],coupon:[0,-54,-11.64,0,Math.PI,.013],pack:[1,-9,-8.17,0,0,-.017],
+  note:[0,-10,-10.95,0,Math.PI,Math.PI/2],case:[0,-11.8,.32],card:[0,-28.35,7.12]
 };
 const single={case:[96,167],card:[85,103],pack:[83,155],pouch:[135,241],note:[156,110],coupon:[103,64],packed:[154,241]};
 const zero=[0,0,0,0,0,0];
@@ -152,34 +158,68 @@ async function create(){
   const objects=await buildSet(media,renderer);
   const entries=Object.entries(objects);
   for(const [,g] of entries)rig.add(g);
-  const rot=new T.Vector2(),pan=new T.Vector2();
-  let w=1,h=1,unit=1,basePitch=0,baseYaw=0;
-  let frame=0,move=null;
-  const canceled=()=>{cancelAnimationFrame(frame);frame=0;move=null};
+  const rot=new T.Vector2(),pan=new T.Vector2(),velocity=new T.Vector2();
+  const swing=new T.Vector2();
+  const world=new T.Quaternion();
+  let w=1,h=1,unit=1,basePitch=0,baseYaw=0,lens=1;
+  let frame=0,move=null,lastFrame=0,previous,wasInserted=false;
+  let fill=0,open=0;
+  let playing=false,phase=0;
+  function play(enabled=!playing){
+    playing=enabled;
+    const button=$('#play');
+    button.setAttribute('aria-pressed',String(playing));
+    button.title=playing?'Pause motion':'Play motion';
+    if(playing)invalidate();
+  }
   function draw(){
-    const z=unit*zoom;
+    const z=unit*lens;
     cam.left=-w/(2*z);cam.right=-cam.left;cam.top=h/(2*z);cam.bottom=-cam.top;
-    rig.rotation.set(basePitch+rot.y,baseYaw+rot.x,0,'YXZ');
+    rig.rotation.set(basePitch+rot.y+swing.y,baseYaw+rot.x+swing.x,0,'YXZ');
     rig.position.set(pan.x/z,-pan.y/z,0);
     cam.updateProjectionMatrix();
+    objects.pouch.userData.setFilm(fill,open,Math.cos(rig.rotation.y)<0);
     for(const [,g] of entries){
       const sh=g.userData.shade;
-      const side=Math.cos(baseYaw+rot.x);
-      sh.visible=g.visible&&sh.material.opacity>0&&Math.abs(side)>.12;
-      sh.position.z=side<0?sh.userData.depth:-sh.userData.depth;
-      sh.rotation.y=side<0?Math.PI:0;
+      world.multiplyQuaternions(rig.quaternion,g.quaternion);
+      const facing=1-2*(world.x*world.x+world.y*world.y);
+      sh.material.opacity=sh.userData.weight*facing*facing;
+      sh.visible=g.visible&&sh.material.opacity>.005;
+      sh.position.z=facing<0?sh.userData.depth:-sh.userData.depth;
+      sh.rotation.y=facing<0?Math.PI:0;
     }
     renderer.render(scene,cam);
   }
+  function orbit(x,y){
+    const limit=view==='all' ? .6 : 1.38;
+    rot.set(clamp(x,-limit,limit),clamp(y,-limit*.77,limit*.77));
+  }
   function tick(now){
     frame=0;
+    const dt=clamp((now-lastFrame)/1000,.001,.04);
+    lastFrame=now;
     if(move){
-      const f=clamp((now-move.start)/move.duration,0,1);
-      move.update(f*f*(3-2*f));
-      if(f<1)frame=requestAnimationFrame(tick);
-      else move=null;
+      const f=reduce.matches?1:clamp((now-move.start)/move.duration,0,1);
+      move.update(f);
+      if(f===1){
+        move=null;
+        holder.setAttribute('aria-busy','false');
+      }
     }
+    if(playing&&!move){
+      // Only sweep the printed faces. The source artwork has no card or pack back.
+      phase+=dt*.89;
+      const amplitude=view==='all' ? .23 : .55;
+      swing.set(Math.sin(phase)*amplitude,Math.sin(phase*2)*amplitude*.22);
+    }
+    if(reduce.matches)velocity.set(0,0);
+    if(velocity.lengthSq()>.0003){
+      orbit(rot.x+velocity.x*dt,rot.y+velocity.y*dt);
+      velocity.multiplyScalar(Math.exp(-9*dt));
+    }
+    lens=reduce.matches||Math.abs(lens-zoom)<.001?zoom:mix(lens,zoom,1-Math.exp(-17*dt));
     draw();
+    if(move||playing||velocity.lengthSq()>.0003||lens!==zoom)invalidate();
   }
   function invalidate(){if(!frame)frame=requestAnimationFrame(tick)}
   function dimensions(width,height,pixelRatio){
@@ -187,57 +227,88 @@ async function create(){
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(w,h,false);
   }
+  function size(box,singleView=false){
+    const width=!KIT_RENDER&&singleView&&w>=800?w*.78:w;
+    return Math.min(width/box[0],h/box[1],KIT_RENDER?200:singleView?7.75:10);
+  }
   function reframe(instant=false){
-    canceled();
     const [positions,box]=layout(view,w/h<1.16,insert);
-    const roll=reverse?Math.PI:0;
-    const steep=view==='packed' ? .035 : view==='case' ? .078 : 0;
-    const yaw=roll+(view==='packed' ? -.12 : view==='case' ? -.24 : 0);
-    const singleView=view!=='all'&&view!=='packed';
-    const width=(!KIT_RENDER&&singleView&&w>=800)?w*.78:w;
-    const endSize=Math.min(width/box[0],h/box[1],KIT_RENDER?200:singleView?7.75:10);
-    const begin=unit,pitch0=basePitch+rot.y,yaw0=baseYaw+rot.x;
-    rot.set(0,0);pan.set(0,0);
-    const tracks=entries.map(([id,g])=>{
-      const show=positions[id];
-      const dest=show||[g.position.x,g.position.y,g.position.z-4];
-      const start=g.position.clone(),r0=g.rotation.clone();
-      const end=new T.Vector3(...dest.slice(0,3));
-      const was=g.visible;
-      if(!was)start.copy(end);
-      const s0=was?g.scale.x:.001,s1=show?1:.001;
-      const layer=g.userData.shade.material;
-      const shadow0=layer.opacity;
-      const shadow1=show&&(view!=='packed'||id==='pouch')&&!(insert&&id==='card')?1:0;
-      const arc=.11*start.distanceTo(end)+(id==='case'?6:0);
-      g.visible=!!show||was;
-      return f=>{
-        const scale=mix(s0,s1,f);
-        g.visible=scale>.002;
-        g.scale.setScalar(scale);
-        g.position.lerpVectors(start,end,f);
-        if(!instant&&start.distanceToSquared(end)>4)g.position.z+=4*f*(1-f)*arc;
-        g.rotation.set(mix(r0.x,dest[3]||0,f),mix(r0.y,dest[4]||0,f),mix(r0.z,dest[5]||0,f));
-        layer.opacity=mix(shadow0,shadow1,f);
+    const endPitch=view==='packed' ? .048 : view==='case' ? .078 : 0;
+    const endYaw=(reverse?Math.PI:0)+(view==='packed' ? -.15 : view==='case' ? -.24 : 0);
+    const begin=unit*lens,pitch0=basePitch+rot.y+swing.y,yaw0=baseYaw+rot.x+swing.x,pan0=pan.clone();
+    const volume=fill,opening=open;
+    const switching=(previous==='all'&&view==='packed')||(previous==='packed'&&view==='all');
+    // WebKit can defer a cached MediaQueryList change until the next frame.
+    const fast=instant||matchMedia(reduce.media).matches;
+    const prior=move;
+    velocity.set(0,0);rot.set(0,0);swing.set(0,0);phase=0;lens=1;
+    const next={start:performance.now()};
+    if(switching&&!fast&&(!prior||prior.packing)){
+      const [overview,bounds]=layout('all',w/h<1.16);
+      const packing=prior?.packing||packingTrack(objects,overview,inside);
+      const start=prior?.progress??(previous==='all'?0:1);
+      const end=view==='packed'?1:0;
+      const turn=Math.abs(yaw0)>1.6 ? .24 : 0;
+      // Pull back while the six pieces line up, then follow them down into the sleeve.
+      function camera(t){
+        const a=T.MathUtils.smoothstep(t,0,.44), b=T.MathUtils.smoothstep(t,.51,1);
+        return {
+          unit:mix(mix(size(bounds),size([235,414]),a),size(single.packed),b),
+          pitch:mix(.067*a,.048,b), yaw:mix(-.36*a*a,-.15,b)
+        };
+      }
+      const first=camera(start);
+      next.packing=packing;
+      next.progress=start;
+      next.duration=Math.max(240,Math.abs(start-end)*1490)+turn*1850;
+      next.update=f=>{
+        const t=next.progress=mix(start,end,Math.max(0,(f-turn)/(1-turn)));
+        const easeOut=1-T.MathUtils.smoothstep(f,0,turn||.41);
+        const pose=camera(t);
+        ({fill,open}=packing(t));
+        basePitch=pose.pitch+(pitch0-first.pitch)*easeOut;
+        baseYaw=pose.yaw+(yaw0-first.yaw)*easeOut;
+        unit=pose.unit*Math.pow(begin/first.unit,easeOut);
+        pan.copy(pan0).multiplyScalar(easeOut);
       };
-    });
-    function update(f){
-      basePitch=mix(pitch0,steep,f);baseYaw=mix(yaw0,yaw,f);
-      unit=mix(begin,endSize,f);
-      for(const t of tracks)t(f);
-    }
-    if(instant||reduce.matches){
-      update(1);draw();
     }else{
-      move={start:performance.now(),duration:view==='packed'||view==='all'?590:395,update};
+      const singleView=view!=='all'&&view!=='packed';
+      const seating=view==='case'&&insert!==wasInserted;
+      const flipping=previous===view&&Math.abs(yaw0-endYaw)>1.6;
+      const focus=focusTrack(objects,positions,{view,previous,insert,wasInserted});
+      next.duration=seating?740:flipping?640:singleView?510:605;
+      next.update=t=>{
+        const f=T.MathUtils.smoothstep(t,0,1);
+        const lift=4*f*(1-f);
+        basePitch=mix(pitch0,endPitch,f)+(flipping ? .092 : seating ? .06 : 0)*lift;
+        baseYaw=mix(yaw0,endYaw,f)+(seating?-.19:0)*lift;
+        pan.copy(pan0).multiplyScalar(1-f);
+        fill=mix(volume,view==='packed'?1:0,f);
+        open=opening*(1-f);
+        unit=1/mix(1/begin,1/size(box,singleView),f);
+        unit*=1-(seating ? .12 : flipping ? .055 : 0)*lift;
+        focus(t);
+      };
+    }
+    previous=view;
+    wasInserted=insert;
+    holder.setAttribute('aria-busy',String(!fast));
+    if(fast){
+      move=null;
+      next.update(1);
+      lens=zoom;
+      draw();
+    }else{
+      move=next;
       invalidate();
     }
   }
   function fit(){
     const width=Math.max(1,holder.clientWidth),height=Math.max(1,holder.clientHeight);
     if(width===w&&height===h)return;
+    const changed=width!==w||((w/h<1.16)!==(width/height<1.16));
     dimensions(width,height,Math.min(Math.max(devicePixelRatio||1,1.5),2.4,Math.sqrt(3300000/(width*height))));
-    reframe(true);
+    if(changed||!move)reframe(true);
   }
   const pointer=new T.Vector2(),ray=new T.Raycaster(),touches=new Map();
   let down=null,gap=0;
@@ -253,8 +324,14 @@ async function create(){
   }
   canvas.addEventListener('pointerdown',e=>{
     canvas.setPointerCapture(e.pointerId);
+    play(false);
+    rot.add(swing);
+    swing.set(0,0);
+    phase=0;
+    velocity.set(0,0);
     touches.set(e.pointerId,new T.Vector2(e.clientX,e.clientY));
-    down={x:e.clientX,y:e.clientY,r:rot.clone(),p:pan.clone(),travel:0,shift:e.shiftKey||zoom>1.26};
+    down={x:e.clientX,y:e.clientY,r:rot.clone(),p:pan.clone(),time:e.timeStamp,travel:0,
+      speed:new T.Vector2(),shift:e.shiftKey||zoom>1.26};
     if(touches.size===2){gap=distance();down.travel=100}
   });
   canvas.addEventListener('pointermove',e=>{
@@ -271,14 +348,21 @@ async function create(){
     if(down.shift){
       pan.set(clamp(down.p.x+dx,-w*.66,w*.66),clamp(down.p.y+dy,-h*.66,h*.66));
     }else{
-      const lim=view==='all' ? .55 : 1.3;
-      rot.set(clamp(down.r.x+dx*3.8/w,-lim,lim),clamp(down.r.y+dy*2.55/h,-lim*.78,lim*.78));
+      const x=rot.x,y=rot.y,dt=Math.max(8,e.timeStamp-down.time);
+      orbit(down.r.x+dx*3.8/w,down.r.y+dy*2.55/h);
+      down.speed.x=mix(down.speed.x,(rot.x-x)*1000/dt,.38);
+      down.speed.y=mix(down.speed.y,(rot.y-y)*1000/dt,.38);
+      down.time=e.timeStamp;
     }
     invalidate();
   });
   function release(e){
     touches.delete(e.pointerId);
-    if(e.type==='pointerup'&&down&&down.travel<6&&touches.size===0&&!move){
+    if(e.type==='pointerup'&&down&&down.travel>=6&&!touches.size&&!down.shift&&
+      !reduce.matches&&e.timeStamp-down.time<80){
+      velocity.copy(down.speed).clampLength(0,3.25);
+      invalidate();
+    }else if(e.type==='pointerup'&&down&&down.travel<6&&touches.size===0&&!move){
       const id=hit(e);
       if(view==='all'&&id)go(id);
       else if(['note','coupon','pouch','packed'].includes(view)&&id)flip();
@@ -293,7 +377,7 @@ async function create(){
   },{passive:false});
   if(KIT_RENDER){
     window.renderKit=key=>{
-      reverse=key.endsWith('back');insert=key==='inserted';
+      reverse=key.endsWith('back');insert=key.startsWith('inserted');
       view=key==='tall'?'all':insert?'case':key.replace(/back$/,'');
       const box=layout(view,key==='tall',insert)[1];
       const size=view==='all'?1570:['note','coupon'].includes(view)?1160:900;
@@ -305,7 +389,7 @@ async function create(){
   } else new ResizeObserver(fit).observe(holder);
   fit();
   $('#poster').hidden=true;
-  return {reframe,magnify(){if(zoom<=1)pan.set(0,0);invalidate()}};
+  return {reframe,play,magnify(){if(zoom<=1)pan.set(0,0);invalidate()}};
 }
 sync();
 async function start(){

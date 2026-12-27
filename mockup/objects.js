@@ -28,7 +28,7 @@ const glass = (solid, tint) => finish(`
     if(n.z < 0.) n=-n;
     vec3 r=reflect(vec3(0.,0.,-1.),n);
     float facing=abs(n.z);
-    float f=pow(1.-facing,.58);
+    float f=pow(max(0.,1.-facing),strength<.1 ? 2.6 : .69);
     float p=local.x*.016+local.y*.01;
     float stripe=dot(r,normalize(vec3(.65,.63,.1)))+.08*sin(p*5.);
     float c=.69+.12*cos(p*6.+4.*stripe);
@@ -40,7 +40,7 @@ const glass = (solid, tint) => finish(`
     vec3 border=mix(vec3(.69,.72,.78),vec3(1.),clamp(gloss,0.,1.));
     vec3 colour=mix(border, vec3(c*.944,c*.974,c*1.015),edge);
     colour+=tint;
-    float a=clamp(strength+gloss*.15+edge*.72,.025,.96);
+    float a=clamp(strength+gloss*(strength<.1 ? .052 : .102)+edge*.72,.014,.96);
     gl_FragColor=vec4(colour,a);
   }`,{strength:{value:solid},tint:{value:tint||0}});
 
@@ -57,12 +57,15 @@ function print(tex, mode='paper', box=[0,0,1,1]){
     float v=.86+.157*ndl;
     float phase=tex.x+tex.y*.42+normal.x*1.64-normal.y*.6;
     vec3 spectrum=.6+.37*cos(18.*phase+vec3(0.,2.,4.)+tex.y*6.);
-    vec3 sheen=holo*band(phase,.69,.24)*(.054*spectrum+.006)*(.94+.06*sin(phase*80.));
-    sheen+=holo*.026*band(phase,.65,.10);
+    float crystal=fract(sin(dot(floor(tex*vec2(240.,320.)),vec2(19.8,56.3)))*491.92);
+    float sparkle=smoothstep(.955,1.,crystal)*band(phase,.67,.13);
+    vec3 sheen=holo*(band(phase,.69,.23)*(.092*spectrum+.004)+sparkle*.24*spectrum);
+    sheen+=holo*.045*band(phase,.65,.084);
     float edge=smoothstep(.448,.46,abs(tex.y-.5));
     float reflection=band(normal.x+.35*normal.y,.13,.07);
     vec3 ink=col.rgb*v;
-    ink+=foil*(reflection*.13+edge*(.042*sin(tex.x*430.)+.022));
+    float crimp=.5+.5*sin(tex.x*430.);
+    ink+=foil*(reflection*.145+edge*(.083*crimp-.02)+.065*band(phase,.34,.088));
     gl_FragColor=vec4(ink+sheen,col.a);
   }`,{image:{value:tex},bounds:{value:new T.Vector4(...box)},holo:{value:mode==='holo'?1:0},foil:{value:mode==='foil'?1:0}},false);
 }
@@ -126,7 +129,10 @@ function shadeTexture(w,h,r,clear=false){
     p.beginPath();
     const l=pad-400;
     p.roundRect(l,pad,w,h,r);
-    if(clear){
+    if(clear==='pouch'){
+      p.roundRect(l+47,pad+12,26,6,3);
+      p.roundRect(l+56.4,pad+8.4,7.2,3.6,[3.6,3.6,0,0]);
+    }else if(clear){
       p.roundRect(l+3.5,pad+3.5,w-7,h-7,r-3);
       p.roundRect(l+4,pad+45,67,94,6);
       p.roundRect(l+6,pad+47,63,90,4);
@@ -135,9 +141,17 @@ function shadeTexture(w,h,r,clear=false){
     }
     p.fill('evenodd');
   }
-  shadow(3.2,6.4,10,.17);
-  shadow(1,2,2.9,clear ? .235 : .15);
-  shadow(0,.7,.9,.095);
+  const bag=clear==='pouch';
+  shadow(3.2,6.4,10,bag ? .105 : .17);
+  shadow(1,2,2.9,bag ? .09 : clear ? .235 : .15);
+  shadow(0,.7,.9,bag ? .042 : .095);
+  if(bag){
+    p.globalCompositeOperation='destination-out';
+    p.fillStyle='rgba(0,0,0,.78)';
+    p.beginPath();
+    p.roundRect(pad+1,pad+1,w-2,h-2,[19,19,8,8]);
+    p.fill();
+  }
   const texture=new T.CanvasTexture(c);
   texture.colorSpace=T.SRGBColorSpace;
   return texture;
@@ -148,6 +162,7 @@ function addShadow(group,w,h,r,depth,clear=false){
   const shade=mesh(group,new T.PlaneGeometry(w+56,h+56),material,0,0,-depth,-8);
   shade.raycast=()=>{};
   shade.userData.depth=depth;
+  shade.userData.weight=1;
   group.userData.shade=shade;
 }
 
@@ -158,7 +173,7 @@ function lettering(g,texture,w,h,y,z,opacity=1){
 
 function shell(g,media){
   // 71.5 × 146.7 × 7.8 mm phone envelope. Case wall thickness and aperture are illustrative.
-  const rim=glass(.39), clear=glass(.09), polished=glass(.28,.05);
+  const rim=glass(.39), clear=glass(.034), polished=glass(.28,.05);
   const edge=glass(.58,-.11);
   const plate=path(74.35,149.55,13.6);
   plate.holes.push(path(32.4,18.6,9.3,-15.4,59.9));
@@ -174,10 +189,10 @@ function shell(g,media){
   frame(g,67.9,93.3,5.95,1.55,2.03,.42,polished,0,-16.55,6.49,11);
   frame(g,66.5,91.45,5.2,.59,.52,.16,edge,0,-16.55,7.45,12);
   frame(g,64.9,90.2,4.55,.44,.43,.14,polished,0,-16.55,7.75,13);
-  slab(g,path(64.85,90,4.36),.19,.11,glass(.04,.1),0,-16.55,7.76,14);
+  slab(g,path(64.85,90,4.36),.19,.11,glass(.022,.1),0,-16.55,7.76,14);
   const lens=finish(`void main(){
     float a=local.x*.014-local.y*.006+N.x*.8;
-    gl_FragColor=vec4(vec3(1.),.10*band(a,.32,.16)+.05*band(a,-.22,.06));
+    gl_FragColor=vec4(vec3(1.),.072*band(a,.32,.16)+.034*band(a,-.22,.06));
   }`);
   rect(g,64,89,4,lens,8.02).position.y=-16.55;
   for(const [side,y,l] of [[1,24,18.6],[-1,49,8],[-1,29,13.4],[-1,12.7,13.4]]){
@@ -215,97 +230,139 @@ function pack(g,media){
   addShadow(g,w,h,1.1,2.2);
 }
 
+// The empty sleeve, filled pouch and open zipper share the same welded perimeter.
+// Mix positions and normals in the vertex shader so the film flexes without rebuilding it.
+function filmSurface(g,side,fill,open,ink){
+  const logo=!!ink;
+  const surface=logo?new T.PlaneGeometry(37.5,10.78,48,18):new T.PlaneGeometry(120,190,120,190);
+  const pos=surface.attributes.position;
+  function section(x,y,loaded,unzipped){
+    const dx=60-Math.abs(x),dy=110+y,top=80-y;
+    const smooth=T.MathUtils.smoothstep;
+    const sideRise=smooth(dx,2.8,15);
+    const bottomRise=smooth(dy,3,23);
+    const neck=smooth(top,9,16);
+    const rise=sideRise*bottomRise;
+    const seam=unzipped?-14*smooth(y,50,76):0;
+    const thickness=loaded?(side===1?9.6:13.25):1.35;
+    const belly=rise*neck;
+    const lip=unzipped?sideRise*(side===1?26:1)*(1-neck):0;
+    const wrinkle=.5*Math.sin(x*.5+y*.26)+.32*Math.cos(x*.21-y*.38)+.18*Math.sin(x*.93+y*.16);
+    const pinch=Math.sin(Math.PI*rise*neck)*(1-.76*smooth(dy,4,11)*smooth(24-dy,0,7)*smooth(dx,22,31));
+    const fold=.56*Math.cos(.2*y+.32*x)+.42*Math.sin(.49*x-.18*y);
+    const relief=belly*(.17*Math.cos(x*.09+y*.04)+.09*Math.sin(x*.14-y*.13))
+        +pinch*(.34*wrinkle+.29*fold)+.045*wrinkle*rise;
+    const z=seam+side*(.19+thickness*belly+lip+relief);
+    // Opening the bag draws the back panel out of the contents' path.
+    return z-(unzipped?seam*belly:0)+(logo ? .09 : 0);
+  }
+  for(let i=0;i<pos.count;i++){
+    let x=pos.getX(i),y=pos.getY(i)-(logo?96.11:15);
+    if(y< -102)x*=(52+Math.sqrt(Math.max(0,64-(y+102)**2)))/60;
+    if(!logo)x+=.18*Math.sin(y*.083)+.095*Math.sin(y*.244);
+    pos.setXYZ(i,x,y,section(x,y,false,false));
+  }
+  surface.computeVertexNormals();
+  for(const state of ['full','open']){
+    const pose=surface.clone(),p=pose.attributes.position;
+    for(let i=0;i<p.count;i++)p.setZ(i,section(p.getX(i),p.getY(i),true,state==='open'));
+    pose.computeVertexNormals();
+    surface.setAttribute(state+'Z',new T.BufferAttribute(new Float32Array(Array.from(
+      {length:p.count},(_,i)=>p.getZ(i))),1));
+    surface.setAttribute(state+'N',pose.attributes.normal);
+    pose.dispose();
+  }
+  const mat=finish(logo?`
+    uniform sampler2D wordmark;
+    void main(){gl_FragColor=vec4(vec3(.027),texture2D(wordmark,tex).a);}
+  `:`
+    void main(){
+      vec3 n=normalize(N);
+      vec3 r=reflect(vec3(0.,0.,-1.),n);
+      float x=local.x,y=local.y;
+      float s=60.-abs(x), t=y+110.;
+      float edge=min(s,t);
+      float fresnel=pow(max(0.,1.-abs(n.z)),.68);
+      float sideLight=r.x+.19*r.y+.035*sin(y*.077)+x*.005-y*.002;
+      float broad=band(sideLight,.83,.22)+.8*band(sideLight,-.77,.19);
+      float strip=band(sideLight,.64,.045)+band(sideLight,-.62,.05);
+      float sweep=band(.018*x-.008*y+.9*n.x,-.43,.14);
+      float corner=(1.-smoothstep(3.,20.,edge))*(1.-smoothstep(0.,44.,abs(y+15.)-58.));
+      float glint=band(.3*r.x+r.y,.72,.13)+.55*band(.3*r.x+r.y,-.7,.08);
+      float shade=band(sideLight,-.4,.108)+.7*band(sideLight,.47,.10);
+      float c=.76+.27*broad+.31*strip+.29*glint+.33*sweep-.39*shade-.05*corner;
+      float folds=1.-smoothstep(4.,20.,min(edge,80.-y));
+      float a=.021+fresnel*.19+(.21+.79*folds)*(broad*.26+strip*.43+.22*glint+.17*shade)+.079*sweep;
+      // Heat-pressed margins and the pair of clear interlocking zip ridges.
+      float weld=1.-smoothstep(2.65,3.2,edge);
+      float seam=band(edge,3.24,.26)+.62*band(edge,.43,.25);
+      float emboss=.5+.5*cos(5.2*(s<t?y:x));
+      float rib=.15*emboss+.12*cos(3.4*edge);
+      c=mix(c,.765+rib,weld);
+      a+=weld*(.31+.1*emboss)+.3*seam;
+      float press=y+.12*sin(x*.112)+.1*cos(x*.27);
+      float line=min(abs(press-74.),abs(press-77.25));
+      float zip=1.-smoothstep(.75,1.6,line);
+      float spec=band(line,.52,.3);
+      c=mix(c,.66+.42*spec+.14*band(line,.12,.12),zip);
+      a+=zip*.77+band(press,71.9,.32)*.27;
+      gl_FragColor=vec4(c*.988,c*.996,c+.017,clamp(a,0.,.87));
+    }
+  `,{fill,open,...(ink?{wordmark:{value:ink}}:{})});
+  mat.vertexShader=`
+    attribute float fullZ,openZ;
+    attribute vec3 fullN,openN;
+    varying vec3 N,local;
+    varying vec2 tex;
+    uniform float fill,open;
+    void main(){
+      tex=uv;
+      local=position;
+      local.z=mix(mix(position.z,fullZ,fill),openZ,open);
+      vec3 n=mix(mix(normal,fullN,fill),openN,open);
+      N=normalize(normalMatrix*n);
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(local,1.);
+    }`;
+  if(logo)mat.side=T.FrontSide;
+  mat.forceSinglePass=true;
+  const film=mesh(g,surface,mat,0,0,0,logo?35:22);
+  film.frustumCulled=false;
+  return film;
+}
+
 function pouch(g,media){
-  const flat=basic(0xf9f9fa), edge=glass(.35,.05);
   const whiteSheet=finish(`void main(){
     vec3 n=normalize(N);
-    float x=local.x, y=local.y;
-    float crinkle=(sin(y*.12+x*.1)+.7*sin(.06*y-x*.17))*.011;
-    float light=.916+.033*cos(x*.027+y*.014)+crinkle-.024*abs(n.x);
-    gl_FragColor=vec4(light-.005,light-.005,light+.005,1.);
+    float x=local.x,y=local.y;
+    float edge=min(60.-abs(x),110.-y);
+    if(y>90.&&abs(x)>40.)edge=20.-length(vec2(abs(x)-40.,y-90.));
+    float c=.902+.03*cos(x*.07+y*.12)+.014*sin(.18*x-.09*y);
+    c+=.044*band(y+.4*sin(.1*x),85.,2.1)-.035*band(y,81.,1.);
+    c+=.045*band(edge,2.6,.35)-.064*band(edge,.65,.42);
+    c+=.052*band(.019*x+1.2*n.x,.25,.24)-.072*abs(n.x);
+    gl_FragColor=vec4(c,c,c+.01,1.);
   }`,{},false);
-  // This header has a European hanging slot with the raised centre notch.
   const slot=new T.Path();
   slot.moveTo(-10,92);slot.absarc(-10,95,3,-TAU/4,-TAU*.75,true);
   slot.lineTo(-3.6,98);slot.absarc(0,98,3.6,Math.PI,0,true);slot.lineTo(10,98);
   slot.absarc(10,95,3,Math.PI/2,-Math.PI/2,true);slot.closePath();
-  const deform=(x,y)=>-11.3+11.3*T.MathUtils.smoothstep(y,71,79);
-  const surf=new T.PlaneGeometry(119.8,189.3,118,184);
-  const p=surf.attributes.position;
-  // Subdivision lets the film and white liner meet along the zip.
-  const backSheet=new T.PlaneGeometry(120,190,100,132);
-  const pv=backSheet.attributes.position;
-  for(let i=0;i<pv.count;i++){
-    let x=pv.getX(i),y=pv.getY(i)-15;
-    if(y< -102) x*= (52+Math.sqrt(Math.max(0,64-(y+102)**2)))/60;
-    pv.setXYZ(i,x,y,deform(x,y));
-  }
-  backSheet.computeVertexNormals();
-  mesh(g,backSheet,whiteSheet);
   const header=new T.Shape();
-  header.moveTo(-60,79);header.lineTo(60,79);header.lineTo(60,90);
+  header.moveTo(-60,79.9);header.lineTo(60,79.9);header.lineTo(60,90);
   header.absarc(40,90,20,0,Math.PI/2,false);header.lineTo(-40,110);
   header.absarc(-40,90,20,Math.PI/2,Math.PI,false);header.closePath();
   header.holes.push(slot);
-  slab(g,header,.51,.14,whiteSheet,0,0,.14);
-  const seam=finish(`void main(){
-    float x=local.x,y=local.y;
-    float groove=.026*sin(9.*y)+.022*sin(12.*x);
-    float c=.838+groove+.085*sin(6.*min(60.-abs(x),110.+y));
-    gl_FragColor=vec4(c,c,c+.007,.82);
-  }`);
-  const film=finish(`void main(){
-    vec3 n=normalize(N);
-    vec3 eye=reflect(vec3(0.,0.,-1.),n);
-    float l=dot(eye,normalize(vec3(.85,.32,.24)));
-    float a=band(l,.72,.10)+.85*band(l,-.75,.135);
-    float f=pow(1.-abs(n.z),.61);
-    float v=local.x*.018-local.y*.008;
-    float glint=band(v+.82*n.x,-.38,.16);
-    float edge=max(a,f*.83);
-    float c=.76+.32*a-.43*band(l,.49,.12)+.24*glint;
-    gl_FragColor=vec4(c,c,c+.011,.045+edge*.61+glint*.09);
-  }`);
-  for(let i=0;i<p.count;i++){
-    let x=p.getX(i),y=p.getY(i)-15.25;
-    if(y< -102)x*=(52+Math.sqrt(Math.max(0,64-(y+102)**2)))/60;
-    const s=60-Math.abs(x),t=Math.min(y+110,79.4-y);
-    const rise=T.MathUtils.smoothstep(s,3,21)*T.MathUtils.smoothstep(t,3,y>0?11:20);
-    const folds=.75*Math.sin(.37*s+.122*y)+.55*Math.sin(.42*t-.2*x)+.19*Math.cos(.68*x+.39*y);
-    const z=deform(x,y)+.64+rise*21.9+folds*(.03+rise*(1-rise)*1.85);
-    p.setXYZ(i,x,y,z);
-  }
-  surf.computeVertexNormals();
-  mesh(g,surf,film,0,0,0,22);
-  // Fine heat seals around all four sides.
-  for(const side of [-1,1]){
-    for(const initial of [0,1.65]){
-      const edgeBand=new T.PlaneGeometry(1.4,184,2,140);
-      const bp=edgeBand.attributes.position;
-      for(let i=0;i<bp.count;i++){
-        const y=bp.getY(i)-13,x=bp.getX(i)+side*(59-initial);
-        bp.setXYZ(i,x,y,deform(x,y)+.84);
-      }
-      mesh(g,edgeBand,seam,0,0,0,24);
-    }
-    mesh(g,new T.PlaneGeometry(.6,143),flat,side*56.6,-16,-10.36,25);
-  }
-  mesh(g,new T.PlaneGeometry(105,2.2),seam,0,-108.5,-10.15,24);
-  for(const [y,size] of [[84,.72],[81,1.2],[78,1],[75,.58],[72.5,.96]]){
-    mesh(g,new T.CylinderGeometry(size,size,115,16),edge,0,y,y<79?1.9:1.36,28).rotation.z=TAU/4;
-    mesh(g,new T.PlaneGeometry(115,.54),flat,0,y+.49,y<79?3:2.58,29);
-  }
-  // Film starts below the press seal. The logo follows its curved lower edge.
-  const logo=new T.PlaneGeometry(37.5,10.78,48,20);
-  const lp=logo.attributes.position;
-  for(let i=0;i<lp.count;i++){
-    const x=lp.getX(i), y=lp.getY(i)-96.11;
-    const rise=T.MathUtils.smoothstep(y+110,3,20);
-    const folds=.75*Math.sin(.37*(60-Math.abs(x))+.122*y)+.55*Math.sin(.42*(y+110)-.2*x)+.19*Math.cos(.68*x+.39*y);
-    lp.setXYZ(i,x,y,-11.3+1.07+rise*21.9+folds*(.03+rise*(1-rise)*1.85));
-  }
-  mesh(g,logo,new T.MeshBasicMaterial({map:media.logo,color:0x000000,transparent:true,depthWrite:false}),0,0,0,35);
-  addShadow(g,120,220,15,12.4);
+  const hanger=slab(g,header,.44,.11,whiteSheet,0,0,-.53);
+  const fill={value:0}, open={value:0};
+  const front=filmSurface(g,1,fill,open),back=filmSurface(g,-1,fill,open);
+  filmSurface(g,1,fill,open,media.logo);
+  g.userData.setFilm=(volume,opening,reverse)=>{
+    fill.value=volume;
+    open.value=opening;
+    hanger.position.z=-.53-14*opening;
+    front.renderOrder=reverse?-6:22;
+    back.renderOrder=reverse?22:-6;
+  };
+  addShadow(g,120,220,15,14.6,'pouch');
 }
 
 export async function buildSet(media,renderer){

@@ -63,7 +63,6 @@ def main():
             '--target=safari15,chrome97', '--define:KIT_RENDER='+str(build).lower()],
             env={**os.environ, 'NODE_PATH':str(modules)}, text=True)
         return (html.replace('@@DATA@@', json.dumps(media, separators=(',', ':')))
-                .replace('@@POSTER@@',media.get('stills',{}).get('all','data:,'))
                 .replace('@@CODE@@',code.replace('</script',r'<\/script')))
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -78,7 +77,7 @@ def main():
                 page.wait_for_function('typeof window.renderKit === "function"',timeout=18000)
                 media['stills'] = dict()
                 for view in ['all','tall','packed','case','card','pack','pouch','note','coupon',
-                             'noteback','couponback','packedback','caseback','pouchback','inserted']:
+                             'noteback','couponback','packedback','caseback','pouchback','inserted','insertedback']:
                     media['stills'][view] = page.evaluate('id=>window.renderKit(id)',view)
                 browser.close()
     args.output.parent.mkdir(exist_ok=True, parents=True)

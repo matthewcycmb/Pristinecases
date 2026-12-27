@@ -2,6 +2,10 @@
 
 The viewer is a standalone HTML file. Open it directly in a browser. It includes the 3D scene, printable faces and a set of stills for browsers without WebGL. Drag to rotate, zoom to inspect, and use the tray to select a piece. The printed items can be flipped. The viewer requires no Shopify session.
 
+Select **Pack the pouch** to watch the case, card, pack and inserts line up and slide through the zip. **Unpacked** reverses that path, even midway through packing. In the packed view, **Flip over** shows the note and coupon. Choose **Case** and then **Insert card** to see the window in use.
+
+The play button gently turns any item in the light. Pause it or drag to take control. Transitions finish immediately when the device requests reduced motion. The motion preview only runs when you press play.
+
 ## Rebuild locally
 
 Keep the coupon, thank-you note and supplier specification private. Put these files on the Desktop or pass their directory with `--art`.
@@ -28,4 +32,4 @@ Enter the code printed on the coupon at the read prompt. The generated `release/
 
 The phone envelope follows [Apple’s iPhone 17e specifications](https://www.apple.com/hk/en/iphone-17e/specs/). The display window fits one standard 63 × 88 mm card. The 120 × 220 mm pouch uses the supplier’s vector logo at 37.5 × 10.78 mm, 8.5 mm above its lower edge. The note is 140 × 95 mm. The 90 × 50 mm coupon follows the proposed stock size.
 
-Case tooling, camera opening, blister depth, pack shape, finish and arrangement are approximations. Verify fit and appearance with a physical sample. The iPhone 17e is absent from the store catalogue. The model does not add a purchasable variant.
+The model assumes clear film on both sides. The booster sits behind the case, with the printed sides of the note and coupon facing the rear. Case tooling, camera opening, pocket depth, pack shape, finish and arrangement are approximations. Verify fit and appearance with a physical sample. The iPhone 17e is absent from the store catalogue. The model does not add a purchasable variant.
