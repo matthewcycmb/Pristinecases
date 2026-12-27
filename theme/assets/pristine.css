@@ -271,6 +271,20 @@ html:has(.case-nav){--bar-height:calc(56px + env(safe-area-inset-top,0px));scrol
 .max-size .case-insert{top:63.3%;width:33.2%;height:45.86%}
 .packshot .bundle-pack{position:absolute;left:76%;top:18%;height:64%;aspect-ratio:223/460}
 .packshot .composition:has(.bundle-pack[hidden]){--pack:0}
+/* Keep the case and the outer edges of the pack fan centred as a group. */
+.packshot .composition:has(.bundle-pack img:nth-child(2):not([hidden])){--pack-shift:20.5%}
+.packshot .composition:has(.bundle-pack img:nth-child(3):not([hidden])){--pack-shift:23.5%}
+.pack-stack{display:grid;grid-template:100% / 100%;isolation:isolate}
+.pack-stack img{grid-area:1/1;mix-blend-mode:normal;min-width:0}
+.pack-stack img:first-child{z-index:2}
+.pack-stack img:nth-child(2){z-index:1;transform:translateX(15%) rotate(6deg)}
+.pack-stack:has(img:nth-child(2):not([hidden])) img:first-child{transform:translateX(-15%) rotate(-6deg)}
+.pack-stack:has(img:nth-child(3):not([hidden])) img:first-child{transform:none}
+.pack-stack:has(img:nth-child(3):not([hidden])) img:nth-child(2){transform:translateX(-29%) rotate(-9deg)}
+.pack-stack img:nth-child(3){transform:translateX(29%) rotate(9deg)}
+.packshot .bundle-pack:has(img:nth-child(2):not([hidden])){height:54%;top:23%;left:80%}
+.packshot .bundle-pack:has(img:nth-child(3):not([hidden])){height:50%;top:25%;left:84%}
+.packshot .bundle-pack img{mix-blend-mode:normal}
 [data-carousel] [data-slide]{touch-action:pan-y;user-select:none}
 .slide-nav,.indicators{display:flex;align-items:center;justify-content:center}
 .slide-nav{gap:15px;margin-top:10px}
@@ -336,6 +350,8 @@ html:has(.case-nav){--bar-height:calc(56px + env(safe-area-inset-top,0px));scrol
 .addon-options small{white-space:nowrap;font-size:13px;font-weight:400;color:#4e4e51}
 .addon-art{display:grid;width:100%;place-items:center;height:clamp(88px,9vw,126px);margin-bottom:6px;pointer-events:none}
 .addon-art img{grid-area:1/1;object-fit:contain;max-width:68%;height:100%;min-height:0;max-height:clamp(88px,9vw,126px);filter:drop-shadow(1px 3px 3px #0002)}
+.addon-art.pack-stack img{width:auto}
+.steps [data-pack-error]{margin-top:12px}
 .steps .hint{margin-top:12px}
 .purchase,.bag form{display:grid;gap:10px}
 .order-actions{display:contents}

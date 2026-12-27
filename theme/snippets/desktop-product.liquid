@@ -4,10 +4,10 @@
     {% render 'rating-link' %}
     <h1>Buy Pristine Phone Case</h1>
     <div class="starting-price">{{ starting }}</div>
-    <p>Add a card or a booster pack for HK$50 each.</p>
+    <p>Add a card and up to three booster packs for HK$50 each.</p>
   </div>
 </header>
 <nav class="wide-only builder-index" aria-label="Case options" inert>
-  {%- assign sections = 'Model|Color|Cards|Pack|Your case and delivery' | split: '|' -%}
+  {%- assign sections = 'Model|Color|Cards|Packs|Your case and delivery' | split: '|' -%}
   {% for name in sections %}<button type="button" data-step-link="{{ forloop.index0 }}" aria-label="{{ name }}"><span>{{ name }}</span></button>{% endfor %}
 </nav>

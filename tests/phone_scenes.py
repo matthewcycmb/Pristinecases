@@ -66,14 +66,15 @@ def run(browser, width, height):
     page.wait_for_timeout(150)
     assert len(set(q('.steps legend').evaluate_all("ns=>ns.map(n=>getComputedStyle(n).fontSize)")))==1
     for group in ['cards','packs']:
-        expect(q('.'+group+'-panel [data-surcharge]')).to_have_text(['No extra cost'] + ['+$50'] * (3 if group=='cards' else 1))
+        prices = ['+$50'] * 3 if group=='cards' else ['+$50','+$100','+$150']
+        expect(q('.'+group+'-panel [data-surcharge]')).to_have_text(['No extra cost'] + prices)
         panel=q('.'+group+'-panel')
         assert panel.evaluate('e=>e.scrollWidth<=e.clientWidth && e.scrollHeight<=e.clientHeight+1')
     cards=q('.cards-panel').bounding_box()['height']
     pack=q('.packs-panel').bounding_box()['height']
     colour=q('.colour-panel').bounding_box()['height']
     assert abs(colour - cards * (7/8 if phone else 1)) < 1
-    assert pack < cards if phone else pack==cards
+    assert abs(pack-cards) < 1
     if phone:
         q('.phone-info').evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
         expect(q('.gallery .slide-nav')).to_be_visible()

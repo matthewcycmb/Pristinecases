@@ -19,18 +19,18 @@
           {% render 'case-gallery', selected: selected %}
           <div class="config-controls">
             {% render 'product-intro', product: product, selected: selected %}
-            <select name="id" aria-label="Case and bundle" class="native-select" required>
+            <select name="id" aria-label="Case and bundle" class="native-select" required
+              data-variant-count="{{ product.variants_count }}" data-product-url="{{ product.url | escape }}">
               <option value="" disabled selected>Choose a model and bundle</option>
-              {% for variant in product.variants %}
-                {% assign extras = variant.sku | split: '-D' | last | split: 'P' %}
-                <option value="{{ variant.id }}" {% unless variant.available %}disabled{% endunless %}
-                  data-design="{{ extras[0] | escape }}" data-pack="{{ extras[1] | escape }}"
-                  data-model="{{ variant.option1 | escape }}" data-bundle="{{ variant.option3 | escape }}"
-                  {% if variant.inventory_management != blank and variant.inventory_policy == 'deny' %}data-stock="{{ variant.inventory_quantity | at_least: 0 }}"{% endif %}
-                  data-cost="{{ variant.price }}">
-                  {{ variant.title | escape }} · {{ variant.price | money_with_currency }}
-                </option>
-              {% endfor %}
+              {%- for variant in product.variants -%}
+                {%- render 'bundle-option', variant: variant -%}
+              {%- endfor -%}
+              {%- if product.selected_variant and product.variants_count > product.variants.size -%}
+                {%- assign initial_ids = product.variants | map: 'id' -%}
+                {%- unless initial_ids contains product.selected_variant.id -%}
+                  {%- render 'bundle-option', variant: product.selected_variant -%}
+                {%- endunless -%}
+              {%- endif -%}
             </select>
             <div class="steps" hidden data-currency="{{ cart.currency.iso_code }}" data-preview-model="{{ selected.option1 | escape }}">
               <fieldset class="model-panel" data-panel>

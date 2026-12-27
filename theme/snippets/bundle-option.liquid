@@ -1,0 +1,6 @@
+{%- assign extras = variant.sku | split: '-D' | last | split: 'P' -%}
+<option value="{{ variant.id }}" {% unless variant.available %}disabled{% endunless %}
+  data-design="{{ extras[0] | escape }}" data-pack="{{ extras[1] | escape }}"
+  data-model="{{ variant.option1 | escape }}" data-bundle="{{ variant.option3 | escape }}"
+  {% if variant.inventory_management != blank and variant.inventory_policy == 'deny' %}data-stock="{{ variant.inventory_quantity | at_least: 0 }}"{% endif %}
+  data-cost="{{ variant.price }}">{{ variant.title | escape }} · {{ variant.price | money_with_currency }}</option>

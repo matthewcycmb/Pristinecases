@@ -155,7 +155,7 @@ def check(browser, width, height):
     expect(q('[name=add]')).to_be_enabled()
     expect(q('.model-list label:has(:checked)')).not_to_have_css('box-shadow','none')
     expect(q('.steps legend')).to_have_text(['Model. Choose your iPhone.', 'Color. Pick your color.',
-                                           'Cards. Choose your favorite.', 'Pack. Add a booster?'])
+                                           'Cards. Choose your favorite.', 'Packs. Choose how many.'])
     expect(q('.specs')).to_be_visible()
     expect(q('.specs strong')).to_have_text(['2','16'])
     assert q('.specs').evaluate("e=>e.scrollWidth<=e.clientWidth+1")
@@ -188,7 +188,7 @@ def check(browser, width, height):
         cards=q('.cards-panel').bounding_box()
         assert .85 < colour['height']/cards['height'] < .9, (width,colour,cards)
     else:
-        expect(q('.order-intro p')).to_have_text('Add a card or a booster pack for HK$50 each.')
+        expect(q('.order-intro p')).to_have_text('Add a card and up to three booster packs for HK$50 each.')
         expect(q('.order-intro p svg')).to_have_count(0)
         assert q('.order-intro p').bounding_box()['x']==q('.order-intro .starting-price').bounding_box()['x']
     assert page.evaluate('document.documentElement.scrollWidth==innerWidth')

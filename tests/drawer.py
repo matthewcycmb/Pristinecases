@@ -53,7 +53,7 @@ def verify(browser, width, height):
 
     # Add all remaining bundles for the same model and finish. Equal prices must
     # not merge distinct designs, or a card-only line with a pack-only line.
-    rest = [(design, pack) for design in range(4) for pack in (0, 1) if (design, pack) != (2, 1)]
+    rest = [(design, pack) for design in range(4) for pack in range(4) if (design, pack) != (2, 1)]
     for number, (design, packs) in enumerate(rest, start=2):
         choose('cards', design)
         choose('packs', packs)
@@ -62,9 +62,11 @@ def verify(browser, width, height):
         price = 299 + (50 if design else 0) + 50 * packs
         expect(rows.last.locator('.line-amount b')).to_have_text(f'HK${price}.00')
         expect(rows.last.locator('.case-insert')).to_have_count(1 if design else 0)
-        if number < 8:
+        if packs > 1:
+            expect(rows.last.locator('.line-summary')).to_contain_text(f'{packs} Packs')
+        if number <= len(rest):
             close.click()
-    expect(amount).to_have_text('HK$3,291.00')
+    expect(amount).to_have_text('HK$6,983.00')
     page.wait_for_timeout(310)
     assert drawer.evaluate('el=>el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1')
     assert rows.evaluate_all('els=>els.every(el=>el.scrollWidth<=el.clientWidth+1)')
@@ -74,7 +76,7 @@ def verify(browser, width, height):
         page.screenshot(path=str(Path(os.environ['PRISTINE_SHOTS']) / f'drawer{width}.png'))
     assert drawer.locator('.drawer-items').evaluate('el=>{el.scrollTop=el.scrollHeight;return el.scrollTop>0}')
     assert checkout.bounding_box() == before
-    for count in reversed(range(8)):
+    for count in reversed(range(len(rest) + 1)):
         rows.last.locator('.remove').click()
         expect(rows).to_have_count(count)
     expect(drawer.locator('.empty-bag')).to_be_visible()

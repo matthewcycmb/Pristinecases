@@ -130,10 +130,22 @@ def motion(browser, reduced):
     expect(page.locator('.purchase [data-price]')).to_have_text('$349')
     expect(page.locator('.case-art [data-insert]')).to_be_visible()
     jump(page,'.packs-panel')
-    page.locator('[name=packs][value="1"]').tap()
+    for quantity in (1,2,3,0,1):
+        page.locator(f'[name=packs][value="{quantity}"]').tap()
+        expect(page.locator('.bundle-pack img:visible')).to_have_count(quantity)
+        expect(page.locator('.purchase [data-price]')).to_have_text(f'${349 + quantity * 50}')
+        # The rotated outer wrappers can extend past the untransformed stack.
+        assert page.locator('.gallery-stage').evaluate("""stage => {
+          const bounds = stage.getBoundingClientRect();
+          const phone = stage.querySelector('[data-case]').getBoundingClientRect();
+          return [...stage.querySelectorAll('.bundle-pack:not([hidden]) img:not([hidden])')].every(img => {
+            const r = img.getBoundingClientRect();
+            return r.left >= phone.left + .73 * phone.width - 1 && r.right <= bounds.right + 1 &&
+                   r.top >= bounds.top - 1 && r.bottom <= bounds.bottom + 1;
+          });
+        }"""), quantity
     packs=sample()
     expect(page.locator('.bundle-pack')).to_be_visible()
-    expect(page.locator('.bundle-pack img')).to_have_count(1)
     expect(page.locator('.purchase [data-price]')).to_have_text('$399')
     jump(page,'.order-summary')
     recap=sample()

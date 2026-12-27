@@ -1,15 +1,15 @@
 # Pristine Phone Case
 
-A clear case costs **HK$299**. Shoppers may add one card for HK$50, one Scarlet ex booster pack for HK$50, or both. Standard Hong Kong shipping is free.
+A clear case costs **HK$299**. Add one card for HK$50 and up to three Scarlet ex booster packs for HK$50 each. Standard Hong Kong shipping is free.
 
-| Configuration | Price per case |
-| --- | ---: |
-| Case only | HK$299 |
-| Case and one card | HK$349 |
-| Case and one pack | HK$349 |
-| Case with both | HK$399 |
+| Booster packs | Case without a card | Case with one card |
+| --- | ---: | ---: |
+| None | HK$299 | HK$349 |
+| ×1 | HK$349 | HK$399 |
+| ×2 | HK$399 | HK$449 |
+| ×3 | HK$449 | HK$499 |
 
-The builder starts with a sample phone and card. A shopper chooses the model, phone colour, one design or **No card**, then one pack or **No pack**. Changing the model resets the remaining choices. Shopify prices the selected variant. The phone colour and chosen card name travel with the order as line properties. A bag link restores the configuration. Links from the retired quantity catalogue can restore the phone and finish while leaving the paid extras unanswered.
+The builder starts with a sample phone and card. A shopper chooses the model, phone colour, one design or **No card**, then **No pack** or one, two or three packs. Changing the model resets the remaining choices. Shopify prices the selected variant. The phone colour and chosen card name travel with the order as line properties. A bag link restores the configuration. Links from the retired quantity catalogue can restore the phone and finish while leaving the paid extras unanswered.
 
 After all four selections, Shopify displays its accelerated checkout button below **Add to Bag**. Shopify chooses the eligible wallet based on the shop, device and browser. The framed preview skips payment controls. Check Apple Pay on the storefront itself.
 
@@ -69,7 +69,8 @@ Shopify stores both emails separately from the theme. Publishing the theme leave
 ## Update the catalogue
 
 - Edit `data/iphones.json` to change supported devices or finishes. Run `node scripts/phones.mjs` to regenerate the artwork. The homepage preloads `pristine-lineup.svg`, which combines the Deep Blue, Silver and Cosmic Orange cases in one image.
-- Run `python3 scripts/catalog.py` to regenerate the product CSV. Each of 16 models has eight variants. Keep the SKU ending `-D0P0` through `-D3P1`. The number after D identifies a single design or zero for no card. P is zero or one for the pack. Shopify controls prices and stock at checkout.
+- Run `python3 scripts/catalog.py` to regenerate the product CSV. Each of 16 models has 16 variants. Keep the SKU ending `-D0P0` through `-D3P3`. The number after D identifies a single design or zero for no card. P is the pack count from zero to three. Shopify controls prices and stock at checkout.
+- The builder loads the first 250 variants up front and requests the rest from `sections/case-variants.liquid`. Keep its page size in sync with `loadMoreBundles` in `assets/pristine.js`.
 - In **Online Store → Themes → Customize → Theme settings → Card designs**, set the name and full-card image for each design. All three slots initially use Jirachi ex. Changing the artwork or name does not require a CSV import. Keep the design numbers aligned with fulfilment. The same case and pack may be shared across several SKUs.
 - When changing prices, check the product description, FAQs and price copy on the home and product pages. The configurator, starting price, cart and checkout read Shopify variant prices.
 - Update the sanitised HTML fixtures in `data/preview` when changing Liquid markup. Rebuild the preview before running the tests.

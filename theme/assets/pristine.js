@@ -399,7 +399,7 @@
         panels.forEach((panel,i)=>panel.disabled=i>next);
         dots.forEach((dot,i)=>dot.disabled=i>next);
         nextChoice.hidden=next===panels.length;
-        nextChoice.textContent=['Choose your iPhone','Pick your color','Choose a card or skip','Choose a pack or skip'][next] || '';
+        nextChoice.textContent=['Choose your iPhone','Pick your color','Choose a card or skip','Choose packs or skip'][next] || '';
       },
       scroll() {
         if (!index) return;
@@ -458,7 +458,11 @@
     const steps = one('.steps', form);
     const choices = all('option[data-model]',select);
     // A design number identifies one card. Zero is an explicit opt-out, '' is unanswered.
-    const variants = choices.map(option => ({option, ...option.dataset, cost:Number(option.dataset.cost)}));
+    const readVariant = option => ({option, ...option.dataset, cost:Number(option.dataset.cost)});
+    const variants = choices.map(readVariant);
+    const variantCount = Number(select.dataset.variantCount);
+    const packError = one('[data-pack-error]',steps);
+    let pageFailed = false;
     const currency = steps.dataset.currency;
     // Shopify supplies integer cents. The HK catalogue uses whole dollars, so
     // its labels can be built without initializing the two locale formatters.
@@ -485,6 +489,7 @@
     const caseArt = picture.parentElement;
     const insert = one('[data-insert]',gallery);
     const booster = one('.bundle-pack',gallery);
+    const packImages = all('img',booster);
     const cardProperty = one('[data-card-property]',form);
     const designs = all('[name=cards]',steps);
     const models = all('input[name=model]', steps);
@@ -596,9 +601,11 @@
       const artwork = (design || designs.find(input=>input.dataset.name))?.closest('label').querySelector('img');
       if (artwork && insert.getAttribute('src') !== artwork.getAttribute('src')) insert.src=artwork.getAttribute('src');
       insert.hidden = c==='0';
-      booster.hidden = p!=='1';
+      booster.hidden = !Number(p);
+      packImages.forEach((img,i)=>img.hidden=i>=Number(p));
       picture.alt = 'Transparent case on ' + device.name + ' in ' + preview.name +
-        (design ? ' with ' + design.dataset.name + ' design ' + c : c==='0' ? ', empty window' : ', sample card shown');
+        (design ? ' with ' + design.dataset.name + ' design ' + c : c==='0' ? ', empty window' : ', sample card shown') +
+        (Number(p) ? ' and ' + p + ' Scarlet ex ' + (p==='1' ? 'pack' : 'packs') : '');
       const group = variants.filter(v => v.model === device.name);
       const find = (design,pack) => group.find(v => v.design===design && v.pack===pack);
       const matches = model.value ? group.filter(v=>(!c || c===v.design) && (!p || p===v.pack)) : variants;
@@ -628,7 +635,7 @@
       one('[data-review-finish]',form).textContent=finish?.name || '';
       one('[data-review-swatch]',form).style.backgroundColor=finish?.hex || '';
       one('[data-review-cards]',form).textContent=design ? design.dataset.name+' · Design '+c : 'No card';
-      one('[data-review-packs]',form).textContent=p==='1' ? 'Scarlet ex booster pack' : 'No pack';
+      one('[data-review-packs]',form).textContent=Number(p) ? p+' × Scarlet ex booster '+(p==='1'?'pack':'packs') : 'No pack';
       one('.order-price',form).textContent=priced ? totalPrice(price) : 'Unavailable';
       const displayPrice = priced ? (currency==='HKD'?'HK':'')+money(price) : 'Unavailable';
       const navPrice = mobile.matches && priced ? money(price) : displayPrice;
@@ -648,14 +655,19 @@
         [model.value,colour.value,current?.bundle || 'Unavailable'].join(' · ') : one('[data-next-choice]',form).textContent;
 
       // Compare to the same combination without this add-on, using Shopify's actual prices.
+      let missingOption = false;
       for (const input of all('.addon-options input',steps)) {
         const isPack = input.name === 'packs';
         const quote = value => isPack ? find(c||'0',value) : find(value,p||'0');
         const base = quote('0'), variant = quote(input.value);
         const label = one('[data-surcharge]',input.closest('label'));
-        label.textContent = !variant || !base ? 'Unavailable' : variant.option.disabled && !market ? 'Sold out' :
+        if (!variant || !base) missingOption = true;
+        const pending = variants.length < variantCount && !pageFailed;
+        input.disabled = isPack && !variant;
+        label.textContent = !variant || !base ? (pending ? 'Loading…' : 'Unavailable') : variant.option.disabled && !market ? 'Sold out' :
           input.value === '0' ? 'No extra cost' : '+' + money(variant.cost - base.cost);
       }
+      packError.hidden = !pageFailed || !missingOption;
       if (current && market) {
         const target = new URL(switchLink.href);
         target.searchParams.set('variant', select.value);
@@ -718,7 +730,38 @@
           .finally(()=>{ submit.disabled = select.disabled; });
       }
     };
+    // Liquid renders at most 250 variants initially. Fetch only the overflow
+    // pages, without blocking the first paint or resetting the shopper's choices.
+    async function loadMoreBundles() {
+      pageFailed = false;
+      packError.hidden = true;
+      try {
+        const ids = new Set(variants.map(v=>v.option.value));
+        const perPage = 50; // Matches the paginate size in case-variants.liquid.
+        const url = new URL(select.dataset.productUrl,document.baseURI);
+        url.searchParams.set('section_id','case-variants');
+        if (country) url.searchParams.set('country',country);
+        for (let page = Math.floor(ids.size/perPage)+1; page<=Math.ceil(variantCount/perPage); page++) {
+          url.searchParams.set('page',String(page));
+          const response = await fetch(url);
+          if (!response.ok) throw new Error();
+          const doc = new DOMParser().parseFromString(await response.text(),'text/html');
+          for (const option of all('[data-variant-page="'+page+'"] option[data-model]',doc)) {
+            if (ids.has(option.value)) continue;
+            ids.add(option.value);
+            select.append(option);
+            variants.push(readVariant(option));
+          }
+        }
+        if (ids.size < variantCount) throw new Error();
+      } catch {
+        pageFailed = true;
+      }
+      render(false);
+    }
+    one('[data-retry-packs]',steps).onclick = loadMoreBundles;
     hydrate();
+    if (variants.length < variantCount) loadMoreBundles();
     steps.hidden = false;
     select.hidden = true;
     // The gallery is CSS sticky. Only the image moves when a choice enters view.

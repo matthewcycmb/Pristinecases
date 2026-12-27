@@ -31,7 +31,7 @@ def run(browser):
             # Reserve the live 46px button and its 40px "More payment options" row.
             page.add_style_tag(content='[data-product-wallet]{min-height:86px}')
             assert page.locator('.steps input:checked').count()==0
-            for name,value in [('model','iPhone 17 Pro'),('colour','Deep Blue'),('cards',1),('packs',1)]:
+            for name,value in [('model','iPhone 17 Pro'),('colour','Deep Blue'),('cards',1),('packs',3)]:
                 page.locator(f'[name={name}][value="{value}"]').evaluate('el=>el.click()')
             assert page.locator('[name=add]').is_enabled()
         page.evaluate('document.fonts.ready')

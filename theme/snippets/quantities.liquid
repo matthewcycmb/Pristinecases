@@ -1,5 +1,5 @@
 <fieldset class="{{ kind }}-panel" data-panel disabled>
-  <legend>{% if kind == 'cards' %}Cards. <em>Choose your favorite.</em>{% else %}Pack. <em>Add a booster?</em>{% endif %}</legend>
+  <legend>{% if kind == 'cards' %}Cards. <em>Choose your favorite.</em>{% else %}Packs. <em>Choose how many.</em>{% endif %}</legend>
   <div class="addon-options">
     <label class="option skip-addon">
       <input type="radio" name="{{ kind }}" value="0">
@@ -20,12 +20,21 @@
         </label>
       {% endfor %}
     {% else %}
-      <label class="option">
-        <input type="radio" name="packs" value="1">
-        <span class="addon-art"><img src="{{ 'booster.webp' | asset_url }}" alt="" width="223" height="460" loading="lazy"></span>
-        <b>Scarlet ex<span>Booster pack</span></b>
-        <small data-surcharge></small>
-      </label>
+      {% for number in (1..3) %}
+        <label class="option">
+          <input type="radio" name="packs" value="{{ number }}">
+          <span class="addon-art pack-stack">
+            {% for n in (1..number) %}
+              <img src="{{ 'booster.webp' | asset_url }}" alt="" width="223" height="460" loading="lazy">
+            {% endfor %}
+          </span>
+          <b>×{{ number }} {% if number == 1 %}pack{% else %}packs{% endif %}<span>Scarlet ex</span></b>
+          <small data-surcharge></small>
+        </label>
+      {% endfor %}
     {% endif %}
   </div>
+  {% if kind == 'packs' %}
+    <p class="error" data-pack-error hidden role="alert">Some pack options couldn’t load. <button class="text-link" type="button" data-retry-packs>Try again</button></p>
+  {% endif %}
 </fieldset>

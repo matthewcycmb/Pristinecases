@@ -100,7 +100,7 @@ def verify(browser, width, height):
     assert 39 <= q('.purchase').bounding_box()['y'] - (q('.packs-panel').bounding_box()['y'] + q('.packs-panel').bounding_box()['height']) <= 73
     if (width,height)==(1440,659):
         assert pin['width']>700 and pin['height']>425 and panel['x']<950
-    expect(q('[data-case]')).to_have_attribute('alt','Transparent case on iPhone 17 Pro Max in Cosmic Orange with Jirachi ex design 2')
+    expect(q('[data-case]')).to_have_attribute('alt','Transparent case on iPhone 17 Pro Max in Cosmic Orange with Jirachi ex design 2 and 1 Scarlet ex pack')
     expect(q('.purchase .shipping')).to_have_text('Ships same business day')
     expect(q('.delivery-info strong')).to_have_text('Free Delivery')
     assert q('.purchase .shipping').bounding_box()['y'] >= q('button[name=add]').bounding_box()['y']+36
@@ -114,7 +114,7 @@ def verify(browser, width, height):
     expect(q('.phone-note')).to_have_text('iPhone not included.')
     expect(q('.model-list small, .model-list svg, [data-review-size]')).to_have_count(0)
     expect(q('[data-review-cards]')).to_have_text('Jirachi ex · Design 2')
-    expect(q('[data-review-packs]')).to_have_text('Scarlet ex booster pack')
+    expect(q('[data-review-packs]')).to_have_text('1 × Scarlet ex booster pack')
     expect(q('button[name=add]')).to_be_in_viewport(ratio=1)
     expect(q('[data-add-label]')).to_have_text('Add to Bag')
     if width>1100:

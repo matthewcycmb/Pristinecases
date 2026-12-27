@@ -7,8 +7,10 @@
           <img data-case src="{{ case_photo | asset_url }}" width="1200" height="1200" alt="Clear case for {{ selected.option1 | escape }}" fetchpriority="high">
           <img class="case-insert" data-insert src="{{ 'jirachi.webp' | asset_url }}" alt="" width="333" height="460">
         </span>
-        <span class="bundle-pack" aria-hidden="true" hidden>
-          <img src="{{ 'booster.webp' | asset_url }}" alt="" width="223" height="460" loading="lazy">
+        <span class="bundle-pack pack-stack" aria-hidden="true" hidden>
+          {% for number in (1..3) %}
+            <img src="{{ 'booster.webp' | asset_url }}" alt="" width="223" height="460" loading="lazy"{% unless forloop.first %} hidden{% endunless %}>
+          {% endfor %}
         </span>
       </span>
     </div>

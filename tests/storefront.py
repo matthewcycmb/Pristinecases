@@ -74,10 +74,21 @@ def check_catalog(page):
     assert response.ok
     data = response.json()
     variants = data['variants']
-    assert len(variants) == len({v['sku'] for v in variants}) == 128
+    assert len(variants) == len({v['sku'] for v in variants})
+    # Shopify's product JSON stops at 250. Verify the overflow page separately.
+    if len(variants) == 250:
+        response = page.request.get(SITE + CASE + '?section_id=case-variants&page=6&country=HK')
+        assert response.ok
+        overflow = page.evaluate("""html => Array.from(
+          new DOMParser().parseFromString(html,'text/html').querySelectorAll('[data-variant-page="6"] option'),
+          o => ({id:Number(o.value),options:[o.dataset.model,'Transparent',o.dataset.bundle],
+                 price:Number(o.dataset.cost),available:!o.disabled}))""", response.text())
+        assert len(overflow)==6
+        variants.extend(overflow)
+    assert len(variants) == len({v['id'] for v in variants}) == 256
     assert len(data['images']) == 9
     assert data['options'][1]['values'] == ['Transparent']
-    expect(page.locator('#CaseForm option[data-model]')).to_have_count(128)
+    expect(page.locator('#CaseForm option[data-model]')).to_have_count(256)
     assert set(page.locator('[name=model]').evaluate_all('rs=>rs.map(r=>r.value)')) == {m[0] for m in CATALOG['models']}
     devices = page.evaluate("""async ()=> {
       const form=document.querySelector('#CaseForm'), results=[];
@@ -104,7 +115,7 @@ def check_catalog(page):
             for(const colour of form.querySelectorAll('input[name=colour]')){
               colour.click();
               const finish={name:colour.value, src:document.querySelector('[data-case]').getAttribute('src').split('?')[0].split('/').pop(),bundles:[]};
-              for(let c=0;c<=3;c++)for(let p=0;p<=1;p++){
+              for(let c=0;c<=3;c++)for(let p=0;p<=3;p++){
                 pick('cards',String(c));pick('packs',String(p));
                 const last = await updatedUrl();
                 finish.bundles.push([form.elements.id.value,document.querySelector('.intro-value [data-price]').textContent,
@@ -132,17 +143,19 @@ def check_catalog(page):
             photo = re.sub('[^a-z0-9]+','-',(model+' '+colour).lower()) + '.svg'
             assert finish['src']==photo,(model,colour,finish['src'])
             for i, row in enumerate(finish['bundles']):
-                cards,packs=divmod(i,2)
-                parts=([f'Card design {cards}'] if cards else [])+(['Scarlet ex pack'] if packs else [])
-                expected=299+50*len(parts)
+                cards,packs=divmod(i,4)
+                parts=[f'Card design {cards}'] if cards else []
+                if packs:
+                    parts.append('Scarlet ex pack' if packs==1 else f'{packs} Scarlet ex packs')
+                expected=299+50*(bool(cards)+packs)
                 bundle=' + '.join(parts) or 'Case only'
                 variant=next(v for v in variants if v['options']==[model,'Transparent',bundle])
                 assert variant['available'] and variant['price']==expected*100
                 vid=str(variant['id'])
                 assert row==[vid,f'${expected} HKD',False,vid,colour],(model,colour,cards,packs,row,vid)
                 count+=1
-    assert count==568
-    print(count,'valid selections across 128 Shopify variants and 71 previews passed')
+    assert count==1136
+    print(count,'valid selections across 256 Shopify variants and 71 previews passed')
 
 
 def suite(browser, width, height):

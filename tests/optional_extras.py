@@ -1,4 +1,4 @@
-"""Exercise all eight bundles in an isolated Shopify preview cart, without submitting checkout."""
+"""Exercise all sixteen bundles in an isolated Shopify preview cart, without submitting checkout."""
 import sys
 import time
 
@@ -43,7 +43,7 @@ def check(browser, width, height):
 
     assert cart()['item_count'] == 0
     for design in range(4):
-        for pack in (0, 1):
+        for pack in range(4):
             for key, value in [('cards', design), ('packs', pack)]:
                 q(f'[name={key}][value="{value}"]').evaluate('el=>el.click()')
             price = 299 + (50 if design else 0) + 50 * pack

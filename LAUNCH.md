@@ -9,7 +9,7 @@ Keep the store password on until you have completed the launch checks.
 - [ ] **Count stock.** Track shared cases, cards and packs across bundles. Confirm the shipping location, carrier and return address.
 - [ ] **Review delivery and returns.** Confirm the Hong Kong dispatch cutoff, delivery estimate, free shipping, customer contact details and refund terms.
 - [ ] **Connect your domain and sender email.** Check HTTPS, contact forms and review submissions. Use your own inbox to check the order confirmation and the subscriber recovery email, including its return link.
-- [ ] **Run a test order and refund.** Check guest checkout on a computer and a real iPhone, including Apple Pay on an eligible device, HK$299 for a case alone, HK$349 with either extra and HK$399 with both, the receipt and stock changes. Turn off test mode.
+- [ ] **Run a test order and refund.** Check guest checkout on a computer and a real iPhone, including Apple Pay on an eligible device. Verify all five totals from HK$299 to HK$499, the receipt and stock changes. Turn off test mode.
 - [ ] **Open the store.** Check the final checkout divider, remove password protection when ready, then visit the primary domain in a private browser window.
 
 ## Optional reviews

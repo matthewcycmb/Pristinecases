@@ -97,7 +97,7 @@ def verify(browser, width, height):
     choose('cards', '2')
     state(3)
     jump(q('#case-order'))
-    expect(q('[data-next-choice]')).to_have_text('Choose a pack or skip')
+    expect(q('[data-next-choice]')).to_have_text('Choose packs or skip')
     q('[data-next-choice]').click()
     expect(q('[name=packs]').first).to_be_focused()
     jump(panels.nth(3))

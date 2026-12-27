@@ -20,6 +20,10 @@ BOUNDS = """() => {
 
 def captured_store(route):
     """Provide the preview template and theme assets without a Shopify session."""
+    return serve_capture(route)
+
+
+def serve_capture(route, *, product_html=None):
     path = urlsplit(route.request.url).path
     if path.startswith('/assets/'):
         return route.fulfill(path=ROOT/'theme/assets'/Path(path).name)
@@ -34,7 +38,10 @@ def captured_store(route):
         html = html.replace('{{ routes.root_url }}', '/')
     elif path in [CASE,'/']:
         name = 'product' if path == CASE else 'home'
-        doc = (ROOT/'data/preview'/f'{name}.html').read_text().replace('asset://', HOST+'/assets/')
+        doc = product_html if path == CASE else None
+        if doc is None:
+            doc = (ROOT/'data/preview'/f'{name}.html').read_text()
+        doc = doc.replace('asset://', HOST+'/assets/')
         doc = doc.replace('<head>', '<head><meta charset="utf-8">')
         html = '<!doctype html>'+doc.replace('</head>', '''
             <link rel="stylesheet" href="/assets/pristine.css">
