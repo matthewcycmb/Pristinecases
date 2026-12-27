@@ -152,6 +152,9 @@
     const cached=hit ? warm.html : null;
     warm=null;
     status.textContent='Loading storefront…';
+    // Keep the picture in place, but don't submit an order from the outgoing page.
+    const outgoing=frame.contentDocument?.body;
+    if (outgoing) outgoing.inert=true;
     try {
       let markup=local ? local.render(url) : await cached;
       if (id!==version) return;
@@ -175,6 +178,7 @@
       frame.srcdoc='<!doctype html>'+doc.documentElement.outerHTML;
     } catch {
       if (id!==version) return;
+      if (outgoing) outgoing.inert=false;
       status.dataset.mode='error';
       status.textContent='Couldn’t load this page. Reload or open the store.';
     } finally {

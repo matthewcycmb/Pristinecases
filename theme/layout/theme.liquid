@@ -6,7 +6,7 @@
     <link rel="canonical" href="{{ canonical_url }}">
     {% render 'store-icon' %}
     <title>{% if request.page_type == 'index' %}Pristine Phone Case{% else %}{{ page_title | escape }}{% unless page_title contains shop.name %} · {{ shop.name | escape }}{% endunless %}{% endif %}</title>
-    <meta name="description" content="{{ page_description | default: 'Carry your favourite Pokémon card in a Pristine display case for selected iPhone models. Includes a Jirachi ex card and Scarlet ex booster pack.' | escape }}">
+    <meta name="description" content="{{ page_description | default: 'Carry your favourite Pokémon card in a Pristine display case for selected iPhone models. Choose the case alone or add a card and a Scarlet ex booster pack.' | escape }}">
     <meta property="og:title" content="{% if request.page_type == 'index' %}Pristine Phone Case{% else %}{{ page_title | escape }}{% endif %}">
     <meta property="og:site_name" content="{{ shop.name | escape }}">
     <meta property="og:url" content="{{ canonical_url }}">

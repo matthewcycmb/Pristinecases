@@ -61,17 +61,7 @@
    transform:translate(calc(-50% - var(--pack,0) * 17%),-50%)
  }
  .packshot .case-art,.packshot .prior-finish{isolation:isolate}
- .packshot .bundle-pack{
-   opacity:var(--pack,0);position:absolute;left:76%;top:18%;height:64%;aspect-ratio:223/460;
-   filter:drop-shadow(1px 5px 6px #281d351c)
- }
- .packshot .art-count{
-   font:600 clamp(11px,3.15vw,14px)/1.1 var(--display);font-variant-numeric:tabular-nums;
-   color:#1d1d1f;background:white;border-radius:18px;box-shadow:0 1px 6px #10101426;
-   padding:4px 7px;position:absolute;transform:translate(50%,50%)
- }
- .packshot .insert-count{bottom:18%;right:34%}
- .packshot .bundle-pack .art-count{bottom:2%;right:3%}
+ .packshot .bundle-pack{opacity:var(--pack,0);filter:drop-shadow(1px 5px 6px #281d351c)}
  .product .gallery .slide-nav{display:flex;position:absolute;left:50%;transform:translateX(-50%);bottom:16px;gap:0;margin:0;z-index:2}
  .gallery .slide-nav::before{position:absolute;content:"";inset:6px 0;border-radius:40px;background:#fffffff0;box-shadow:0 2px 12px #14131e0b;z-index:-1}
  .gallery .slide-nav .icon-btn{height:42px;width:37px}
@@ -90,7 +80,7 @@
    letter-spacing:-.015em;line-height:1.15;text-wrap:initial
  }
  .intro-value{font-size:clamp(17px,4.7vw,22px);font-weight:500;letter-spacing:-.01em}
- .steps{grid-template-rows:auto 7fr repeat(2,8fr)}
+ .steps{grid-template-rows:auto 7fr 8fr auto}
  .steps fieldset{padding-block:clamp(20px,3.35svh,36px) clamp(25px,4.5svh,48px)}
  .steps fieldset:before{position:absolute;content:"";top:0;left:var(--inset);right:var(--inset);height:1px;background:#e9e9ec}
  .steps legend{display:block;float:left;width:100%;margin:0 0 17px;font:600 clamp(20px,6.1vw,28px)/1.17 var(--display);letter-spacing:-.02em;text-align:left}
@@ -100,13 +90,15 @@
  .steps .option:active{transform:scale(.975)}
  .steps .model-list{gap:9px}
  .model-list .option{justify-content:flex-start;font-size:clamp(16px,4.4vw,19px);font-weight:570;letter-spacing:-.02em}
- .steps .qty-options{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,2.2vw,12px)}
- .qty-options .option{min-width:0;gap:2px;padding:17px 3px 13px;font-size:clamp(13px,3.7vw,17px)}
- .qty-options .option input{z-index:2}
- .qty-options b{font-weight:620}
- .qty-options small{font-size:clamp(12px,3.3vw,15px)}
- .qty-options .stack{height:clamp(76px,min(25vw,13svh),135px);margin:1px 0 12px}
- .qty-options .stack img{max-height:clamp(76px,min(25vw,13svh),135px);max-width:65%}
+ .steps .addon-options{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,2.2vw,12px)}
+ .addon-options .option{min-width:0;gap:2px;padding:17px 3px 13px;font-size:clamp(13px,3.7vw,17px)}
+ .cards-panel .skip-addon{grid-column:1/-1;flex-direction:row;justify-content:space-between;padding:12px 16px}
+ .steps .packs-panel .addon-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .addon-options .option input{z-index:2}
+ .addon-options b{font-weight:620}
+ .addon-options small{font-size:clamp(12px,3.3vw,15px)}
+ .addon-options .addon-art{height:clamp(76px,min(25vw,13svh),135px);margin:1px 0 12px}
+ .addon-options .addon-art img{max-height:clamp(76px,min(25vw,13svh),135px);max-width:65%}
  .phone-info a,.steps input{scroll-margin-block:var(--photo) var(--bar)}
  .selection{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  /* A single purchase action docks at the foot of the screen while choosing,
@@ -247,6 +239,9 @@
 @media(max-width:760px) and (max-height:700px){
  .product:has([data-builder]){--photo:clamp(145px,100svh - var(--bar) - var(--bar-height) - 310px,330px)}
  .steps fieldset{padding-block:16px 24px}
+ .cards-panel .addon-art{height:74px;margin-bottom:8px}
+ .cards-panel .addon-art img{max-height:74px}
+ .cards-panel .addon-options .option{padding-block:10px}
  .model-list .option{min-height:45px;padding-block:10px}
 }
 @media(max-width:760px) and (orientation:landscape),(max-width:760px) and (max-height:550px){
@@ -281,6 +276,10 @@
  .model-list .option{min-height:44px;padding-block:7px}
 }
 @media(max-width:760px) and (max-height:620px){
+ .cards-panel .addon-options .option{padding:8px 3px}
+ .cards-panel .addon-options .skip-addon{min-height:44px;padding-inline:12px}
+ .cards-panel .addon-art{height:60px;margin:0 0 5px}
+ .cards-panel .addon-art img{max-height:60px}
  .steps .model-panel{padding-top:10px}
  .model-panel legend{margin-bottom:6px}
  .stock{margin-bottom:7px}

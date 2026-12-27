@@ -1,6 +1,6 @@
 <a class="result" href="{{ item.url }}">
   {% if item.handle == 'pristine-pokemon-iphone-case' %}
-    <img src="{{ 'iphone-17-pro-silver.svg' | asset_url }}" width="560" height="560" alt="Silver iPhone with the Jirachi ex card in the case">
+    <img src="{{ 'iphone-17-pro-silver.svg' | asset_url }}" width="560" height="560" alt="Silver iPhone in the case">
   {% elsif item.featured_image %}{{ item.featured_image | image_url: width:600 | image_tag: loading:'lazy' }}{% endif %}
   <h3>{{ item.title | escape }}</h3>
   {% if item.price_min != blank %}<span>{% render 'starting-price', item: item %}</span>{% endif %}

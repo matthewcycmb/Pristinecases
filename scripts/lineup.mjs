@@ -6,15 +6,13 @@ const device = 'iphone-17-pro-';
 const card = readFileSync(asset('jirachi.webp')).toString('base64');
 function layer(colour,x,angle) {
   const file = readFileSync(asset(device+colour+'.svg'),'utf8');
-  const key='data:image/webp;base64,'+card;
-  if (!file.includes(key)) throw Error('Card missing from '+colour);
+  const [,left,top]=file.match(/<clipPath id="rounded"><rect x="([^"]+)" y="([^"]+)"/);
   const body=file.slice(file.indexOf('<defs>'),file.lastIndexOf('</svg>'))
     .replaceAll('id="','id="'+colour+'-')
     .replaceAll('url(#','url(#'+colour+'-')
     .replaceAll('xlink:href="#','xlink:href="#'+colour+'-')
-    .replace(/<image x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)" clip-path="([^"]+)" xlink:href="data:image\/webp;base64,[^"]+"\/>/,
-      '<g clip-path="$5"><use x="$1" y="$2" xlink:href="#insert"/></g>');
-  if (!body.includes('href="#insert"') || body.includes(key)) throw Error('Check the card clip on '+colour);
+    .replace('<!-- card-slot -->','<g clip-path="url(#'+colour+'-rounded)"><use x="'+left+'" y="'+top+'" xlink:href="#insert"/></g>');
+  if (!body.includes('href="#insert"')) throw Error('Check the card clip on '+colour);
   const transform=angle ? 'translate('+x+' 500) rotate('+angle+') scale(.904) translate(-500 -500)' : 'translate(0 0)';
   return '<g transform="'+transform+'">'+body+'</g>';
 }

@@ -74,10 +74,10 @@ def check_catalog(page):
     assert response.ok
     data = response.json()
     variants = data['variants']
-    assert len(variants) == len({v['sku'] for v in variants}) == 144
+    assert len(variants) == len({v['sku'] for v in variants}) == 128
     assert len(data['images']) == 9
     assert data['options'][1]['values'] == ['Transparent']
-    expect(page.locator('#CaseForm option[data-model]')).to_have_count(144)
+    expect(page.locator('#CaseForm option[data-model]')).to_have_count(128)
     assert set(page.locator('[name=model]').evaluate_all('rs=>rs.map(r=>r.value)')) == {m[0] for m in CATALOG['models']}
     devices = page.evaluate("""async ()=> {
       const form=document.querySelector('#CaseForm'), results=[];
@@ -104,7 +104,7 @@ def check_catalog(page):
             for(const colour of form.querySelectorAll('input[name=colour]')){
               colour.click();
               const finish={name:colour.value, src:document.querySelector('[data-case]').getAttribute('src').split('?')[0].split('/').pop(),bundles:[]};
-              for(let c=1;c<=3;c++)for(let p=1;p<=3;p++){
+              for(let c=0;c<=3;c++)for(let p=0;p<=1;p++){
                 pick('cards',String(c));pick('packs',String(p));
                 const last = await updatedUrl();
                 finish.bundles.push([form.elements.id.value,document.querySelector('.intro-value [data-price]').textContent,
@@ -132,16 +132,17 @@ def check_catalog(page):
             photo = re.sub('[^a-z0-9]+','-',(model+' '+colour).lower()) + '.svg'
             assert finish['src']==photo,(model,colour,finish['src'])
             for i, row in enumerate(finish['bundles']):
-                cards,packs=i//3+1,i%3+1
-                expected=399
-                bundle=f"{cards} card{'s' if cards>1 else ''} + {packs} pack{'s' if packs>1 else ''}"
+                cards,packs=divmod(i,2)
+                parts=([f'Card design {cards}'] if cards else [])+(['Scarlet ex pack'] if packs else [])
+                expected=299+50*len(parts)
+                bundle=' + '.join(parts) or 'Case only'
                 variant=next(v for v in variants if v['options']==[model,'Transparent',bundle])
                 assert variant['available'] and variant['price']==expected*100
                 vid=str(variant['id'])
                 assert row==[vid,f'${expected} HKD',False,vid,colour],(model,colour,cards,packs,row,vid)
                 count+=1
-    assert count==639
-    print(count,'valid selections across 144 Shopify variants and 71 previews passed')
+    assert count==568
+    print(count,'valid selections across 128 Shopify variants and 71 previews passed')
 
 
 def suite(browser, width, height):
@@ -204,8 +205,8 @@ def suite(browser, width, height):
     expect(page.locator('.hero img')).to_have_count(1)
     expect(page.locator('.media-block button,.media-block h3,.media-block a')).to_have_count(0)
     expect(page.locator('#highlights-heading')).to_have_text('Showoff your best card.')
-    expect(page.locator('.hero .starting-price')).to_have_text('From $399 HKD')
-    expect(page.locator('#bundle-heading')).to_have_text('3 items in 1 box.')
+    expect(page.locator('.hero .starting-price')).to_have_text('From $299 HKD')
+    expect(page.locator('#bundle-heading')).to_have_text('Make it yours.')
     expect(page.locator('#community-heading')).to_have_text('Your Collection, Showcased.')
     expect(page.locator('.watch,#Video,.title-block :is(a,p)')).to_have_count(0)
     print('Home, headings, announcement buttons and menu passed')
@@ -249,7 +250,7 @@ def suite(browser, width, height):
         page.wait_for_timeout(400)
         click('.gallery [data-prev]')
     if mobile:
-        for field,value,expected in [('model','iPhone 17 Pro Max',399),('colour','Cosmic Orange',399),('cards',2,399),('packs',2,399),('cards',3,399),('packs',3,399)]:
+        for field,value,expected in [('model','iPhone 17 Pro Max',299),('colour','Cosmic Orange',299),('cards',2,349),('packs',0,349),('cards',0,299),('packs',1,349),('cards',3,399)]:
             select(field,value)
             expect(page.locator('.purchase [data-price]')).to_have_text(f'${expected}')
         page.locator('.order-summary').evaluate("el=>el.scrollIntoView({block:'start'})")
@@ -260,8 +261,8 @@ def suite(browser, width, height):
         expect(page.locator('.steps [data-panel]:visible')).to_have_count(4)
         expect(page.locator('.summary,[data-edit]')).to_have_count(0)
         expect(page.locator('[data-continue], [data-step], [data-back]')).to_have_count(0)
-        for field,value,price in [('model','iPhone 17 Pro Max',399),('colour','Cosmic Orange',399),
-                                 ('cards',2,399),('packs',2,399),('cards',3,399),('packs',3,399)]:
+        for field,value,price in [('model','iPhone 17 Pro Max',299),('colour','Cosmic Orange',299),
+                                 ('cards',2,349),('packs',0,349),('cards',0,299),('packs',1,349),('cards',3,399)]:
             select(field,value)
             expect(page.locator('.order-price')).to_have_text(f'HK${price}.00')
         expect(page.locator('[data-selection]')).to_contain_text('Cosmic Orange')
@@ -271,7 +272,7 @@ def suite(browser, width, height):
         expect(page.locator('.order-price')).to_contain_text('399')
     check_catalog(page)
     page.reload(wait_until='domcontentloaded')
-    expect(page.locator('[data-selection]')).to_contain_text('iPhone 17 Pro Max · Cosmic Orange · 3 cards + 3 packs')
+    expect(page.locator('[data-selection]')).to_contain_text('iPhone 17 Pro Max · Cosmic Orange · Card design 3 + Scarlet ex pack')
     print('Continuous builder, upgrades, purchase and variant reload passed')
     if mobile:
         page.locator('.config-controls > .phone-info').evaluate("el=>el.scrollIntoView({block:'start', behavior:'instant'})")
@@ -321,7 +322,7 @@ def suite(browser, width, height):
     click('.drawer-full')
     expect(page.locator('.page-cart .bag-row')).to_be_visible()
     row=cart()
-    assert row['total_price']==39900 and row['items'][0]['sku']=='PC-17PM-CL-C3P3'
+    assert row['total_price']==39900 and row['items'][0]['sku']=='PC-17PM-CL-D3P1'
     assert row['items'][0]['properties']['iPhone colour']=='Cosmic Orange'
     page.locator('[data-quantity]').select_option('2')
     count(2)

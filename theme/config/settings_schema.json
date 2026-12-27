@@ -18,6 +18,17 @@
     ]
   },
   {
+    "name": "Card designs",
+    "settings": [
+      {"type":"text","id":"design_name_1","label":"Design 1 name","default":"Jirachi ex"},
+      {"type":"image_picker","id":"design_image_1","label":"Design 1 artwork","info":"Use a full card image. Leave blank for Jirachi ex."},
+      {"type":"text","id":"design_name_2","label":"Design 2 name","default":"Jirachi ex"},
+      {"type":"image_picker","id":"design_image_2","label":"Design 2 artwork","info":"Use a full card image. Leave blank for Jirachi ex."},
+      {"type":"text","id":"design_name_3","label":"Design 3 name","default":"Jirachi ex"},
+      {"type":"image_picker","id":"design_image_3","label":"Design 3 artwork","info":"Use a full card image. Leave blank for Jirachi ex."}
+    ]
+  },
+  {
     "name": "Trustpilot",
     "settings": [
       {"type":"textarea","id":"trustpilot_widget","label":"TrustBox widget HTML","info":"Paste the light, compact TrustBox HTML from your verified profile. Only the widget identifiers and display settings are used. Leave blank to hide it."}

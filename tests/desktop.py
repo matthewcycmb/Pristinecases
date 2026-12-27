@@ -52,13 +52,13 @@ def verify(browser, width, height):
     assert frame.evaluate('[innerWidth,innerHeight,document.documentElement.scrollWidth]') == [width,height,width]
     expect(q('.order-intro h1')).to_have_text('Buy Pristine Phone Case')
     expect(q('.zoom-indicator')).to_have_count(0)
-    expect(q('.starting-price')).to_have_text('$399 HKD')
-    expect(q('.order-price')).to_have_text('HK$399.00')
+    expect(q('.starting-price')).to_have_text('From $299 HKD')
+    expect(q('.order-price')).to_have_text('HK$299.00')
     expect(q('.case-nav')).to_be_hidden()
     assert q('.purchase').bounding_box()['y'] > height
     assert q('.model-panel').bounding_box()['width'] == 328
-    controls = [('model','iPhone 17 Pro Max',399), ('colour','Cosmic Orange',399),
-                ('cards','2',399), ('packs','2',399), ('purchase',None,399)]
+    controls = [('model','iPhone 17 Pro Max',299), ('colour','Cosmic Orange',299),
+                ('cards','2',349), ('packs','1',399), ('purchase',None,399)]
     bar_height = q(".case-nav").evaluate("el=>el.offsetHeight")
     pin = None
     for key, value, amount in controls:
@@ -92,15 +92,15 @@ def verify(browser, width, height):
             option.click()
             expect(option).to_be_checked()
             assert abs(frame.evaluate('scrollY')-top)<2
-        expect(q('.gallery .photo-collector')).to_be_visible()
+        expect(q('.gallery .photo-collector' if key in ('model','colour') else '.gallery .packshot')).to_be_visible()
         expect(q('.order-price')).to_have_text(f'HK${amount}.00')
-        expect(q('.case-nav [data-total]')).to_have_text(f'HK${amount}')
+        expect(q('.case-nav [data-total]')).to_have_text('From $299' if amount==299 else f'HK${amount}')
     expect(q('.summary,[data-edit]')).to_have_count(0)
     expect(q('[data-selection]')).to_contain_text('Cosmic Orange')
     assert 39 <= q('.purchase').bounding_box()['y'] - (q('.packs-panel').bounding_box()['y'] + q('.packs-panel').bounding_box()['height']) <= 73
     if (width,height)==(1440,659):
         assert pin['width']>700 and pin['height']>425 and panel['x']<950
-    expect(q('[data-case]')).to_have_attribute('alt','Transparent case on iPhone 17 Pro Max in Cosmic Orange')
+    expect(q('[data-case]')).to_have_attribute('alt','Transparent case on iPhone 17 Pro Max in Cosmic Orange with Jirachi ex design 2')
     expect(q('.purchase .shipping')).to_have_text('Ships same business day')
     expect(q('.delivery-info strong')).to_have_text('Free Delivery')
     assert q('.purchase .shipping').bounding_box()['y'] >= q('button[name=add]').bounding_box()['y']+36
@@ -113,8 +113,8 @@ def verify(browser, width, height):
     expect(q('.order-summary h3')).to_have_text('Fits iPhone 17 Pro Max')
     expect(q('.phone-note')).to_have_text('iPhone not included.')
     expect(q('.model-list small, .model-list svg, [data-review-size]')).to_have_count(0)
-    expect(q('[data-review-cards]')).to_have_text('2 Jirachi ex cards')
-    expect(q('[data-review-packs]')).to_have_text('2 Scarlet ex booster packs')
+    expect(q('[data-review-cards]')).to_have_text('Jirachi ex · Design 2')
+    expect(q('[data-review-packs]')).to_have_text('Scarlet ex booster pack')
     expect(q('button[name=add]')).to_be_in_viewport(ratio=1)
     expect(q('[data-add-label]')).to_have_text('Add to Bag')
     if width>1100:
@@ -128,7 +128,7 @@ def verify(browser, width, height):
     page.keyboard.press('ArrowLeft')
     expect(q('.purchase .selection')).to_contain_text('Deep Blue')
     expect(q('.order-price')).to_have_text('HK$399.00')
-    expect(q('.gallery .photo-collector')).to_be_visible()
+    expect(q('.gallery .packshot')).to_be_visible()
     page.set_viewport_size({'width':390,'height':844})
     expect(q('.order-intro')).to_be_hidden()
     expect(q('[data-add-label]')).to_have_text('Add to Bag')
@@ -140,7 +140,7 @@ def verify(browser, width, height):
     expect(q('.icon-heart,[data-save-case],[data-saved-link],[data-save-status]')).to_have_count(0)
     page.set_viewport_size({'width':width,'height':height})
     expect(q('[data-add-label]')).to_have_text('Add to Bag')
-    expect(q('.purchase .selection')).to_contain_text('iPhone 17 Pro Max · Deep Blue · 2 cards + 2 packs')
+    expect(q('.purchase .selection')).to_contain_text('iPhone 17 Pro Max · Deep Blue · Card design 2 + Scarlet ex pack')
     if width>1100:
         q('[data-step-link="4"]').click()
         expect(q('button[name=add]')).to_be_in_viewport(ratio=1)

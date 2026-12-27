@@ -1,8 +1,15 @@
 # Pristine Phone Case
 
-This Shopify theme lets customers preview a clear case on their iPhone, choose a card and pack quantity, and complete a purchase through Shopify checkout. The model and bundle select a Shopify variant. The phone finish travels with the line item so the customer can revisit the same configuration.
+A clear case costs **HK$299**. Shoppers may add one card for HK$50, one Scarlet ex booster pack for HK$50, or both. Standard Hong Kong shipping is free.
 
-The builder starts with an example phone and no choices selected. Picking a series filters the models. Shoppers then choose a model, phone colour, card count and pack count in order. Changing the model resets the remaining choices. A valid bundle link from the bag restores all four.
+| Configuration | Price per case |
+| --- | ---: |
+| Case only | HK$299 |
+| Case and one card | HK$349 |
+| Case and one pack | HK$349 |
+| Case with both | HK$399 |
+
+The builder starts with a sample phone and card. A shopper chooses the model, phone colour, one design or **No card**, then one pack or **No pack**. Changing the model resets the remaining choices. Shopify prices the selected variant. The phone colour and chosen card name travel with the order as line properties. A bag link restores the configuration. Links from the retired quantity catalogue can restore the phone and finish while leaving the paid extras unanswered.
 
 After all four selections, Shopify displays its accelerated checkout button below **Add to Bag**. Shopify chooses the eligible wallet based on the shop, device and browser. The framed preview skips payment controls. Check Apple Pay on the storefront itself.
 
@@ -44,7 +51,7 @@ python3 tests/hk_checkout.py
 
 The cart update tests simulate delayed Shopify responses, a stock rejection and a failed add. They check that customers can retry and can only check out with a confirmed total.
 
-To test a connected theme, set `PRISTINE_URL` to a private Shopify preview URL in your local shell. Run `python3 tests/storefront.py 390`, `python3 tests/storefront.py 1440`, `python3 tests/links.py` and `python3 tests/touch.py`. Keep that URL private. Verify checkout and eligible wallets on the actual storefront because the theme preview can block checkout.
+To test a connected theme, set `PRISTINE_URL` to a private Shopify preview URL in your local shell. Run `python3 tests/storefront.py 390`, `python3 tests/storefront.py 1440`, `python3 tests/optional_extras.py`, `python3 tests/links.py` and `python3 tests/touch.py`. Keep that URL private. Verify checkout and eligible wallets on the actual storefront because the theme preview can block checkout.
 
 ## Guest checkout
 
@@ -62,6 +69,8 @@ Shopify stores both emails separately from the theme. Publishing the theme leave
 ## Update the catalogue
 
 - Edit `data/iphones.json` to change supported devices or finishes. Run `node scripts/phones.mjs` to regenerate the artwork. The homepage preloads `pristine-lineup.svg`, which combines the Deep Blue, Silver and Cosmic Orange cases in one image.
-- Run `python3 scripts/catalog.py` to regenerate the product CSV. It contains nine bundles per model. Shopify controls prices and stock at checkout.
+- Run `python3 scripts/catalog.py` to regenerate the product CSV. Each of 16 models has eight variants. Keep the SKU ending `-D0P0` through `-D3P1`. The number after D identifies a single design or zero for no card. P is zero or one for the pack. Shopify controls prices and stock at checkout.
+- In **Online Store → Themes → Customize → Theme settings → Card designs**, set the name and full-card image for each design. All three slots initially use Jirachi ex. Changing the artwork or name does not require a CSV import. Keep the design numbers aligned with fulfilment. The same case and pack may be shared across several SKUs.
+- When changing prices, check the product description, FAQs and price copy on the home and product pages. The configurator, starting price, cart and checkout read Shopify variant prices.
 - Update the sanitised HTML fixtures in `data/preview` when changing Liquid markup. Rebuild the preview before running the tests.
 - The deployable theme is in `theme/`. Keep the product handle `pristine-pokemon-iphone-case` and the Model, Case and Bundle option order in sync with Shopify.

@@ -1,16 +1,31 @@
 <fieldset class="{{ kind }}-panel" data-panel disabled>
-  <legend>{% if kind == 'cards' %}Cards. <em>Choose your favorite.</em>{% else %}Packs. <em>Choose how many.</em>{% endif %}</legend>
-  <div class="qty-options">
-    {% for count in (1..3) %}
+  <legend>{% if kind == 'cards' %}Cards. <em>Choose your favorite.</em>{% else %}Pack. <em>Add a booster?</em>{% endif %}</legend>
+  <div class="addon-options">
+    <label class="option skip-addon">
+      <input type="radio" name="{{ kind }}" value="0">
+      <b>No {% if kind == 'cards' %}card{% else %}pack{% endif %}</b>
+      <small data-surcharge></small>
+    </label>
+    {% if kind == 'cards' %}
+      {% for number in (1..3) %}
+        {% assign name_key = 'design_name_' | append: number %}
+        {% assign image_key = 'design_image_' | append: number %}
+        {% assign title = settings[name_key] | default: 'Jirachi ex' %}
+        {% assign artwork = settings[image_key] %}
+        <label class="option">
+          <input type="radio" name="cards" value="{{ number }}" data-name="{{ title | escape }}">
+          <span class="addon-art"><img {% if artwork %}src="{{ artwork | image_url: width: 600 }}"{% else %}src="{{ 'jirachi.webp' | asset_url }}"{% endif %} alt="" width="333" height="460" loading="lazy"></span>
+          <b>{{ title | escape }}<span>Design {{ number }}</span></b>
+          <small data-surcharge></small>
+        </label>
+      {% endfor %}
+    {% else %}
       <label class="option">
-        <input type="radio" name="{{ kind }}" value="{{ count }}">
-        <span class="stack" data-amount="{{ count }}">
-          {% for n in (1..count) %}<img src="{{ image | asset_url }}" alt="" width="90" height="128" loading="lazy">{% endfor %}
-        </span>
-        <b><span class="wide-only">{{ name }} · </span>{{ count }} {% if kind == 'cards' %}card{% else %}pack{% endif %}{% if count > 1 %}s{% endif %}</b>
+        <input type="radio" name="packs" value="1">
+        <span class="addon-art"><img src="{{ 'booster.webp' | asset_url }}" alt="" width="223" height="460" loading="lazy"></span>
+        <b>Scarlet ex<span>Booster pack</span></b>
         <small data-surcharge></small>
       </label>
-    {% endfor %}
+    {% endif %}
   </div>
-  <p class="hint">Choose up to three {{ name }} {% if kind == 'cards' %}cards{% else %}booster packs{% endif %} at no extra cost.</p>
 </fieldset>

@@ -2,7 +2,7 @@
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 HOST = 'https://pristine.test'
@@ -45,6 +45,44 @@ def captured_store(route):
     else:
         return route.abort()
     return route.fulfill(content_type='text/html; charset=utf-8',body=html)
+
+
+def check_reload(browser):
+    """A tap during a slow reload must not submit the outgoing configuration."""
+    page = browser.new_page(viewport=dict(width=1280,height=1200), reduced_motion='reduce')
+    page.route('**/*', captured_store)
+    page.goto(HOST+'/mobile', wait_until='domcontentloaded')
+    phone = page.frame_locator('#phone')
+    phone.locator('.hero').wait_for()
+    page.locator('button[data-href*="products"]').click()
+    phone.locator('.steps').wait_for()
+    for key, value in [('model', 'iPhone 17 Pro'), ('colour', 'Silver'), ('cards', 0), ('packs', 0)]:
+        phone.locator(f'[name={key}][value="{value}"]').evaluate('el=>el.click()')
+    add = phone.locator('[name=add]')
+    expect(add).to_be_enabled()
+    add.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
+    held = []
+    page.route(HOST+CASE+'**', lambda route: held.append(route))
+    page.locator('#reload').click()
+    expect(phone.locator('body')).to_have_js_property('inert', True, timeout=2000)
+    assert add.evaluate("""el=>{
+      const r=el.getBoundingClientRect();
+      return !el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+    }""")
+    assert len(held) == 1
+    held.pop().fulfill(status=503,body='Unavailable')
+    expect(page.locator('#state')).to_have_attribute('data-mode','error')
+    expect(phone.locator('body')).to_have_js_property('inert', False)
+    expect(add).to_be_enabled()
+    expect(phone.locator('.order-price')).to_have_text('HK$299.00')
+    page.unroute(HOST+CASE+'**')
+    page.locator('#reload').click()
+    expect(page.locator('#state')).to_have_attribute('data-mode','live')
+    expect(phone.locator('body')).to_have_js_property('inert', False)
+    expect(add).to_be_enabled()
+    expect(phone.locator('.order-price')).to_have_text('HK$299.00')
+    page.close()
+    print('PASS', browser.browser_type.name, 'reload blocks stale taps and recovers on failure')
 
 
 def compare(browser):
@@ -96,5 +134,6 @@ if __name__ == '__main__':
     with sync_playwright() as driver:
         for engine in (driver.chromium,driver.webkit):
             browser = engine.launch(**({'channel':'chrome'} if engine.name=='chromium' else {}))
+            check_reload(browser)
             compare(browser)
             browser.close()

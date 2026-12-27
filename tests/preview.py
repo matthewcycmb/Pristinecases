@@ -35,7 +35,7 @@ def suite(browser,offline):
         expect(q('.hero-copy p span')).to_have_css('font-weight','560')
         expect(q('.hero-phone')).to_have_css('filter','none')
         expect(q('.hero-copy p span')).to_have_css('color','rgb(134, 134, 139)')
-        expect(q('#bundle-heading')).to_have_text('3 items in 1 box.')
+        expect(q('#bundle-heading')).to_have_text('Make it yours.')
         assert q('.bundle-items button').evaluate_all("""els=>els.length===3 && els.every((el,i)=>
           i===0 || el.getBoundingClientRect().top>els[i-1].getBoundingClientRect().bottom)""")
         q('.hero img').evaluate_all('imgs=>Promise.all(imgs.map(i=>i.decode()))')
@@ -54,8 +54,9 @@ def suite(browser,offline):
         q('.bulletin [data-next]').click()
         expect(q('.bulletin a:visible')).to_contain_text('16 iPhone models')
         q('.bulletin [data-prev]').click()
-        expect(q('.hero .starting-price')).to_have_text('From $399 HKD')
-        expect(q('.hero .starting-price')).to_be_in_viewport(ratio=1)
+        expect(q('.hero .starting-price')).to_have_text('From $299 HKD')
+        # Chrome reports fractional pixel rounding inside the scaled iframe.
+        expect(q('.hero .starting-price')).to_be_in_viewport(ratio=.99999)
         expect(q('.community .lookbook button')).to_have_count(5)
         for control in ('.bundle-items button:nth-child(1)', '.bundle-items button:nth-child(2)',
                         '.bundle-items button:nth-child(3)', '.community .lookbook button', '.detail-roll button'):
@@ -76,7 +77,7 @@ def suite(browser,offline):
         expect(q('.steps')).to_be_visible()
         expect(q('.phone-info .case-title')).to_be_visible()
         assert q('.case-title').inner_text()=='Buy Pristine Phone Case'
-        expect(q('.intro-value')).to_have_text('$399 HKD', use_inner_text=True)
+        expect(q('.intro-value')).to_have_text('From $299 HKD', use_inner_text=True)
         expect(q('.build-start,.zoom-indicator')).to_have_count(0)
         expect(q('.intro-meta,.intro-value a')).to_have_count(0)
         expect(q('.phone-info .rating-link')).to_have_text('0 reviews')
@@ -125,7 +126,7 @@ def suite(browser,offline):
         q('[name=colour][value="(PRODUCT)RED"]').click()
         expect(q('.photo-in-hand')).to_have_attribute('data-rendered','iPhone 13 · (PRODUCT)RED')
         snap('in-hand')
-        for key,n in [('cards',2),('packs',3)]:
+        for key,n in [('cards',2),('packs',1)]:
             q('.'+key+'-panel').evaluate('e=>e.scrollIntoView({block:"start",behavior:"instant"})')
             q(f'[name={key}][value="{n}"]').click()
         expect(q('.purchase [data-price]')).to_have_text('$399')
@@ -140,13 +141,13 @@ def suite(browser,offline):
         expect(q('.order-price')).to_have_text('HK$399.00')
         expect(q('[data-review-model]')).to_have_text('iPhone 13')
         expect(q('[data-review-finish]')).to_have_text('(PRODUCT)RED')
-        expect(q('[data-review-cards]')).to_have_text('2 Jirachi ex cards')
-        expect(q('[data-review-packs]')).to_have_text('3 Scarlet ex booster packs')
+        expect(q('[data-review-cards]')).to_have_text('Jirachi ex · Design 2')
+        expect(q('[data-review-packs]')).to_have_text('Scarlet ex booster pack')
         expect(q('[data-add-label]')).to_have_text('Add to Bag')
         expect(q('.purchase [data-short]')).to_be_hidden()
         expect(q('.bundle-pack')).to_have_css('opacity','1')
-        expect(q('[data-card-count]')).to_have_text('×2')
-        expect(q('[data-pack-count]')).to_have_text('×3')
+        expect(q('.case-art [data-insert]')).to_be_visible()
+        expect(q('.bundle-pack img')).to_have_count(1)
         expect(q('[data-case]')).to_be_visible()
         expect(q('.purchase [name=add]')).to_have_css('background-color','rgb(0, 0, 0)')
         expect(q('.icon-heart,[data-save-case],[data-saved-link],[data-save-status]')).to_have_count(0)
@@ -166,21 +167,30 @@ def suite(browser,offline):
         q('.delivery-options summary').click()
         expect(q('.delivery-options p')).to_be_visible()
         q('.delivery-options summary').click()
+        # Identical selections remain visible in the old iframe during the fetch.
+        # Wait for the replacement document before submitting a real cart request.
+        old_id = q('body').get_attribute('data-preview-id')
         page.locator('#reload').click()
+        expect(q('body')).to_have_attribute('data-preview-id', str(int(old_id) + 1), timeout=15000)
         expect(q('[name=colour]:checked')).to_have_value('(PRODUCT)RED')
         expect(q('.purchase [data-price]')).to_have_text('$399')
-        q('button[name=add]').click()
-        expect(q('#BagDrawer .line-summary')).to_have_text('iPhone 13 · 2 cards · 3 packs')
+        if offline:
+            q('button[name=add]').click()
+        else:
+            with page.expect_response('**/cart/add.js',timeout=20000) as response:
+                q('button[name=add]').click()
+            assert response.value.ok, ('cart/add', response.value.status)
+        expect(q('#BagDrawer .line-summary')).to_have_text('iPhone 13 · Design 2 · Pack')
         expect(q('#BagDrawer [name=checkout]')).to_be_in_viewport()
         snap('drawer')
         q('.drawer-full').click()
         expect(q('.page-cart')).to_be_visible()
-        expect(q('.line-summary')).to_have_text('iPhone 13 · 2 cards · 3 packs')
+        expect(q('.line-summary')).to_have_text('iPhone 13 · Design 2 · Pack')
         expect(q('.bag .bag-wide').first).to_be_hidden()
         expect(q('.charges')).to_have_count(0)
         expect(q('.bag-terms a')).to_have_text('30-day returns')
         assert q('.line-link').inner_text()=='Pristine Phone Case'
-        q('.cart-image img').evaluate('i=>i.decode()')
+        q('.cart-image img').first.evaluate('i=>i.decode()')
         expect(q('.bag-intro')).to_contain_text('HK$399.00')
         expect(q('.bag [name=checkout]')).to_have_count(2)
         expect(q('.bulletin')).to_be_visible()
@@ -190,7 +200,7 @@ def suite(browser,offline):
         q('.line-details summary').click()
         q('[data-quantity]').select_option('2')
         expect(q('.bag-total')).to_contain_text('798')
-        expect(q('.line-summary')).to_have_text('iPhone 13 · 2 cards · 3 packs')
+        expect(q('.line-summary')).to_have_text('iPhone 13 · Design 2 · Pack')
         q('[data-quantity]').select_option('1')
         expect(q('.bag-total')).to_contain_text('399')
         q('.bag-intro').evaluate('e=>window.scrollTo({top:0,behavior:"instant"})')
@@ -206,17 +216,17 @@ def suite(browser,offline):
         q('.remove').click()
         expect(q('[data-bag]')).to_have_attribute('data-bag','0')
         if offline:
-            # Exercise the shortest singular label and the longest model with plurals.
+            # Exercise two model lengths and single-card designs.
             for model,number,label in [
-                ('iPhone 16','1','iPhone 16 · 1 card · 1 pack'),
-                ('iPhone 17 Pro Max','3','iPhone 17 Pro Max · 3 cards · 3 packs')
+                ('iPhone 16','1','iPhone 16 · Design 1 · Pack'),
+                ('iPhone 17 Pro Max','3','iPhone 17 Pro Max · Design 3 · Pack')
             ]:
                 page.locator('button[data-href*="products"]').click()
                 q(f'[data-series="{model.split()[1]}"]').click()
                 q(f'[name=model][value="{model}"]').click()
                 q('[name=colour]').first.click()
-                for group in ['cards','packs']:
-                    q(f'[name={group}][value="{number}"]').click()
+                q(f'[name=cards][value="{number}"]').click()
+                q('[name=packs][value="1"]').click()
                 q('button[name=add]').click()
                 expect(q('#BagDrawer .line-summary')).to_have_text(label)
                 q('.drawer-full').click()

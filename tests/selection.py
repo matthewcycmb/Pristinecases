@@ -97,24 +97,23 @@ def verify(browser, width, height):
     choose('cards', '2')
     state(3)
     jump(q('#case-order'))
-    expect(q('[data-next-choice]')).to_have_text('Choose your packs')
+    expect(q('[data-next-choice]')).to_have_text('Choose a pack or skip')
     q('[data-next-choice]').click()
     expect(q('[name=packs]').first).to_be_focused()
     jump(panels.nth(3))
     if mobile:
-        choose('packs', '3')
+        choose('packs', '1')
     else:
         # Keyboard users can move through the freshly unlocked radio group.
         page.keyboard.press('Space')
         page.keyboard.press('ArrowRight')
-        page.keyboard.press('ArrowRight')
-        expect(q('[name=packs][value="3"]')).to_be_checked()
+        expect(q('[name=packs][value="1"]')).to_be_checked()
     state(4)
     page.wait_for_function("""new URL(location.href).searchParams.get('variant') ===
         document.querySelector('.native-select').value && location.search.includes('phone_colour=Pink')""")
     saved = page.url
     selected = q('.native-select').input_value()
-    expect(q('[data-selection]')).to_have_text('iPhone 16 · Pink · 2 cards + 3 packs')
+    expect(q('[data-selection]')).to_have_text('iPhone 16 · Pink · Card design 2 + Scarlet ex pack')
     jump(q('#case-order'))
     add, express, shipping = [el.bounding_box() for el in (submit, wallet, q('.order-actions .shipping'))]
     assert 0 <= express['y'] - add['y'] - add['height'] <= 12
@@ -132,13 +131,20 @@ def verify(browser, width, height):
         page.goto(HOST + CASE + '?variant=' + selected + suffix)
         expect(q('.steps')).to_be_visible()
         state(0)
+    # The previous quantity variant still resolves the fit and finish, without buying extras.
+    page.goto(HOST + CASE + '?variant=69668667949378&phone_colour=Deep+Blue')
+    expect(q('.steps')).to_be_visible()
+    state(2)
+    expect(q('[name=model]:checked')).to_have_value('iPhone 17 Pro')
+    expect(q('[name=colour]:checked')).to_have_value('Deep Blue')
+    expect(q('.order-price')).to_have_text('HK$299.00')
     page.goto(saved)
     expect(q('.steps')).to_be_visible()
     state(4)
     expect(q('[data-review-finish]')).to_have_text('Pink')
     jump(q('#case-order'))
     submit.click()
-    assert page.evaluate('lines') == [dict(id=int(selected), quantity=1, properties={'iPhone colour':'Pink'})]
+    assert page.evaluate('lines') == [dict(id=int(selected), quantity=1, properties={'iPhone colour':'Pink','Card':'Jirachi ex'})]
     expect(submit).to_be_enabled()
     page.evaluate('window.holdCart=true')
     submit.click()

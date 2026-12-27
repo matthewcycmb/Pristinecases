@@ -92,7 +92,7 @@ def check(browser, width, height):
     expect(q('.hero')).to_have_css('background-color','rgb(255, 255, 255)')
     expect(q('.hero')).to_have_css('background-image','none')
     assert q('.hero-art').evaluate("el=>getComputedStyle(el,'::before').backgroundImage==='none'")
-    expect(q('.hero .starting-price')).to_have_text('From $399 HKD')
+    expect(q('.hero .starting-price')).to_have_text('From $299 HKD')
     expect(q('.hero a, .hero button')).to_have_count(1)
     expect(q('.hero-action a')).to_have_css('background-color','rgb(0, 0, 0)')
     expect(q('.hero-action a')).to_have_text('Buy')
@@ -120,7 +120,7 @@ def check(browser, width, height):
             assert phone.bounding_box()['height'] >= min_height
         gap_below_price = q('.showcase').bounding_box()['y'] - (price['y'] + price['height'])
         assert 58 <= gap_below_price <= 71, (width, height, gap_below_price)
-    expect(q('#bundle-heading')).to_have_text('3 items in 1 box.')
+    expect(q('#bundle-heading')).to_have_text('Make it yours.')
     expect(q('.bundle-items img')).to_have_count(3)
     expect(q('.bundle-items')).to_have_text('')
     tiles = q('.bundle-items button').evaluate_all("els=>els.map(e=>e.getBoundingClientRect().toJSON())")
@@ -155,7 +155,7 @@ def check(browser, width, height):
     expect(q('[name=add]')).to_be_enabled()
     expect(q('.model-list label:has(:checked)')).not_to_have_css('box-shadow','none')
     expect(q('.steps legend')).to_have_text(['Model. Choose your iPhone.', 'Color. Pick your color.',
-                                           'Cards. Choose your favorite.', 'Packs. Choose how many.'])
+                                           'Cards. Choose your favorite.', 'Pack. Add a booster?'])
     expect(q('.specs')).to_be_visible()
     expect(q('.specs strong')).to_have_text(['2','16'])
     assert q('.specs').evaluate("e=>e.scrollWidth<=e.clientWidth+1")
@@ -173,7 +173,7 @@ def check(browser, width, height):
         range.selectNodeContents(e);
         return new Set(Array.from(range.getClientRects(),r=>Math.round(r.top))).size===1;
     }"""), (width,height,title.inner_text())
-    expect(q('.intro-value' if mobile else '.starting-price')).to_have_text('$399 HKD', use_inner_text=True)
+    expect(q('.intro-value' if mobile else '.starting-price')).to_have_text('$399 HKD' if mobile else 'From $299 HKD', use_inner_text=True)
     if mobile:
         assert page.evaluate("""()=>{
           const rect=s=>document.querySelector(s).getBoundingClientRect();
@@ -188,7 +188,7 @@ def check(browser, width, height):
         cards=q('.cards-panel').bounding_box()
         assert .85 < colour['height']/cards['height'] < .9, (width,colour,cards)
     else:
-        expect(q('.order-intro p')).to_have_text('Choose up to three cards and three booster packs at no extra cost.')
+        expect(q('.order-intro p')).to_have_text('Add a card or a booster pack for HK$50 each.')
         expect(q('.order-intro p svg')).to_have_count(0)
         assert q('.order-intro p').bounding_box()['x']==q('.order-intro .starting-price').bounding_box()['x']
     assert page.evaluate('document.documentElement.scrollWidth==innerWidth')
@@ -213,7 +213,15 @@ def check(browser, width, height):
           const scale=Math.min(w/img.naturalWidth,h/img.naturalHeight);
           const left=r.left+parseFloat(c.paddingLeft)+(w-scale*img.naturalWidth)/2;
           const top=r.top+parseFloat(c.paddingTop)+(h-scale*img.naturalHeight)/2;
-          return scale>0 && left>=bounds.left-1 && left+scale*img.naturalWidth<=bounds.right+1
+          // A selected pack shifts the square canvas. The phone occupies its centre 46%.
+          const margin=img.hasAttribute('data-case') ? .27*scale*img.naturalWidth : 0;
+          const pack=document.querySelector('.bundle-pack:not([hidden])');
+          if(margin && pack && +getComputedStyle(pack).opacity>0){
+            const p=pack.getBoundingClientRect();
+            if(p.right>bounds.right+1 || p.left<left+scale*img.naturalWidth-margin ||
+               p.top<bounds.top-1 || p.bottom>Math.min(bounds.bottom,nav.top)+1) return false;
+          }
+          return scale>0 && left+margin>=bounds.left-1 && left+scale*img.naturalWidth-margin<=bounds.right+1
             && top>=bounds.top-1 && top+scale*img.naturalHeight<=Math.min(bounds.bottom,nav.top)+1;
         }"""), (width,height,i)
         assert q('.page-cart').count()==0
@@ -229,7 +237,7 @@ def check(browser, width, height):
     if mobile:
         q('.model-panel').evaluate("n=>n.scrollIntoView({block:'start',behavior:'instant'})")
         assert q('.gallery').evaluate("n=>getComputedStyle(n,'::after').content==='none'")
-        # Walk past the last quantity, order panel, bag button and box. Then fling back.
+        # Walk past the pack choice, order panel, bag button and box. Then fling back.
         report = page.evaluate("""async()=>{
           const box=s=>document.querySelector(s).getBoundingClientRect();
           const top=box('.case-nav').height;

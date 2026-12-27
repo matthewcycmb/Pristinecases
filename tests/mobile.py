@@ -21,7 +21,7 @@ def builder(page):
     page.locator('[data-case]').evaluate("n=>n.decode()")
     expect(page.locator('.phone-info .case-title')).to_be_visible()
     expect(page.locator('.model-panel legend')).to_be_visible()
-    expect(page.locator('.bundle-pack')).to_be_visible()
+    expect(page.locator('.bundle-pack')).to_be_hidden()
     page.evaluate("document.fonts.ready")
     page.wait_for_timeout(400)
 
@@ -43,7 +43,7 @@ def geometry(browser, width, height):
     }''')
     overlap = []
     for name, end in [('model','.model-list'), ('colour','.colour-list'),
-                      ('cards','.cards-panel .qty-options'), ('packs','.packs-panel .qty-options')]:
+                      ('cards','.cards-panel .addon-options'), ('packs','.packs-panel .addon-options')]:
         jump(page, '.'+name+'-panel')
         page.wait_for_timeout(120)
         expect(page.locator('.gallery .slide-nav')).to_be_hidden()
@@ -127,12 +127,12 @@ def motion(browser, reduced):
     cards = sample()
     assert moving==cards==model,(moving,cards,model)
     page.locator('[name=cards][value="2"]').tap()
-    expect(page.locator('[data-card-count]')).to_have_text('×2')
-    expect(page.locator('.packshot img[src*="jirachi"]')).to_have_count(0)
+    expect(page.locator('.purchase [data-price]')).to_have_text('$349')
+    expect(page.locator('.case-art [data-insert]')).to_be_visible()
     jump(page,'.packs-panel')
+    page.locator('[name=packs][value="1"]').tap()
     packs=sample()
-    page.locator('[name=packs][value="3"]').tap()
-    expect(page.locator('[data-pack-count]')).to_have_text('×3')
+    expect(page.locator('.bundle-pack')).to_be_visible()
     expect(page.locator('.bundle-pack img')).to_have_count(1)
     expect(page.locator('.purchase [data-price]')).to_have_text('$399')
     jump(page,'.order-summary')
@@ -180,7 +180,7 @@ def motion(browser, reduced):
     expect(page.locator('#Compare,.media-block :is(a,button,h3)')).to_have_count(0)
     expect(page.locator('.hero-copy p')).to_have_text('Your favourite cards. On display.')
     expect(page.locator('#highlights-heading')).to_have_text('Showoff your best card.')
-    expect(page.locator('.hero .starting-price')).to_have_text('From $399 HKD')
+    expect(page.locator('.hero .starting-price')).to_have_text('From $299 HKD')
     expect(page.locator('.hero-action .btn')).to_have_count(1)
     expect(page.locator('.hero-action .btn')).to_have_css('background-color','rgb(0, 0, 0)')
     price=page.locator('.hero-action > .starting-price').bounding_box()

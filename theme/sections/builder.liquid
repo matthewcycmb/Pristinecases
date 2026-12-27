@@ -22,7 +22,9 @@
             <select name="id" aria-label="Case and bundle" class="native-select" required>
               <option value="" disabled selected>Choose a model and bundle</option>
               {% for variant in product.variants %}
+                {% assign extras = variant.sku | split: '-D' | last | split: 'P' %}
                 <option value="{{ variant.id }}" {% unless variant.available %}disabled{% endunless %}
+                  data-design="{{ extras[0] | escape }}" data-pack="{{ extras[1] | escape }}"
                   data-model="{{ variant.option1 | escape }}" data-bundle="{{ variant.option3 | escape }}"
                   {% if variant.inventory_management != blank and variant.inventory_policy == 'deny' %}data-stock="{{ variant.inventory_quantity | at_least: 0 }}"{% endif %}
                   data-cost="{{ variant.price }}">
@@ -57,8 +59,8 @@
               </fieldset>
               <script type="application/json" data-phones>{% render 'phone-data' %}</script>
               <script type="application/json" data-old-ids>{% render 'legacy-variants' %}</script>
-              {% render 'quantities', kind:'cards', name:'Jirachi ex', image:'jirachi.webp' %}
-              {% render 'quantities', kind:'packs', name:'Scarlet ex', image:'booster.webp' %}
+              {% render 'quantities', kind:'cards' %}
+              {% render 'quantities', kind:'packs' %}
             </div>
           </div>
         </div>
@@ -72,6 +74,7 @@
               <span data-add-label>{% if selected.available %}Add to Bag{% else %}Sold out{% endif %}</span><span data-price data-short>{{ selected.price | money_without_trailing_zeros }} {{ cart.currency.iso_code }}</span>
             </button>
             <input type="hidden" name="properties[iPhone colour]" value="" data-phone-property disabled>
+            <input type="hidden" name="properties[Card]" data-card-property disabled>
             <div class="case-wallet" data-product-wallet data-express hidden>
               {{ form | payment_button }}
             </div>

@@ -63,7 +63,7 @@ def check(browser, reduced, width):
     expect(page.locator('[data-count]').first).to_have_text('3')
     expect(page.locator('[name=colour]:checked')).to_have_value('Pink')
     # Reading details shouldn't reload the configurator or drop the selected finish.
-    for sel in ('[name=cards][value="2"]', '[name=packs][value="3"]'):
+    for sel in ('[name=cards][value="2"]', '[name=packs][value="1"]'):
         control = page.locator(sel)
         control.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
         control.check()
@@ -81,15 +81,19 @@ def check(browser, reduced, width):
             menu = '.navigation nav'
         page.locator(f'{menu} a[href$="{target}"]').click()
         expect(page).to_have_url(selected + target)
+        # Hash changes can precede native smooth scrolling and the shipping disclosure.
+        if target == '#shipping':
+            expect(page.locator(target)).to_have_attribute('open', '')
+        expect(page.locator(target)).to_be_in_viewport()
         assert page.evaluate('performance.timeOrigin') == started
         expect(page.locator('[name=add]')).to_be_enabled()
-        expect(page.locator('[data-selection]')).to_contain_text('iPhone 16 · Pink · 2 cards + 3 packs')
+        expect(page.locator('[data-selection]')).to_contain_text('iPhone 16 · Pink · Card design 2 + Scarlet ex pack')
     # Fresh cart section on Back. Never send checkout or change requests.
     row=(ROOT/'data/preview/bag-full.html').read_text().replace('asset://',HOST+'/assets/')
     page.route(HOST+'/cart?section_id=bag',lambda r:r.fulfill(body=row,content_type='text/html'))
     page.evaluate("""()=>{document.querySelector('#Main').innerHTML='<div data-bag="0"></div>'}""")
     page.evaluate(RESTORE)
-    expect(page.locator('.line-summary')).to_have_text('iPhone 17 Pro Max · 2 cards · 3 packs')
+    expect(page.locator('.line-summary')).to_have_text('iPhone 17 Pro Max · Design 2 · Pack')
     expect(page.locator('[data-count]').first).to_have_text('1')
     expect(page.locator('.charges')).to_have_count(0)
     expect(page.locator('.bag-terms')).to_contain_text('Taxes included')

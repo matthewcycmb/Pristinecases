@@ -33,8 +33,14 @@
       const photo=item.querySelector('img');
       photo.src=line.src;
       photo.alt=line.alt;
+      const art=item.querySelector('.case-insert');
+      item.querySelector('.bag-device').classList.toggle('max-size',line.model.endsWith(' Max'));
+      if (line.card) art.src=line.art;
+      else art.remove();
+      item.querySelector('.line-card').textContent=line.card || '';
+      item.querySelector('.line-card').hidden=!line.card;
       item.querySelector('.line-link .bag-wide').textContent=' for '+line.model;
-      item.querySelector('.line-summary').textContent=line.model+' · '+line.bundle.replace(' + ',' · ');
+      item.querySelector('.line-summary').textContent=line.model+' · '+line.bundle.replace('Card design ','Design ').replace('Scarlet ex pack','Pack').replace(' + ',' · ');
       item.querySelectorAll('.line-finish,.line-colour').forEach(n=>n.textContent='iPhone colour · '+line.colour);
       item.querySelector('.line-bundle').textContent=line.bundle;
       const select=item.querySelector('[data-quantity]');
@@ -99,6 +105,7 @@
             const opt=doc.querySelector('#CaseForm option:checked');
             const img=doc.querySelector('[data-case]');
             cart.push({key,colour,id:entry.id,quantity:1,model:opt.dataset.model,
+              card:entry.properties.Card,art:doc.querySelector('[data-insert]').src,
               bundle:opt.dataset.bundle,price:Number(opt.dataset.cost),src:img.src,alt:img.alt});
           }
         } else if (path==='/cart/change.js') {

@@ -30,13 +30,13 @@ def verify(browser, width, height):
     choose('model', 'iPhone 17 Pro')
     choose('colour', 'Deep Blue')
     choose('cards', 2)
-    choose('packs', 3)
+    choose('packs', 1)
     add = q('button[name=add]')
     q('.order-price').evaluate("el=>el.scrollIntoView({behavior:'instant',block:'center'})")
     add.click()
     expect(rows).to_have_count(1)
     expect(rows).to_contain_text('Deep Blue')
-    expect(rows.locator('.line-summary')).to_have_text('iPhone 17 Pro · 2 cards · 3 packs')
+    expect(rows.locator('.line-summary')).to_have_text('iPhone 17 Pro · Design 2 · Pack')
     expect(amount).to_have_text('HK$399.00')
     expect(checkout).to_be_in_viewport(ratio=1)
     assert checkout.evaluate("el=>el.form.id === 'CartForm' && el.type === 'submit'")
@@ -51,14 +51,20 @@ def verify(browser, width, height):
     expect(shortcut.locator('[data-count]')).to_have_text('2')
     close.click()
 
-    for number, (cards, packs) in enumerate([(1, 1), (1, 3), (2, 1), (3, 2)], start=2):
-        choose('cards', cards)
+    # Add all remaining bundles for the same model and finish. Equal prices must
+    # not merge distinct designs, or a card-only line with a pack-only line.
+    rest = [(design, pack) for design in range(4) for pack in (0, 1) if (design, pack) != (2, 1)]
+    for number, (design, packs) in enumerate(rest, start=2):
+        choose('cards', design)
         choose('packs', packs)
         add.click()
         expect(rows).to_have_count(number)
-        if number < 5:
+        price = 299 + (50 if design else 0) + 50 * packs
+        expect(rows.last.locator('.line-amount b')).to_have_text(f'HK${price}.00')
+        expect(rows.last.locator('.case-insert')).to_have_count(1 if design else 0)
+        if number < 8:
             close.click()
-    expect(amount).to_have_text('HK$2,394.00')
+    expect(amount).to_have_text('HK$3,291.00')
     page.wait_for_timeout(310)
     assert drawer.evaluate('el=>el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1')
     assert rows.evaluate_all('els=>els.every(el=>el.scrollWidth<=el.clientWidth+1)')
@@ -68,7 +74,7 @@ def verify(browser, width, height):
         page.screenshot(path=str(Path(os.environ['PRISTINE_SHOTS']) / f'drawer{width}.png'))
     assert drawer.locator('.drawer-items').evaluate('el=>{el.scrollTop=el.scrollHeight;return el.scrollTop>0}')
     assert checkout.bounding_box() == before
-    for count in reversed(range(5)):
+    for count in reversed(range(8)):
         rows.last.locator('.remove').click()
         expect(rows).to_have_count(count)
     expect(drawer.locator('.empty-bag')).to_be_visible()

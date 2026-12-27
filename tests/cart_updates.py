@@ -55,6 +55,18 @@ def check(browser, width):
     expect(q('[data-bag-error]')).to_be_hidden()
     expect(q('[name=checkout]:enabled')).to_have_count(2)
 
+    # A busy preview may return an HTML rate limit page instead of a cart.
+    with page.expect_request('**/cart/change.js'):
+        q('.remove').click()
+    remove = pending()
+    assert remove.request.post_data_json['quantity'] == 0
+    remove.fulfill(status=429, content_type='text/html', body='Too many requests')
+    expect(q('[data-bag-error]')).to_contain_text('try again')
+    expect(q('.bag-total')).to_contain_text('798')
+    expect(quantity).to_have_value('2')
+    expect(q('#CartForm')).to_have_js_property('inert', False)
+    assert not requests
+
     page.reload()
     for name, value in [('model', 'iPhone 17 Pro'), ('colour', 'Silver'), ('cards', 1), ('packs', 1)]:
         q(f'input[name="{name}"][value="{value}"]').evaluate('e=>e.click()')
@@ -70,8 +82,26 @@ def check(browser, width):
     assert not requests
     expect(q('#BagDrawer')).to_be_hidden()
     expect(q('[name=colour]:checked')).to_have_value('Silver')
+
+    # A shopper can remove both paid extras before trying again. Only the updated
+    # variant may be sent, even if the previous line included a named card.
+    for name in ('cards', 'packs'):
+        q(f'input[name="{name}"][value="0"]').evaluate('e=>e.click()')
+    expect(q('.order-price')).to_have_text('HK$299.00')
+    selected = int(q('.native-select').input_value())
+    with page.expect_request('**/cart/add.js'):
+        add.click()
+    retry = pending()
+    assert retry.request.post_data_json['items'] == [
+        {'id': selected, 'quantity': 1, 'properties': {'iPhone colour': 'Silver'}}
+    ]
+    retry.fulfill(status=429, content_type='text/html', body='Too many requests')
+    expect(q('[data-error]')).to_contain_text('try again')
+    expect(add).to_be_enabled()
+    expect(q('.order-price')).to_have_text('HK$299.00')
+    assert not requests
     page.close()
-    print('PASS', browser.browser_type.name, width, 'pending checkout lock, retry, failed add and double click')
+    print('PASS', browser.browser_type.name, width, 'checkout lock, retry, double click, rate limit and removing extras')
 
 
 if __name__ == '__main__':

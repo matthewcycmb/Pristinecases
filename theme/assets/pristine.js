@@ -399,7 +399,7 @@
         panels.forEach((panel,i)=>panel.disabled=i>next);
         dots.forEach((dot,i)=>dot.disabled=i>next);
         nextChoice.hidden=next===panels.length;
-        nextChoice.textContent=['Choose your iPhone','Pick your color','Choose your cards','Choose your packs'][next] || '';
+        nextChoice.textContent=['Choose your iPhone','Pick your color','Choose a card or skip','Choose a pack or skip'][next] || '';
       },
       scroll() {
         if (!index) return;
@@ -457,10 +457,8 @@
     const select = form.elements.id;
     const steps = one('.steps', form);
     const choices = all('option[data-model]',select);
-    const variants = choices.map(option => {
-      const [cards, packs] = option.dataset.bundle.match(/\d+/g).map(Number);
-      return {option, ...option.dataset, cost:Number(option.dataset.cost), cards, packs};
-    });
+    // A design number identifies one card. Zero is an explicit opt-out, '' is unanswered.
+    const variants = choices.map(option => ({option, ...option.dataset, cost:Number(option.dataset.cost)}));
     const currency = steps.dataset.currency;
     // Shopify supplies integer cents. The HK catalogue uses whole dollars, so
     // its labels can be built without initializing the two locale formatters.
@@ -485,8 +483,10 @@
     const carousel = carousels.get(gallery);
     const product = builder.closest('.product');
     const caseArt = picture.parentElement;
-    const cardCount = one('[data-card-count]',gallery);
-    const packCount = one('[data-pack-count]',gallery);
+    const insert = one('[data-insert]',gallery);
+    const booster = one('.bundle-pack',gallery);
+    const cardProperty = one('[data-card-property]',form);
+    const designs = all('[name=cards]',steps);
     const models = all('input[name=model]', steps);
     const devices = new Map(JSON.parse(one('[data-phones]', form).textContent).map(d => [d.name,d]));
     const series = all('[data-series]', form);
@@ -551,9 +551,10 @@
       const fade = interactive && !reducedMotion.matches && picture.naturalWidth;
       const prior = fade ? caseArt.cloneNode(true) : null;
       if (prior) {
-        prior.className = 'prior-finish';
+        prior.classList.replace('case-art','prior-finish');
         prior.setAttribute('aria-hidden','true');
         one('img',prior).removeAttribute('data-case');
+        one('[data-insert]',prior).removeAttribute('data-insert');
         caseArt.after(prior);
       }
       picture.src = finish.file;
@@ -582,7 +583,8 @@
     }
     function render(writeUrl) {
       const {model, colour, cards, packs} = form.elements;
-      const c = Number(cards.value), p = Number(packs.value);
+      const c = cards.value, p = packs.value;
+      const design = designs.find(input => input.checked && input.dataset.name);
       const missing = [model.value,colour.value,c,p].findIndex(value=>!value);
       const complete = missing === -1;
       // Example artwork can be visible before a choice. It is never an order.
@@ -590,11 +592,17 @@
       const preview = finish || device.colors[0];
       changeFinish(preview,writeUrl);
       carousel.photos?.select(device.name,preview);
-      picture.alt = 'Transparent case on ' + device.name + ' in ' + preview.name;
+      caseArt.classList.toggle('max-size', device.name.endsWith(' Max'));
+      const artwork = (design || designs.find(input=>input.dataset.name))?.closest('label').querySelector('img');
+      if (artwork && insert.getAttribute('src') !== artwork.getAttribute('src')) insert.src=artwork.getAttribute('src');
+      insert.hidden = c==='0';
+      booster.hidden = p!=='1';
+      picture.alt = 'Transparent case on ' + device.name + ' in ' + preview.name +
+        (design ? ' with ' + design.dataset.name + ' design ' + c : c==='0' ? ', empty window' : ', sample card shown');
       const group = variants.filter(v => v.model === device.name);
-      const find = (cards,packs) => group.find(v => v.cards === cards && v.packs === packs);
-      const matches = model.value ? group.filter(v=>(!c || c===v.cards) && (!p || p===v.packs)) : variants;
-      current = complete && finish ? matches[0] : null;
+      const find = (design,pack) => group.find(v => v.design===design && v.pack===pack);
+      const matches = model.value ? group.filter(v=>(!c || c===v.design) && (!p || p===v.pack)) : variants;
+      current = complete && finish ? find(c,p) : null;
       const available = current && !current.option.disabled && !market;
       const price = Math.min(...matches.map(v=>v.cost));
       const priced = Number.isFinite(price);
@@ -609,6 +617,8 @@
       select.value = variantId;
       phoneProperty.disabled = !available;
       phoneProperty.value = finish?.name || '';
+      cardProperty.disabled = !available || !design;
+      cardProperty.value = design?.dataset.name || '';
       if (wallet) {
         wallet.hidden = !available || document.body.dataset.viewport==='mobile';
         if (notifyWallet && !wallet.hidden) select.dispatchEvent(new Event('change',{bubbles:true}));
@@ -617,15 +627,15 @@
       one('[data-review-model]',form).textContent=model.value;
       one('[data-review-finish]',form).textContent=finish?.name || '';
       one('[data-review-swatch]',form).style.backgroundColor=finish?.hex || '';
-      one('[data-review-cards]',form).textContent=c ? c+' Jirachi ex '+(c===1?'card':'cards') : '';
-      one('[data-review-packs]',form).textContent=p ? p+' Scarlet ex booster '+(p===1?'pack':'packs') : '';
+      one('[data-review-cards]',form).textContent=design ? design.dataset.name+' · Design '+c : 'No card';
+      one('[data-review-packs]',form).textContent=p==='1' ? 'Scarlet ex booster pack' : 'No pack';
       one('.order-price',form).textContent=priced ? totalPrice(price) : 'Unavailable';
       const displayPrice = priced ? (currency==='HKD'?'HK':'')+money(price) : 'Unavailable';
       const navPrice = mobile.matches && priced ? money(price) : displayPrice;
       order.update(variablePrice && !complete && price===minimum?'From '+money(price):navPrice,
         complete ? panels.length : missing);
       one('[data-error]',form).hidden = true;
-      one('[data-from]',builder).hidden = !variablePrice || price !== minimum;
+      one('[data-from]',builder).hidden = !variablePrice || complete || price !== minimum;
       all('[data-price]', builder).forEach(el => {
         const text = priced ? money(price, !mobile.matches || !el.hasAttribute('data-short')) : '';
         if (text === el.textContent) return;
@@ -634,23 +644,18 @@
           animateIn(el, {opacity:.36,transform:'translateY(9px)'});
         }
       });
-      for (const [badge, count] of [[cardCount,c],[packCount,p]]) {
-        badge.hidden = count <= 1;
-        badge.textContent = '×' + count;
-      }
       one('[data-selection]',form).textContent = complete ?
         [model.value,colour.value,current?.bundle || 'Unavailable'].join(' · ') : one('[data-next-choice]',form).textContent;
 
-      // Quote a single item as the baseline without checking its radio button.
-      ['cards','packs'].forEach((kind, i) => {
-        const base = i ? find(c||1,1) : find(1,p||1);
-        const panel = panels[i + 2];
-        all('[data-surcharge]', panel).forEach((label, j) => {
-          const variant = i ? find(c||1,j+1) : find(j+1,p||1);
-          label.textContent = !variant || !base ? 'Unavailable' : variant.option.disabled && !market ? 'Sold out' :
-            variant.cost === base.cost ? 'Free' : '+' + money(variant.cost - base.cost);
-        });
-      });
+      // Compare to the same combination without this add-on, using Shopify's actual prices.
+      for (const input of all('.addon-options input',steps)) {
+        const isPack = input.name === 'packs';
+        const quote = value => isPack ? find(c||'0',value) : find(value,p||'0');
+        const base = quote('0'), variant = quote(input.value);
+        const label = one('[data-surcharge]',input.closest('label'));
+        label.textContent = !variant || !base ? 'Unavailable' : variant.option.disabled && !market ? 'Sold out' :
+          input.value === '0' ? 'No extra cost' : '+' + money(variant.cost - base.cost);
+      }
       if (current && market) {
         const target = new URL(switchLink.href);
         target.searchParams.set('variant', select.value);
@@ -677,17 +682,20 @@
     function hydrate() {
       const params = new URL(document.baseURI).searchParams;
       const id = params.get('variant');
-      const old = legacy[id];
-      const active = (Array.isArray(old) && variants.find(v => v.model===old[0] && v.bundle===old[1])) ||
-        variants.find(v => v.option.value===id);
+      const active = variants.find(v => v.option.value===id);
+      const old = active ? null : legacy[id];
       clearChoices();
-      const previewModel = active?.model || steps.dataset.previewModel;
+      const previewModel = active?.model || old || steps.dataset.previewModel;
       showDevice(devices.has(previewModel) ? previewModel : models.find(r=>!r.disabled)?.value);
-      // Only a complete, valid link (e.g. from the bag) can restore a configuration.
       const saved = params.get('phone_colour');
-      if (active && device.colors.some(f=>f.name===saved)) {
-        for (const field of ['model','cards','packs']) form.elements[field].value = String(active[field]);
-        form.elements.colour.value = saved;
+      if ((active || old) && device.colors.some(f=>f.name===saved)) {
+        form.elements.model.value=device.name;
+        form.elements.colour.value=saved;
+        // Quantity links predate paid extras. Never add paid options from an old URL.
+        if (active) {
+          form.elements.cards.value=active.design;
+          form.elements.packs.value=active.pack;
+        }
       }
       render(Boolean(old || saved));
     }
@@ -697,13 +705,14 @@
         showDevice(event.target.value);
       }
       render(true);
-      if (mobile.matches && (!carousel.index || ['cards','packs'].includes(event.target.name))) carousel.show(0);
+      if (['cards','packs'].includes(event.target.name)) carousel.show(0);
     };
     form.onsubmit = e => {
       if (wallet && !wallet.hidden && wallet.contains(e.submitter)) return;
       e.preventDefault();
       if (current && finish && !submit.disabled && !current.option.disabled && !market) {
         const line = {id:Number(current.option.value), quantity:1, properties:{'iPhone colour':finish.name}};
+        if (!cardProperty.disabled) line.properties.Card = cardProperty.value;
         // A shopper may have changed their model while the cart was responding.
         cartRequest('add', {items:[line]}, one('[data-error]',form), submit)
           .finally(()=>{ submit.disabled = select.disabled; });

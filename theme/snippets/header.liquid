@@ -43,7 +43,7 @@
   <div class="drawer-heading"><h2 id="MenuHeading">Pristine</h2><button data-close class="icon-btn" aria-label="Close menu">{% render 'icon', icon: 'close' %}</button></div>
   <nav class="mobile-links" aria-label="Mobile">
     <a href="{{ routes.root_url }}">Home</a>{{ links }}
-    <a href="{{ case_path }}#box">What’s in the box</a>
+    <a href="{{ case_path }}#box">Case and optional extras</a>
     <a href="{{ case_path }}#shipping">Shipping</a>
     {% if shop.refund_policy.body != blank %}<a href="{{ shop.refund_policy.url }}">Refund policy</a>{% endif %}
     <a href="{{ home_path }}#contact">Contact us</a>

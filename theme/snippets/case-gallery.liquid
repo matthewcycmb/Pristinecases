@@ -5,11 +5,10 @@
       <span class="composition">
         <span class="case-art">
           <img data-case src="{{ case_photo | asset_url }}" width="1200" height="1200" alt="Clear case for {{ selected.option1 | escape }}" fetchpriority="high">
+          <img class="case-insert" data-insert src="{{ 'jirachi.webp' | asset_url }}" alt="" width="333" height="460">
         </span>
-        <span class="phone-only insert-count art-count" data-card-count aria-hidden="true" hidden></span>
-        <span class="phone-only bundle-pack" aria-hidden="true">
+        <span class="bundle-pack" aria-hidden="true" hidden>
           <img src="{{ 'booster.webp' | asset_url }}" alt="" width="223" height="460" loading="lazy">
-          <span class="art-count" data-pack-count hidden></span>
         </span>
       </span>
     </div>
