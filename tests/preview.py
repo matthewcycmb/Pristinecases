@@ -54,7 +54,7 @@ def suite(browser,offline):
         q('.bulletin [data-next]').click()
         expect(q('.bulletin a:visible')).to_contain_text('16 iPhone models')
         q('.bulletin [data-prev]').click()
-        expect(q('.hero .starting-price')).to_have_text('From $299 HKD')
+        expect(q('.hero .starting-price')).to_have_text('From $399 HKD')
         # Chrome reports fractional pixel rounding inside the scaled iframe.
         expect(q('.hero .starting-price')).to_be_in_viewport(ratio=.99999)
         expect(q('.community .lookbook button')).to_have_count(5)
@@ -77,7 +77,7 @@ def suite(browser,offline):
         expect(q('.steps')).to_be_visible()
         expect(q('.phone-info .case-title')).to_be_visible()
         assert q('.case-title').inner_text()=='Buy Pristine Phone Case'
-        expect(q('.intro-value')).to_have_text('From $299 HKD', use_inner_text=True)
+        expect(q('.intro-value')).to_have_text('From $399 HKD', use_inner_text=True)
         expect(q('.build-start,.zoom-indicator')).to_have_count(0)
         expect(q('.intro-meta,.intro-value a')).to_have_count(0)
         expect(q('.phone-info .rating-link')).to_have_text('0 reviews')
@@ -129,7 +129,7 @@ def suite(browser,offline):
         for key,n in [('cards',2),('packs',1)]:
             q('.'+key+'-panel').evaluate('e=>e.scrollIntoView({block:"start",behavior:"instant"})')
             q(f'[name={key}][value="{n}"]').click()
-        expect(q('.purchase [data-price]')).to_have_text('$399')
+        expect(q('.purchase [data-price]')).to_have_text('$499')
         q('.order-summary').evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
         expect(q('.order-summary h2')).to_have_text('Your new Pristine Phone Case. Everything look good?',use_inner_text=True)
         expect(q('.order-summary h3')).to_have_text('Fits iPhone 13')
@@ -138,7 +138,7 @@ def suite(browser,offline):
         expect(q('.order-summary .fit-note')).to_be_hidden()
         expect(q('.order-summary [data-dispatch]')).to_be_visible()
         assert q('.configuration').bounding_box()['height']<165
-        expect(q('.order-price')).to_have_text('HK$399.00')
+        expect(q('.order-price')).to_have_text('HK$499.00')
         expect(q('[data-review-model]')).to_have_text('iPhone 13')
         expect(q('[data-review-finish]')).to_have_text('(PRODUCT)RED')
         expect(q('[data-review-cards]')).to_have_text('Jirachi ex · Design 2')
@@ -173,7 +173,7 @@ def suite(browser,offline):
         page.locator('#reload').click()
         expect(q('body')).to_have_attribute('data-preview-id', str(int(old_id) + 1), timeout=15000)
         expect(q('[name=colour]:checked')).to_have_value('(PRODUCT)RED')
-        expect(q('.purchase [data-price]')).to_have_text('$399')
+        expect(q('.purchase [data-price]')).to_have_text('$499')
         if offline:
             q('button[name=add]').click()
         else:
@@ -191,7 +191,7 @@ def suite(browser,offline):
         expect(q('.bag-terms a')).to_have_text('30-day returns')
         assert q('.line-link').inner_text()=='Pristine Phone Case'
         q('.cart-image img').first.evaluate('i=>i.decode()')
-        expect(q('.bag-intro')).to_contain_text('HK$399.00')
+        expect(q('.bag-intro')).to_contain_text('HK$499.00')
         expect(q('.bag [name=checkout]')).to_have_count(2)
         expect(q('.bulletin')).to_be_visible()
         q('.line-details summary').click()
@@ -199,10 +199,10 @@ def suite(browser,offline):
         expect(q('.line-colour')).to_have_text('iPhone colour · (PRODUCT)RED')
         q('.line-details summary').click()
         q('[data-quantity]').select_option('2')
-        expect(q('.bag-total')).to_contain_text('798')
+        expect(q('.bag-total')).to_contain_text('998')
         expect(q('.line-summary')).to_have_text('iPhone 13 · Design 2 · Pack')
         q('[data-quantity]').select_option('1')
-        expect(q('.bag-total')).to_contain_text('399')
+        expect(q('.bag-total')).to_contain_text('499')
         q('.bag-intro').evaluate('e=>window.scrollTo({top:0,behavior:"instant"})')
         snap('bag')
         if offline:

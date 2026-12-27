@@ -137,7 +137,7 @@ def verify(browser, width, height):
     state(2)
     expect(q('[name=model]:checked')).to_have_value('iPhone 17 Pro')
     expect(q('[name=colour]:checked')).to_have_value('Deep Blue')
-    expect(q('.order-price')).to_have_text('HK$299.00')
+    expect(q('.order-price')).to_have_text('HK$399.00')
     page.goto(saved)
     expect(q('.steps')).to_be_visible()
     state(4)

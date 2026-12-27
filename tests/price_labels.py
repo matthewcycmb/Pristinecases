@@ -8,7 +8,7 @@ with (ROOT/'data/pristine-cases.csv').open() as source:
     prices = {(v['Option1 Value'], v['Option3 Value']): int(v['Variant Price'])
               for v in csv.DictReader(source) if v['Variant SKU']}
 assert len(prices)==256
-assert set(prices.values()) == {299,349,399,449,499}
+assert set(prices.values()) == {399,449,499,549,599}
 
 
 def check_variant_pages(browser, width, height):
@@ -53,7 +53,7 @@ def check_variant_pages(browser, width, height):
     page.reload()
     expect(q('.native-select option[data-model]')).to_have_count(256)
     expect(q('.native-select')).to_have_value(variant)
-    expect(q('.order-price')).to_have_text('HK$499.00')
+    expect(q('.order-price')).to_have_text('HK$599.00')
     expect(q('[name=add]')).to_be_enabled()
     expect(packs).to_be_checked()
     assert requests == [['6'], ['6'], ['6']]
@@ -103,7 +103,7 @@ def run(browser, width, height):
         if int(p):
             parts.append('Scarlet ex pack' if p=='1' else f'{p} Scarlet ex packs')
         bundle = ' + '.join(parts) or 'Case only'
-        price=299+50*((c!='0')+int(p))
+        price=399+50*((c!='0')+int(p))
         assert prices[model,bundle]==price
         expected=[model,bundle,price*100,False,False,True,colour,'Jirachi ex' if int(c) else None,c=='0',p=='0',int(p),
                   f'${price} HKD',f'HK${price}.00',
@@ -126,9 +126,9 @@ def run(browser, width, height):
                 form.querySelector('.order-price').textContent];
       });
     }""")
-    assert states == [['New card & foil','new','HK$349.00'],
-                      ['Jirachi ex','original','HK$349.00'],
-                      [None,'empty','HK$299.00']], states
+    assert states == [['New card & foil','new','HK$449.00'],
+                      ['Jirachi ex','original','HK$449.00'],
+                      [None,'empty','HK$399.00']], states
     page.close()
 
 

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f6f8">
+<title>Pristine · Inside your order</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:DM;src:url(@@FONT@@) format("woff2");font-weight:100 1000;font-display:swap}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{color:#171719;background:#f6f6f8;font:500 14px DM,-apple-system,BlinkMacSystemFont,Arial,sans-serif;letter-spacing:-.025em;-webkit-font-smoothing:antialiased}
+button{border:0;padding:0;color:inherit;background:none;font:inherit;letter-spacing:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #4789da;outline-offset:4px}
+button:disabled{cursor:default;opacity:.35}
+button,button svg{transition:color .15s,background .15s,transform .2s,box-shadow .2s}
+button:active:not(:disabled){transform:scale(.96)}
+svg{width:19px;height:19px;display:block;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.6}
+.shell{height:100%;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;user-select:none;position:relative;isolation:isolate;background:radial-gradient(ellipse 68% 65% at 52% 36%,#fff 0%,#f9f9fb 60%,#f2f2f5 100%);overflow:hidden}
+header{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:clamp(18px,3.5vh,38px) clamp(24px,4vw,78px) 8px;padding-top:max(env(safe-area-inset-top),clamp(18px,3.5vh,38px))}
+#wordmark{width:106px;display:block}
+.controls,.switch,.set,.actions,.round,.nav{display:flex;align-items:center;justify-content:center}
+.controls{gap:9px}
+.switch{position:absolute;left:50%;transform:translateX(-50%);background:#e8e8ecb8;border:1px solid #15151805;border-radius:40px;padding:4px}
+.switch button{height:35px;padding:0 19px;font-size:14px;font-weight:580;color:#626267;border-radius:30px;display:flex;align-items:center;justify-content:center;gap:8px}
+.switch button[aria-pressed=true]{background:white;box-shadow:0 2px 6px #18182010,0 .5px 2px #12121d0b;color:#161617}
+.switch svg{width:16px;height:16px}
+.round,.set{height:39px;min-width:39px;border-radius:28px;background:#ffffffde;box-shadow:0 1px 4px #1919230a,0 0 0 1px #10101908}
+.set button{width:36px;height:39px;display:grid;place-items:center}
+.set button svg{width:16px}.set:before{content:'';height:16px;border-left:1px solid #ddd;position:absolute;pointer-events:none}
+#view{position:relative;min-height:0;z-index:1;touch-action:none}
+#stage,#fallback,#poster{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;outline-offset:-4px;user-select:none}
+#stage{cursor:grab;touch-action:none}
+#stage:active{cursor:grabbing}
+#poster{z-index:1;pointer-events:none}
+#previous,#next{position:absolute;top:50%;margin-top:-21px;z-index:3;width:42px;height:42px;background:#fff9}
+#previous{left:4vw}#next{right:4vw}
+[hidden]{display:none!important}
+#caption{text-align:center;position:relative;padding:6px 14px 0;z-index:3}
+h1{font-size:clamp(28px,3.15vw,46px);font-weight:635;line-height:1.09;letter-spacing:-.054em;margin:0}
+#subtitle{color:#68686e;line-height:1.43;font-size:clamp(14px,1.1vw,17px);font-weight:440;margin:9px 0 0;letter-spacing:-.02em}
+.actions{gap:7px;margin-top:16px}
+.actions button{border-radius:24px;font-size:13px;font-weight:570;display:inline-flex;height:36px;padding:0 16px;align-items:center;gap:8px;background:#181819;color:white}
+.actions button+button{background:#fff;color:#19191b;box-shadow:0 0 0 1px #12121d12}
+.actions svg{width:16px;height:16px}
+footer{padding:clamp(17px,3.5vh,40px) 14px max(env(safe-area-inset-bottom),clamp(19px,4.1vh,48px));z-index:3}
+.nav{gap:clamp(8px,1.1vw,22px);margin:auto;width:fit-content}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:77px;color:#676770;font-size:12px;line-height:1.25;font-weight:550}
+.sample{display:grid;place-items:center;width:76px;height:61px;overflow:hidden;border-radius:15px;box-shadow:0 0 0 1px #00000009 inset;background:#fff9;position:relative}
+.sample img{width:94%;height:94%;position:absolute;object-fit:contain;pointer-events:none}
+.sample svg{width:23px;height:23px;stroke-width:1.45}
+.nav button[aria-pressed=true]{color:#111113}
+[aria-pressed=true] .sample{background:white;box-shadow:0 0 0 1.7px #18181a inset}
+@media (hover:hover){button.round:hover,.set button:hover{background:#fff;box-shadow:0 2px 8px #2222;border-radius:30px}.nav button:hover .sample{background:white}.nav button:hover{color:black}.actions button:hover{filter:brightness(1.16)}}
+dialog{margin:auto;border:0;color:#19191c;background:white;padding:32px;border-radius:25px;max-height:88dvh;max-width:min(440px,92vw);width:100%;box-shadow:0 26px 100px #1113;letter-spacing:-.02em}
+dialog::backdrop{background:#12121650;backdrop-filter:blur(8px)}
+dialog .round{position:absolute;top:20px;right:20px;background:#f3f3f5}
+dialog h2{letter-spacing:-.04em;font-weight:640;font-size:25px;margin:0 0 16px}
+dialog dl{margin:0 0 18px;border-bottom:1px solid #ddd}
+dialog dl div{border-top:1px solid #e5e5e6;display:flex;justify-content:space-between;gap:5px;padding:11px 0}
+dd{margin:0;color:#616167;text-align:right}
+dialog p{line-height:1.5;font-size:14px;color:#5e5e65;margin:12px 0 0;font-weight:420}
+.dialog-price{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:18px}
+.dialog-price b{font-size:20px}dialog small{color:#666;display:block;padding-top:16px}
+@media(max-width:800px){
+ header{padding: max(17px,env(safe-area-inset-top)) 18px 5px}
+ #wordmark{width:88px}.round,.set{height:35px;min-width:35px}.set button{width:31px;height:35px}
+ .controls{gap:6px}.switch button{font-size:13px;padding:0 14px;height:31px}
+ footer{padding:19px 10px max(env(safe-area-inset-bottom),22px)}
+ .nav{width:100%;max-width:510px;gap:5px;display:grid;grid-template-columns:repeat(7,1fr)}
+ .nav button{font-size:clamp(9px,2.77vw,12px);min-width:0;gap:5px;white-space:nowrap}
+ .sample{width:100%;height:auto;aspect-ratio:1/1.07;border-radius:11px}
+ .sample svg{width:18px;height:18px}
+ #subtitle{font-size:13px;margin-top:6px}.actions{margin-top:11px}
+ .actions button{height:34px;padding-inline:14px}
+ #previous,#next{display:none}
+}
+@media(max-width:620px){
+ header{padding-bottom:49px}.switch{bottom:1px}.switch button{height:31px;padding-inline:17px}.switch{padding:3px}
+ .controls .round svg{width:17px}
+ h1{font-size:29px}
+}
+@media(max-height:690px) and (max-width:620px){header{padding-top:max(9px,env(safe-area-inset-top));padding-bottom:43px}
+h1{font-size:25px}#subtitle{font-size:12px}.actions{margin-top:8px}.actions button{height:31px;font-size:12px}footer{padding-block:13px max(13px,env(safe-area-inset-bottom))}}
+@media(min-width:920px) and (min-height:611px) and (max-height:748px){
+ header{padding-top:15px}footer{padding-block:16px}.actions{margin-top:10px}
+ h1{font-size:34px}#subtitle{margin-top:6px}.sample{height:54px}
+}
+@media(max-height:610px) and (min-width:621px),(max-height:480px) and (min-width:480px){
+header{padding:8px 25px 2px}
+.switch{padding:3px}.switch button{height:29px}
+.shell{grid-template-columns:minmax(0,1fr) minmax(222px,27vw);grid-template-rows:auto minmax(0,1fr) auto}
+header,footer{grid-column:1/-1}#caption{align-self:center}h1{font-size:25px}
+#previous,#next{display:none}#subtitle{font-size:13px}.actions{flex-wrap:wrap;margin-top:10px}.actions button{height:31px;padding:0 10px;font-size:12px}
+footer{padding:6px 15px max(8px,env(safe-area-inset-bottom))}.sample{height:42px;aspect-ratio:auto;width:56px;border-radius:9px}.nav button{min-width:0;font-size:10px;gap:3px}.nav{gap:10px;display:flex}}
+@media(max-height:480px) and (min-width:480px) and (max-width:680px){
+ header{padding:6px 14px 2px}#wordmark{width:70px}.switch{bottom:auto}
+ .switch button{font-size:12px;padding-inline:10px;gap:4px}.controls{gap:5px}
+ .set button{width:26px}.round{min-width:31px;height:31px}
+ .shell{grid-template-columns:minmax(0,1fr) 178px}.nav{gap:7px}h1{font-size:21px}#subtitle{font-size:12px}
+ .sample{width:48px;height:38px}.actions button{height:28px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header>
+ <img id="wordmark" alt="pristine" src="@@LOGO@@" draggable="false">
+ <div class="switch" role="group" aria-label="Presentation">
+  <button id="out" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.8"/></svg>Unpacked</button>
+  <button id="in" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M5 8h14m-9-3h4"/></svg>Packed</button>
+ </div>
+ <div class="controls">
+  <div class="set"><button id="minus" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="plus" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  <button class="round" id="reset" title="Reset view" aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M3.5 9a8.6 8.6 0 1 1 .7 8M3.5 3.5V9H9"/></svg></button>
+  <button class="round" id="info" title="Order details" aria-label="Order details"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><path d="M12 11v5m0-9v.5" stroke-width="2"/></svg></button>
+ </div>
+</header>
+<section id="view" aria-label="Pristine order in 3D">
+ <img id="poster" alt="" draggable="false" src="@@POSTER@@">
+ <canvas id="stage" tabindex="0" aria-label="Drag to rotate. Select an item to inspect it. Arrow keys change items."></canvas>
+ <img id="fallback" hidden alt="" draggable="false">
+ <button id="previous" class="round" aria-label="Previous item" hidden><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+ <button id="next" class="round" aria-label="Next item" hidden><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+</section>
+<section id="caption" aria-live="polite" aria-atomic="true">
+ <h1 id="title">Inside your order.</h1>
+ <p id="subtitle">Select an item for a closer look.</p>
+ <div class="actions">
+  <button id="main"><svg id="sym" viewBox="0 0 24 24"><path d="M5 20V4l14 8z"/></svg><span>Pack the pouch</span></button>
+  <button id="other" hidden></button>
+ </div>
+</section>
+<footer><nav class="nav" aria-label="Order items" id="tray"></nav></footer>
+</main>
+<dialog id="about">
+<button id="close" aria-label="Close" class="round"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+<h2>Inside this set</h2>
+<dl>
+ <div><dt>Clear case for iPhone 17e</dt><dd>HK$399</dd></div>
+ <div><dt>Jirachi ex card</dt><dd>HK$50</dd></div>
+ <div><dt>Scarlet ex booster pack</dt><dd>HK$50</dd></div>
+ <div><dt>Pouch, thank-you note &amp; coupon</dt><dd>Included</dd></div>
+</dl>
+<div class="dialog-price"><b>HK$499</b><span>HK$399 with <strong>@@COUPON_CODE@@</strong></span></div>
+<p>@@COUPON_CODE@@ takes HK$100 off one case per order, once per customer. The case alone comes to HK$299 with the code.</p>
+<p>This is a packaging preview. The iPhone 17e fit is illustrative and isn’t listed for sale. The phone is not included.</p>
+<p>The pouch and note follow the supplied print specifications. The 90 × 50 mm coupon, pack shape, camera opening and packing order are estimates. Only front artwork was available for the card and booster.</p>
+</dialog>
+<script id="media" type="application/json">@@DATA@@</script>
+<script>@@CODE@@</script>
+</body>
+</html>

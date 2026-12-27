@@ -17,7 +17,7 @@ def verify(browser, width, height):
     expect(q('.shipping')).to_have_text('Ships same business day')
     expect(q('[data-surcharge]')).to_have_text(['No extra cost', '+$50', '+$50', '+$50', 'No extra cost', '+$50', '+$100', '+$150'])
     expect(q('.intro-value [data-from]')).not_to_have_attribute('hidden','')
-    expect(q('.order-price')).to_have_text('HK$299.00')
+    expect(q('.order-price')).to_have_text('HK$399.00')
     for instant, day in [
         ('2026-12-24T15:59:59+08:00', 'Thu 24 Dec'),
         ('2026-12-24T16:00:00+08:00', 'Mon 28 Dec'),
@@ -41,7 +41,7 @@ def verify(browser, width, height):
         expected = 'Estimated dispatch ' + day if day else '3–5 business days after dispatch'
         assert [text.replace(' Sept', ' Sep') for text in dates] == [expected.replace(' Sept', ' Sep')] * 3, (instant, dates)
     search = q('#faq input')
-    for term, count in [('  UNused  ', 1), ('349', 1), ('3 packs', 1), ('499', 1), ('faulty', 1), ('wrong item', 1), ('guest', 1), ('not-a-result', 0)]:
+    for term, count in [('  UNused  ', 1), ('449', 1), ('3 packs', 1), ('599', 1), ('faulty', 1), ('wrong item', 1), ('guest', 1), ('not-a-result', 0)]:
         search.fill(term)
         expect(q('#faq details:visible')).to_have_count(count)
     expect(q('.faq-status')).to_contain_text('No matches')

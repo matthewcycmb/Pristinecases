@@ -1,13 +1,15 @@
 # Pristine Phone Case
 
-A clear case costs **HK$299**. Add one card for HK$50 and up to three Scarlet ex booster packs for HK$50 each. Standard Hong Kong shipping is free.
+A clear case costs **HK$399**. Add one card for HK$50 and up to three Scarlet ex booster packs for HK$50 each. Standard Hong Kong shipping is free.
 
 | Booster packs | Case without a card | Case with one card |
 | --- | ---: | ---: |
-| None | HK$299 | HK$349 |
-| ×1 | HK$349 | HK$399 |
-| ×2 | HK$399 | HK$449 |
-| ×3 | HK$449 | HK$499 |
+| None | HK$399 | HK$449 |
+| ×1 | HK$449 | HK$499 |
+| ×2 | HK$499 | HK$549 |
+| ×3 | HK$549 | HK$599 |
+
+Shopify applies the printed coupon at checkout. It deducts HK$100 from one eligible case per order, once per customer. It does not combine with other discounts. A case alone comes to HK$299. A case with one card and one pack comes to HK$399. Keep the code and artwork out of the public theme.
 
 The builder starts with a sample phone and card. A shopper chooses the model, phone colour, one design or **No card**, then **No pack** or one, two or three packs. Changing the model resets the remaining choices. Shopify prices the selected variant. The phone colour and chosen card name travel with the order as line properties. A bag link restores the configuration. Links from the retired quantity catalogue can restore the phone and finish while leaving the paid extras unanswered.
 
@@ -16,6 +18,10 @@ After all four selections, Shopify displays its accelerated checkout button belo
 **Add to Bag** opens a slide-out bag. The drawer and full cart share the Shopify bag section, so both use Shopify line keys, totals and checkout. The bag icon stays in the sticky navigation while the cart has items.
 
 **Before public launch**, follow the [owner checklist](LAUNCH.md). The password-protected design uses a labelled sample rating in the express checkout divider. Reset the divider to **OR** before opening the store. The product page calculates its rating from approved reviews.
+
+## 3D packaging preview
+
+The [standalone order viewer](mockup/README.md) builds to `release/pristine-order-3d.html` separately from the Shopify theme. Its iPhone 17e shell is an illustrative fit only. The catalogue still contains the 16 supported models.
 
 ## Run the offline preview
 

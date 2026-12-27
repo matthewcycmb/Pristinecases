@@ -12,7 +12,7 @@ models = {name: name.replace('iPhone ', '').replace(' Pro', 'P').replace(' Max',
 # The design number identifies one card, never a quantity. Zero skips that add-on.
 designs = range(4)
 packs = range(4)
-case_price_hkd = 299
+case_price_hkd = 399
 addon_hkd = 50
 path = base / 'data/pristine-cases.csv'
 with path.open('w', encoding='utf-8', newline='') as file:
@@ -23,7 +23,7 @@ with path.open('w', encoding='utf-8', newline='') as file:
                      'Variant Fulfillment Service','Variant Price','Variant Requires Shipping',
                      'Variant Taxable','Status'])
     product_info = ['Premium Pokémon iPhone Case',
-        '<p>Show your favourite card through a clear polycarbonate iPhone case. The case is HK$299. Add a card for HK$50 and up to three Scarlet ex booster packs for HK$50 each. A case with a card and three packs costs HK$499. Standard shipping in Hong Kong is free. iPhone not included.</p>',
+        '<p>Show your favourite card through a clear polycarbonate iPhone case. The case is HK$399. Add a card for HK$50 and up to three Scarlet ex booster packs for HK$50 each. A case with a card and three packs costs HK$599. Standard shipping in Hong Kong is free. iPhone not included.</p>',
         'Pristine Cases','Phone Cases','Pokémon, Jirachi, Scarlet ex, Clear, iPhone 13, iPhone 14, iPhone 15, iPhone 16, iPhone 17, iPhone 18','TRUE']
     for index, (model, design, pack) in enumerate(product(models, designs, packs)):
         extras = [f'Card design {design}'] if design else []
