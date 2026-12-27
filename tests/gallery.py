@@ -237,6 +237,8 @@ def check(browser, width, height):
         # Walk past the pack choice, order panel, bag button and box. Then fling back.
         report = page.evaluate("""async()=>{
           const box=s=>document.querySelector(s).getBoundingClientRect();
+          // Let the gallery reach its compact size before measuring the pinned edge.
+          await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
           const top=box('.case-nav').height;
           const start=scrollY+box('.packs-panel').top-box('.gallery').height-top;
           const end=scrollY+box('#box').top+40;

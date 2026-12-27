@@ -29,12 +29,11 @@
  .how li{padding:0 0 15px}
  .how img{aspect-ratio:.8}
  .how h3{font-size:15px}
- html:has(.product .steps:not([hidden])){scroll-padding-block:var(--bar-height) 0}
  .product:has([data-builder]){
-   --bar:calc(101px + env(safe-area-inset-bottom));
    /* Use the space Safari returns when its toolbar retracts, keeping room for the choices. */
    --choices:clamp(230px,56vw,280px);
    --photo:min(103vw,55svh,490px,min(100svh + 12px,100lvh) - var(--choices) - var(--bar) - var(--bar-height));
+   --pinned:min(26svh,232px,var(--photo) - 56px);
    --inset:clamp(16px,5.25vw,32px);
    width:100%;display:block;padding:0
  }
@@ -43,21 +42,25 @@
  .builder-options{position:relative;margin-bottom:2px;padding-top:14px}
  .product:has([data-builder]) .gallery{
    position:sticky;top:var(--bar-height);background:#fff;z-index:3;padding:6px 4.1vw 12px;
-   width:100%;height:var(--photo)
+   /* The space above the shrinking gallery grows by exactly the same amount.
+      Every option keeps its position in the document during a scroll. */
+   width:100%;min-height:var(--pinned);max-height:var(--photo);
+   height:calc(var(--photo) - var(--fold,0px));margin-top:var(--fold,0px);overflow-anchor:none
  }
  .product .gallery-stage{
    height:100%;width:100%;border-radius:24px;isolation:isolate;
    background:radial-gradient(ellipse at 50% 42%,#fff 0%,#f7f7f9 62%,#f2f2f4)
  }
- .product .gallery-stage [data-slide]{position:absolute;inset:0}
+ .product .gallery-stage [data-slide]{
+   position:absolute;inset:0;height:calc(100% - 48px * var(--controls-space,1))
+ }
  .product .gallery-stage [data-slide]:not(.packshot){
-   height:calc(100% - 48px * var(--controls-space,1));padding-top:calc(7px * var(--controls-space,1))
+   padding-top:calc(7px * var(--controls-space,1))
  }
  .product .gallery-stage :is(.photo-in-hand,.photo-collector) :is(img,canvas){width:auto;max-width:100%;margin:auto;border-radius:13px}
  /* Keep the phone, card and packs on one layer as the controls give way to the image. */
  .product .gallery-stage .packshot{
-   height:calc(100% - 48px);mix-blend-mode:multiply;
-   scale:var(--case-zoom,1);translate:0 calc(24px - 20px * var(--controls-space,1))
+   mix-blend-mode:multiply;translate:0 calc(4px * var(--controls-space,1))
  }
  .product .gallery-stage .packshot img{scale:1;mix-blend-mode:normal}
  /* Centre above the pill's 8px gap, then in the full frame. */
@@ -86,7 +89,7 @@
  }
  .intro-value{font-size:clamp(17px,4.7vw,22px);font-weight:500;letter-spacing:-.01em}
  .steps{grid-template-rows:auto 7fr 8fr auto}
- .steps fieldset{padding-block:16px 24px}
+ .steps fieldset{padding-block:16px 24px;scroll-margin-top:var(--pinned)}
  .steps fieldset:before{position:absolute;content:"";top:0;left:var(--inset);right:var(--inset);height:1px;background:#e9e9ec}
  .steps legend{display:block;float:left;width:100%;margin:0 0 17px;font:600 clamp(20px,6.1vw,28px)/1.17 var(--display);letter-spacing:-.02em;text-align:left}
  .steps legend+div{clear:both}
@@ -102,10 +105,9 @@
  .addon-options small{font-size:clamp(12px,3.3vw,15px)}
  .addon-options .addon-art{height:clamp(65px,9svh,82px);margin:1px 0 8px}
  .addon-options .addon-art img{max-height:100%;max-width:65%}
- .phone-info a,.steps input{scroll-margin-block:var(--photo) var(--bar)}
+ .steps input,.steps .series-picker button{scroll-margin-top:var(--pinned)}
  .selection{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- /* A single purchase action docks at the foot of the screen while choosing,
-    then scrolls with the total once the shopper reaches the end of the form. */
+ /* The wallet stays in normal flow below the order summary. */
  .product .purchase{display:contents}
  #CaseForm{padding-bottom:22px}
  .product .order-summary{
@@ -119,28 +121,7 @@
    margin-bottom:14px;
  }
  .order-price{font-weight:600;font-size:clamp(26px,7.2vw,32px);letter-spacing:-.02em;line-height:1.16}
- .order-actions{
-   position:sticky;bottom:0;z-index:5;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;
-   padding:9px var(--gutter) calc(10px + env(safe-area-inset-bottom));background:#f8f8f8;
-   border-top:1px solid #eaeaec;min-height:var(--bar);row-gap:7px
- }
- .at-order .order-actions{border-color:transparent;background:#fff}
- .order-actions .shipping{order:-1;font-size:clamp(11px,3.38vw,15px);line-height:18px;font-weight:560;letter-spacing:0;color:#11783d;gap:5px}
- .order-actions .shipping small{font:inherit}
- .shipping span{background:#10964f}
- .order-actions .btn{
-   min-height:55px;border-radius:17px;background:var(--action);color:white;padding:10px 8px;
-   font:500 17px/1.2 var(--system);letter-spacing:-.015em
- }
- /* Express checkout scrolls with the completed order, outside the sticky action. */
  .purchase .case-wallet{margin:0 var(--gutter);width:auto}
- @media(hover:hover){.order-actions .btn:hover:not(:disabled){background:#222}}
- .order-actions .btn:active:not(:disabled){background:#101010}
- .order-actions .btn:disabled{opacity:.6}
- .order-actions [data-price]{font-variant-numeric:tabular-nums;display:inline-flex;align-items:center}
- .order-actions [data-price]:before{content:"·";margin:0 8px}
- .at-order .order-actions [data-short]{display:none}
- .product .purchase [data-market]{font-size:14px;gap:4px}
  /* Case details */
  .box{position:relative;z-index:4;background:white;width:100%;padding:46px 5.25vw 22px;border:0}
  .box h2{font:650 clamp(26px,7.7vw,40px)/1.12 var(--display);letter-spacing:-.04em}
@@ -190,6 +171,27 @@
 /* A compact selection summary in portrait and on phones turned sideways. */
 @media(max-width:760px),(max-height:520px) and (orientation:landscape) and (pointer:coarse){
  .case-wallet :is([slot="more-options"],more-payment-options-link,.shopify-payment-button__more-options){display:none!important}
+ /* Keep a single submit button in the case form, even below its last section. */
+ html:has([data-builder]){--bar:calc(101px + env(safe-area-inset-bottom));scroll-padding-bottom:var(--dock-height,var(--bar))}
+ body:has([data-builder]) footer{padding-bottom:calc(24px + var(--dock-height,var(--bar)))}
+ .order-actions{
+   position:fixed;inset:auto 0 0;z-index:8;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;
+   padding:9px var(--gutter) calc(10px + env(safe-area-inset-bottom));background:#f8f8f8;
+   border-top:1px solid #eaeaec;min-height:var(--bar);row-gap:7px
+ }
+ .order-actions .shipping{order:-1;font-size:clamp(11px,3.38vw,15px);line-height:18px;font-weight:560;letter-spacing:0;color:#11783d;gap:5px}
+ .order-actions .shipping small{font:inherit}
+ .shipping span{background:#10964f}
+ .order-actions .btn{
+   min-height:55px;border-radius:17px;background:var(--action);color:white;padding:10px 8px;
+   font:500 17px/1.2 var(--system);letter-spacing:-.015em
+ }
+ @media(hover:hover){.order-actions .btn:hover:not(:disabled){background:#222}}
+ .order-actions .btn:active:not(:disabled){background:#101010}
+ .order-actions .btn:disabled{opacity:.6}
+ .purchase .order-actions .btn [data-price]{font-variant-numeric:tabular-nums;display:inline-flex;align-items:center}
+ .order-actions [data-price]:before{content:"·";margin:0 8px}
+ .product .purchase [data-market]{font-size:14px;gap:4px}
  .order-summary .summary-extra{display:none}
  .order-summary .configuration{
    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
@@ -247,10 +249,22 @@
  .builder-options{padding-top:6px}
 }
 @media(max-width:760px) and (orientation:landscape),(max-width:760px) and (max-height:550px){
- .product:has([data-builder]){--bar:80px;--photo:0px}
- .product:has([data-builder]) .gallery{position:relative;top:0;height:72svh}
- .order-actions{padding:5px 12px;row-gap:4px}
- .order-actions .btn{min-height:46px;border-radius:14px}
+ .product:has([data-builder]){--photo:0px;--pinned:0px}
+ .product:has([data-builder]) .gallery{
+   position:relative;top:0;height:min(72svh,100svh - var(--bar-height) - var(--dock-height,var(--bar)));max-height:none;margin-top:0
+ }
+}
+/* A wide phone uses the desktop columns. Leave room for the photo controls
+   between the navigation and the mobile purchase bar. */
+@media(min-width:761px) and (max-height:520px) and (pointer:coarse) and (orientation:landscape){
+ body .product:has([data-builder]){--stage:clamp(100px,100svh - var(--bar-height) - var(--dock-height,var(--bar)) - 70px,290px)}
+ .product:has([data-builder]) .gallery{top:calc(var(--bar-height) + 6px)}
+}
+@media(max-width:760px) and (orientation:landscape),(max-width:760px) and (max-height:550px),(max-height:520px) and (pointer:coarse) and (orientation:landscape){
+ html:has([data-builder]){--bar:calc(80px + env(safe-area-inset-bottom))}
+ .order-actions{padding:5px max(12px,var(--side,0px)) calc(5px + env(safe-area-inset-bottom));row-gap:4px}
+ .purchase .order-actions .btn{min-height:46px;border-radius:14px}
+ .purchase .order-actions .shipping{margin:0}
 }
 
 /* The selector groups individual fits by generation. The shell always stays clear. */
@@ -271,7 +285,6 @@
  .steps .model-list{gap:7px}
  .model-list .option{min-height:44px;padding:7px 15px}
  .colour-list{gap:clamp(2px,.75vw,4px)}
- .steps .series-picker button{scroll-margin-block:var(--photo) var(--bar)}
 }
 
 @media(max-width:760px) and (max-height:620px){
@@ -285,7 +298,8 @@
  .stock-track{margin-top:5px;height:4px}
 }
 @media(max-width:760px) and (min-height:551px) and (max-height:620px) and (orientation:portrait){
- .product:has([data-builder]){--bar:calc(78px + env(safe-area-inset-bottom));--choices:216px}
+ html:has([data-builder]){--bar:calc(78px + env(safe-area-inset-bottom))}
+ .product:has([data-builder]){--choices:216px}
  .order-actions{padding-block:6px calc(6px + env(safe-area-inset-bottom));row-gap:3px}
  .order-actions .btn{min-height:44px}
 }

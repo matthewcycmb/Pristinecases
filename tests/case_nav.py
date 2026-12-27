@@ -15,13 +15,14 @@ def mobile_header(browser):
         samples=p.evaluate("""async()=>{
           const nav=document.querySelector('.case-nav'),head=document.querySelector('.site-head');
           const photo=document.querySelector('.gallery'), bar=nav.offsetHeight;
+          const inset=photo ? parseFloat(getComputedStyle(photo.parentElement).paddingTop) : 0;
           const edge=head.offsetHeight-bar, frames=[];
           const paint=()=>new Promise(done=>requestAnimationFrame(done));
           for(const delta of [-10,0,3,15,5,-2,1,-4,-10]){
             scrollTo({top:edge+delta,behavior:'instant'});
             await paint();await paint();await paint();
             frames.push([nav.getBoundingClientRect().top,nav.inert,head.inert,
-              photo ? photo.getBoundingClientRect().top-Math.max(bar,head.offsetHeight-scrollY) : 0]);
+              photo ? photo.getBoundingClientRect().top-Math.max(bar,head.offsetHeight+inset-scrollY) : 0]);
           }
           scrollTo({top:0,behavior:'instant'});
           return frames;

@@ -15,7 +15,7 @@
     status.dataset.mode = local ? 'file' : 'live';
     status.textContent = (local ? 'Saved preview' : 'Live on Shopify') + (scale===1?' · 1:1':' · '+Math.round(scale*100)+'%');
     if (local) {
-      el('hint').textContent = 'Try the builder and bag locally. Open the live preview for current Shopify data and checkout.';
+      el('hint').textContent = local.hint || 'Try the builder and bag locally. Open the live preview for current Shopify data and checkout.';
       el('external').href = origin + '/?view=mobile-preview&country=HK';
       el('external').textContent = 'Open live preview ↗';
     }
@@ -187,5 +187,5 @@
   }
   tabs.forEach(tab=>tab.onclick=()=>navigate(tab.dataset.href===builder?lastBuilder:tab.dataset.href));
   el('reload').onclick=()=>navigate(page);
-  navigate('/');
+  navigate(local?.initialPage || '/');
 })();

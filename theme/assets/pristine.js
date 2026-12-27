@@ -156,53 +156,43 @@
   function setupMobileScene(gallery) {
     const stage = one('.packshot', gallery);
     const controls = one('.slide-nav', gallery);
-    let previous = -1, focus = 0, target = 0, room = 0, raf = 0, lastTime = 0;
-    // Follow the scroll with a short, frame-rate independent ease. Reversing a
-    // swipe retargets the current scale instead of restarting an animation.
-    function framePhoto(now) {
-      const dt = Math.min(64, Math.max(0, now - lastTime));
-      lastTime = now;
-      focus += (target - focus) * (1 - Math.exp(-dt / 60));
-      if (Math.abs(target - focus) < .002 || reducedMotion.matches) focus = target;
-      const opacity = 1 - smooth(clamp01(focus / .46));
-      controls.hidden = opacity === 0;
-      controls.style.opacity = String(opacity);
-      gallery.style.setProperty('--controls-space', (1 - focus).toFixed(3));
-      stage.style.setProperty('--case-zoom', (1 + focus * room).toFixed(5));
-      raf = focus === target ? 0 : requestAnimationFrame(framePhoto);
-    }
+    let previous = -1, lastFold = -1, lastProgress = -1;
     return (height, anchors) => {
       if (!height) {
         if (previous === -1) return;
-        cancelAnimationFrame(raf);
-        raf = target = focus = room = 0;
         controls.hidden = false;
         controls.style.removeProperty('opacity');
         gallery.style.removeProperty('--controls-space');
-        stage.style.removeProperty('--case-zoom');
-        previous = -1;
+        gallery.style.removeProperty('--fold');
+        previous = lastFold = lastProgress = -1;
         stage.style.removeProperty('--pack');
         return;
       }
       const style = getComputedStyle(gallery);
-      const line = height + (parseFloat(style.top) || 0);
+      const sticky = style.position === 'sticky';
+      const top = parseFloat(style.top) || 0;
+      const pinned = sticky ? parseFloat(style.minHeight) : height;
+      const open = sticky ? parseFloat(style.maxHeight) : height;
+      const line = pinned + top;
+      // The intro stays at the same document position. Its distance from the
+      // navigation gives a reversible transition without changing scrollY.
+      const range = open - pinned;
+      const fractionClosed = range > 0 ? clamp01((open + top - anchors[0]) / range) : 0;
+      const fold = fractionClosed * range;
+      if (fold !== lastFold || fractionClosed !== lastProgress) {
+        const opacity = 1 - smooth(clamp01(fractionClosed / .46));
+        controls.hidden = opacity === 0;
+        controls.style.opacity = String(opacity);
+        gallery.style.setProperty('--controls-space', (1 - fractionClosed).toFixed(4));
+        gallery.style.setProperty('--fold',fold.toFixed(3)+'px');
+        lastFold = fold;
+        lastProgress = fractionClosed;
+      }
       let i = 0;
       while (i < anchors.length-2 && anchors[i+1] <= line) i++;
       const fraction = clamp01((line - anchors[i]) / Math.max(1, anchors[i+1] - anchors[i]));
       const amount = reducedMotion.matches ? Math.round(fraction) : smooth(clamp01((fraction - .12)/.8));
       const progress = i + amount;
-      // Begin just as the gallery pins. Reclaim the 48px below the image by Model.
-      const space = 48 / Math.max(1, stage.parentElement.clientHeight - 48);
-      const zoom = style.position !== 'sticky' ? 0 : reducedMotion.matches ? Math.min(1, progress) :
-        smooth(clamp01((line - anchors[0]) / Math.max(1, anchors[1] - anchors[0])));
-      if (zoom !== target || room !== space) {
-        room = space;
-        target = zoom;
-        if (!raf) {
-          lastTime = performance.now();
-          framePhoto(lastTime);
-        }
-      }
       if (previous === progress) return;
       // Keep the chosen angle while comparing phones. Restore the bundle at the pack step.
       if (progress >= 3 && previous < 3) carousels.get(gallery)?.show(0);
@@ -817,9 +807,17 @@
     if (variants.length < variantCount) loadMoreBundles();
     steps.hidden = false;
     select.hidden = true;
-    // The gallery is CSS sticky. Only the image moves when a choice enters view.
+    // Allow footer links and keyboard focus to clear the bar, including a wrapped stock error.
     const pricePanel = one('.order-summary', form);
     const actions = one('.order-actions', form);
+    if ('ResizeObserver' in window) {
+      const dock = new ResizeObserver(() => {
+        const height = actions.offsetHeight;
+        if (height) document.documentElement.style.setProperty('--dock-height', height+'px');
+        else document.documentElement.style.removeProperty('--dock-height');
+      });
+      dock.observe(actions, {box:'border-box'});
+    }
     if (!mobile.matches && 'IntersectionObserver' in window) {
       const observer = new IntersectionObserver(entries => {
         entries.forEach(entry => {
@@ -836,8 +834,6 @@
       const phone = mobile.matches;
       const height = phone ? gallery.offsetHeight : 0;
       const anchors = phone ? stops.map(node => node.getBoundingClientRect().top) : [];
-      const end = anchors[anchors.length-1];
-      product.classList.toggle('at-order', phone && end + pricePanel.offsetHeight <= innerHeight - actions.offsetHeight + 1);
       order.scroll();
       scene(height, anchors);
     });

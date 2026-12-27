@@ -116,11 +116,12 @@ def verify(browser, width, height):
     expect(q('[data-selection]')).to_have_text('iPhone 16 · Pink · Card design 2 + Scarlet ex pack')
     jump(q('#case-order'))
     add, express, shipping = [el.bounding_box() for el in (submit, wallet, q('.order-actions .shipping'))]
-    assert 0 <= express['y'] - add['y'] - add['height'] <= 12
     if mobile:
+        assert express['y']+express['height']<=shipping['y']
         assert shipping['y'] + shipping['height'] <= add['y']
         assert not wallet.evaluate("el => !!el.closest('.order-actions')")
     else:
+        assert 0 <= express['y'] - add['y'] - add['height'] <= 12
         assert express['y'] + express['height'] <= shipping['y'] + 1
     assert abs(express['width'] - add['width']) < 1
     snap('complete')

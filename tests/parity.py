@@ -129,7 +129,7 @@ def compare(browser):
             elif h <= 550:  # The gallery scrolls away on very short screens.
                 assert mobile['.gallery .slide-nav'][2] > 0 and photo_height == opening
             else:
-                assert mobile['.gallery .slide-nav'][2] == 0 and photo_height > opening, (dims, panel)
+                assert mobile['.gallery .slide-nav'][2] == 0 and 0 < photo_height < opening, (dims, panel)
             for selector, expected in mobile.items():
                 assert mockup[selector] == expected, (dims,panel,selector,mockup[selector],expected)
         print('PASS',browser.browser_type.name,dims,'matched layout, typography and text through purchase')

@@ -1,0 +1,9 @@
+/* On a phone the browser already supplies the device frame and safe areas. */
+@media (max-width:705px), (max-height:520px) and (pointer:coarse) {
+  html,body {overflow:hidden;background:white}
+  aside,#tools,.statusbar,.homebar,.side-key,#device::before,#device::after {display:none}
+  main,#canvas,#device,#display,#phone {
+    display:block;position:static;min-height:0;width:100%!important;height:100dvh!important;
+    padding:0;margin:0;border:0;border-radius:0;transform:none!important;box-shadow:none
+  }
+}

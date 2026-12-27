@@ -90,7 +90,7 @@ def suite(browser,offline):
         opening_height = q('[data-case]').bounding_box()['height']
         q('.model-panel').evaluate('e=>e.scrollIntoView({block:"start",behavior:"instant"})')
         expect(q('.gallery .slide-nav')).to_be_hidden()
-        assert q('[data-case]').bounding_box()['height'] > opening_height
+        assert q('[data-case]').bounding_box()['height'] < opening_height
         assert q('.gallery').evaluate("el=>getComputedStyle(el,'::after').content==='none'")
         expect(q('.empty-insert')).to_have_count(0)
         expect(q('[data-case]')).to_be_visible()
@@ -144,7 +144,7 @@ def suite(browser,offline):
         expect(q('[data-review-cards]')).to_have_text('Jirachi ex · Design 2')
         expect(q('[data-review-packs]')).to_have_text('1 × Scarlet ex booster pack')
         expect(q('[data-add-label]')).to_have_text('Add to Bag')
-        expect(q('.purchase [data-short]')).to_be_hidden()
+        expect(q('.purchase [data-short]')).to_have_text('$499')
         expect(q('.bundle-pack')).to_have_css('opacity','1')
         expect(q('.case-art [data-insert]')).to_be_visible()
         expect(q('.bundle-pack img:visible')).to_have_count(1)
@@ -162,8 +162,9 @@ def suite(browser,offline):
         expect(q('.order-actions .shipping')).to_have_text('Ships same business day (order by 4 pm HKT)')
         assert q('button[name=add]').evaluate('b => Math.abs(b.offsetWidth - document.querySelector(".order-summary").offsetWidth) < 2')
         snap('purchase')
-        q('.order-actions').evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+        q('footer').evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
         assert q('.gallery').evaluate('e=>e.getBoundingClientRect().bottom<=1')
+        assert q('.order-actions').evaluate('e=>Math.abs(e.getBoundingClientRect().bottom-innerHeight)<1')
         snap('after')
         q('.packs-panel').evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
         assert q('.gallery').evaluate('e=>Math.abs(e.getBoundingClientRect().top-document.querySelector(".case-nav").offsetHeight)<1')
@@ -179,6 +180,8 @@ def suite(browser,offline):
         expect(q('body')).to_have_attribute('data-preview-id', str(int(old_id) + 1), timeout=15000)
         expect(q('[name=colour]:checked')).to_have_value('(PRODUCT)RED')
         expect(q('.purchase [data-price]')).to_have_text('$499')
+        q('footer').evaluate("e=>e.scrollIntoView({block:'end',behavior:'instant'})")
+        expect(q('button[name=add]')).to_be_in_viewport()
         if offline:
             q('button[name=add]').click()
         else:

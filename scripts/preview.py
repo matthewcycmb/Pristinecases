@@ -7,6 +7,7 @@ root=Path(__file__).resolve().parents[1]
 theme=root/'theme'
 assets=theme/'assets'
 source=Path(sys.argv[1])
+compact='--compact' in sys.argv[2:]
 def read(name):
     data=(source/(name+'.html')).read_text()
     # Drop Shopify search tracking but retain links into the product page.
@@ -33,6 +34,12 @@ assert sum(n.startswith('iphone-') and n.endswith('.svg') for n in files)==71
 assert 'asset://pristine-lineup.svg' in pages['home'] and 'pristine-lineup.svg' in files
 data=dict(pages=pages,row=row,files=files,css='\n'.join((assets/n).read_text() for n in ['pristine.css','mobile.css','desktop.css']),script=(assets/'phone-scenes.js').read_text()+'\n'+(assets/'pristine.js').read_text())
 shell=(theme/'templates/index.mobile-preview.liquid').read_text()
+if compact:
+    data['compact']=True
+    data['script']+='\n'+(root/'scripts/compact-header.js').read_text()
+    data['css']+='\n'+(root/'scripts/compact-header.css').read_text()
+    frame=(root/'scripts/compact-frame.css').read_text()
+    shell=shell.replace('Mobile preview','Compact case preview').replace('</head>','<style>'+frame+'</style></head>')
 shell=shell[shell.index('<!doctype'):]
 # Use the same small wordmark as the live preview without fetching a CDN image.
 icon=re.search(r'xlink:href="(data:image/png;base64,[^"]+)"',(assets/'mark.svg').read_text()).group(1)
@@ -43,7 +50,7 @@ shell=shell.replace('{{ routes.root_url }}','https://nnkuwk-0q.myshopify.com/')
 safe=json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
 shell=shell[:shell.index('<script src=')]+'<script type="application/json" id="saved">'+safe+'</script>\n<script>\n'+(root/'scripts/saved-preview.js').read_text()+(assets/'mobile-preview.js').read_text()+'\n</script></body></html>'
 assert '{{' not in shell[:shell.index('id="saved"')]
-out=root/'release/mobile-preview.html'
+out=root/'release'/('Pristine-Compact-Mobile.html' if compact else 'mobile-preview.html')
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(shell)
 print(out,out.stat().st_size,'bytes,',len(files),'embedded assets')

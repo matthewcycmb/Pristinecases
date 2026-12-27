@@ -1,0 +1,47 @@
+body:has(.compact-case) :is(.site-head,.case-nav,.phone-info,.builder-index,.order-intro) {display:none}
+.compact-case {
+  position:sticky;top:0;z-index:9;display:flex;align-items:center;
+  padding:calc(12px + env(safe-area-inset-top)) 10px 12px 14px;
+  background:#fff;border-bottom:1px solid #eeeef0;box-shadow:0 5px 14px #16161d0b
+}
+.compact-case button {
+  display:flex;align-items:center;flex:1;min-width:0;text-align:left;gap:10px
+}
+.compact-case button svg {margin-left:auto;flex:none;color:#606067;transition:transform .2s ease}
+.compact-case button[aria-expanded=true] svg {transform:rotate(180deg)}
+.compact-thumb {display:block;flex:none;width:clamp(52px,16vw,70px);aspect-ratio:1}
+.compact-thumb .case-art {display:block;position:relative;width:100%;height:100%}
+.compact-thumb .case-art img:first-child {width:100%;height:100%;object-fit:contain}
+.compact-details {
+  display:grid;gap:1px;font:400 13px/1.25 var(--system);letter-spacing:-.01em;
+  color:#727276;min-width:0
+}
+.compact-details strong {font-size:clamp(14px,3.9vw,16px);font-weight:570;letter-spacing:-.02em;color:#161617}
+.compact-price {margin-top:7px;color:#161617;font-weight:530;font-variant-numeric:tabular-nums}
+.compact-case .icon-btn {margin-left:4px}
+body:has(.compact-case) .product:has([data-builder]) {--pinned:0px}
+body:has(.compact-case) .product:has([data-builder]) .gallery {
+  position:relative;top:0;margin:0;min-height:0;max-height:none;height:min(94vw,46svh);
+  padding:14px 4.1vw 0
+}
+body:has(.compact-case) .builder-options {padding-top:0}
+body:has(.compact-case) .steps {grid-template-rows:auto}
+body:has(.compact-case) .steps .model-panel {padding-top:22px}
+body:has(.compact-case) .steps .model-panel::before {display:none}
+body:has(.compact-case) .steps legend {font-size:clamp(19px,5.25vw,23px);margin-bottom:14px}
+body:has(.compact-case) .steps fieldset {padding-bottom:21px}
+@media (max-height:600px) {
+  .compact-case {padding-block:7px}
+  .compact-thumb {width:48px}
+  .compact-details {font-size:12px;gap:0}
+  .compact-price {margin-top:3px}
+}
+@media (min-width:761px) {
+  body:has(.compact-case) #CaseForm {display:block;max-width:620px;margin:auto}
+  body:has(.compact-case) .config-controls {padding-top:0}
+  body:has(.compact-case) .steps {gap:0}
+  body:has(.compact-case) .product:has([data-builder]) .gallery {height:auto}
+}
+@media (prefers-reduced-motion:reduce) {
+  .compact-case button svg {transition:none}
+}

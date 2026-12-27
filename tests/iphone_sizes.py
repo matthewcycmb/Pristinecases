@@ -43,7 +43,7 @@ def run(browser):
             # A scroll or resize schedules the sticky frame update on the next paint.
             page.evaluate("""() => new Promise(done=>requestAnimationFrame(()=>
                 requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))""")
-            issues = page.evaluate("""path=>{
+            issues = page.evaluate("""async path=>{
               const q=s=>document.querySelector(s), rect=s=>q(s).getBoundingClientRect(),
                 fails=[], w=innerWidth, h=innerHeight;
               function fits(s){
@@ -81,14 +81,27 @@ def run(browser):
                   bar.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
                 if(Math.abs(rect('[name=add]').width-available)>1) fails.push(['button width',rect('[name=add]').width,available]);
                 const sticky=getComputedStyle(q('.gallery')).position==='sticky';
+                const docked=style.position==='fixed';
+                const paint=()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+                if(docked && w>h){
+                  q('.gallery').scrollIntoView({block:'start',behavior:'instant'});
+                  await paint();
+                  if(rect('.gallery .slide-nav').bottom>rect('.order-actions').top+1 || rect('.gallery-stage').top<rect('.case-nav').height-1)
+                    fails.push(['obscured gallery']);
+                  if(rect('.order-actions [data-short]').width<1) fails.push(['missing price']);
+                }
                 for(const s of ['.series-picker button','.model-list input:checked','.colour-list input:checked','.cards-panel input:checked','.packs-panel input:checked','[name=add]','[data-product-wallet]']){
-                  const el=q(s),top=rect('.case-nav').height + (w<=760 && sticky ? rect('.gallery').height : 0);
-                  const bottom=w<=760&&!bar.contains(el)?rect('.order-actions').height:0;
+                  const el=q(s),top=rect('.case-nav').height + (w<=760 && sticky && el.closest('.steps') ? parseFloat(getComputedStyle(q('.gallery')).minHeight) : 0);
+                  const bottom=docked ? rect('.order-actions').height : 0;
                   const r=el.getBoundingClientRect();
-                  scrollBy({top:r.top+r.height/2-(top+h-bottom)/2,behavior:'instant'});
+                  if(!docked || !bar.contains(el)) scrollBy({top:r.top+r.height/2-(top+h-bottom)/2,behavior:'instant'});
+                  await paint();
                   const b=rect(s), x=b.x+b.width/2, y=b.y+b.height/2;
                   if (!el.contains(document.elementFromPoint(x,y))) fails.push([s,'hit',Math.round(y)]);
                 }
+                scrollTo({top:document.body.scrollHeight,behavior:'instant'});
+                if((w<=760 || h<=520) && (!docked || Math.abs(rect('.order-actions').bottom-h)>1 || rect('footer .fine-print').bottom>rect('.order-actions').top+1))
+                  fails.push(['missing dock at footer']);
               }
               return fails;
             }""",path)

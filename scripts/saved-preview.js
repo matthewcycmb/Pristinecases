@@ -61,6 +61,8 @@
   }
   window.pristineSnapshot = {
     store,
+    initialPage: data.compact ? builder : '/',
+    hint: data.compact ? 'Tap the case at the top to see the full photos. Your choices and bag stay in this preview.' : '',
     render(url) {
       return pages[url.pathname===builder?'product':url.pathname==='/search'?'search':url.pathname==='/cart'?'cart':'home'];
     },
