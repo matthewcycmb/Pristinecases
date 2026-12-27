@@ -156,20 +156,30 @@
   function setupMobileScene(gallery) {
     const stage = one('.packshot', gallery);
     const controls = one('.slide-nav', gallery);
-    let previous = -1, focus = 0;
-    // Let the controls fade out before the expanding photo reaches them.
-    function framePhoto(next) {
-      if (next === focus) return;
-      focus = next;
-      const opacity = clamp01(1 - 4 * focus);
+    let previous = -1, focus = 0, target = 0, room = 0, raf = 0, lastTime = 0;
+    // Follow the scroll with a short, frame-rate independent ease. Reversing a
+    // swipe retargets the current scale instead of restarting an animation.
+    function framePhoto(now) {
+      const dt = Math.min(64, Math.max(0, now - lastTime));
+      lastTime = now;
+      focus += (target - focus) * (1 - Math.exp(-dt / 60));
+      if (Math.abs(target - focus) < .002 || reducedMotion.matches) focus = target;
+      const opacity = 1 - smooth(clamp01(focus / .46));
       controls.hidden = opacity === 0;
       controls.style.opacity = String(opacity);
       gallery.style.setProperty('--controls-space', (1 - focus).toFixed(3));
+      stage.style.setProperty('--case-zoom', (1 + focus * room).toFixed(5));
+      raf = focus === target ? 0 : requestAnimationFrame(framePhoto);
     }
     return (height, anchors) => {
       if (!height) {
         if (previous === -1) return;
-        framePhoto(0);
+        cancelAnimationFrame(raf);
+        raf = target = focus = room = 0;
+        controls.hidden = false;
+        controls.style.removeProperty('opacity');
+        gallery.style.removeProperty('--controls-space');
+        stage.style.removeProperty('--case-zoom');
         previous = -1;
         stage.style.removeProperty('--pack');
         return;
@@ -181,8 +191,18 @@
       const fraction = clamp01((line - anchors[i]) / Math.max(1, anchors[i+1] - anchors[i]));
       const amount = reducedMotion.matches ? Math.round(fraction) : smooth(clamp01((fraction - .12)/.8));
       const progress = i + amount;
-      // Stop enlarging at Model. Short landscape layouts scroll the whole gallery away.
-      framePhoto(style.position === 'sticky' ? Math.min(1, progress) : 0);
+      // Begin just as the gallery pins. Reclaim the 48px below the image by Model.
+      const space = 48 / Math.max(1, stage.parentElement.clientHeight - 48);
+      const zoom = style.position !== 'sticky' ? 0 : reducedMotion.matches ? Math.min(1, progress) :
+        smooth(clamp01((line - anchors[0]) / Math.max(1, anchors[1] - anchors[0])));
+      if (zoom !== target || room !== space) {
+        room = space;
+        target = zoom;
+        if (!raf) {
+          lastTime = performance.now();
+          framePhoto(lastTime);
+        }
+      }
       if (previous === progress) return;
       // Keep the chosen angle while comparing phones. Restore the bundle at the pack step.
       if (progress >= 3 && previous < 3) carousels.get(gallery)?.show(0);
@@ -203,6 +223,31 @@
   }
   const drawer = one('#BagDrawer');
   const drawerContent = drawer && one('[data-drawer-content]',drawer);
+  const fullBag = drawer && one('.drawer-full',drawer);
+
+  // A successful mobile add confirms just this item. Use the returned line
+  // key, since different finishes can share an ID and a repeated add can merge.
+  function confirmAdd(bag, key) {
+    const row = all('[data-quantity]',bag).find(el=>el.dataset.key===key)?.closest('.bag-row');
+    if (!row) return false;
+    const form = one('#CartForm',bag);
+    const checkout = one('.bag-buttons button[name=checkout]',form);
+    const price = one('[data-unit-price]',row);
+    if (price) price.textContent=price.dataset.unitPrice;
+    one('.quantity-picker',row).remove();
+    one('.remove',row).remove();
+    one('.bag-description',row).append(one('.line-amount',row));
+    fullBag.textContent='View Bag ('+bag.dataset.bag+')';
+    checkout.textContent='Checkout';
+    form.replaceChildren(row,fullBag,checkout);
+    drawer.classList.add('bag-added');
+    one('#DrawerHeading',drawer).textContent='Added to Bag';
+    one('[data-drawer-status]',drawer).textContent=bag.dataset.bag+' in bag.';
+    drawerContent.replaceChildren(form);
+    updateCount(bag.dataset.bag);
+    openDialog(drawer);
+    return true;
+  }
 
   // Reuse Shopify's cart section. Its line keys, price adjustments, quantities,
   // artwork and checkout form stay authoritative in both views.
@@ -286,12 +331,20 @@
     };
   }
 
-  async function showBag(html) {
+  async function showBag(html, addedKey) {
     if (!drawer || !drawer.showModal) { goToBag(); return; }
     const revision = ++cartRevision;
+    drawerContent.after(fullBag);
     drawerContent.replaceChildren();
     drawerContent.removeAttribute('aria-busy');
-    one('.drawer-full',drawer).hidden = false;
+    fullBag.hidden = false;
+    if (addedKey && compact.matches && html) {
+      const bag = one('[data-bag]',new DOMParser().parseFromString(html,'text/html'));
+      if (bag && confirmAdd(bag,addedKey)) return;
+    }
+    drawer.classList.remove('bag-added');
+    one('#DrawerHeading',drawer).textContent='Your bag';
+    fullBag.textContent='View full bag';
     openDialog(drawer);
     if (!html) {
       drawerContent.setAttribute('aria-busy','true');
@@ -338,7 +391,7 @@
         errorEl.hidden = false;
         return;
       }
-      if (action === 'add') { await showBag(data.sections?.bag); return; }
+      if (action === 'add') { await showBag(data.sections?.bag, data.items?.[0]?.key ?? data.key); return; }
       updateBag(data.sections?.bag,button);
     } catch {
       errorEl.textContent = retry;

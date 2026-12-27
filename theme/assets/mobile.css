@@ -31,14 +31,16 @@
  .how h3{font-size:15px}
  html:has(.product .steps:not([hidden])){scroll-padding-block:var(--bar-height) 0}
  .product:has([data-builder]){
-   --bar:calc(96px + env(safe-area-inset-bottom));
-   --photo:clamp(148px,min(100vw,47svh,100svh - var(--bar) - var(--bar-height) - 340px),490px);
+   --bar:calc(101px + env(safe-area-inset-bottom));
+   /* Use the space Safari returns when its toolbar retracts, keeping room for the choices. */
+   --choices:clamp(230px,56vw,280px);
+   --photo:min(103vw,55svh,490px,min(100svh + 12px,100lvh) - var(--choices) - var(--bar) - var(--bar-height));
    --inset:clamp(16px,5.25vw,32px);
    width:100%;display:block;padding:0
  }
  /* The sticky gallery is bounded by the choices. The order summary and actions
     are siblings of that boundary, so they never slide over the gallery. */
- .builder-options{position:relative;margin-bottom:2px}
+ .builder-options{position:relative;margin-bottom:2px;padding-top:14px}
  .product:has([data-builder]) .gallery{
    position:sticky;top:var(--bar-height);background:#fff;z-index:3;padding:6px 4.1vw 12px;
    width:100%;height:var(--photo)
@@ -47,17 +49,20 @@
    height:100%;width:100%;border-radius:24px;isolation:isolate;
    background:radial-gradient(ellipse at 50% 42%,#fff 0%,#f7f7f9 62%,#f2f2f4)
  }
- /* Reclaim the pill's space inside the fixed frame as Model reaches it. */
- .product .gallery-stage [data-slide]{
-   position:absolute;inset:0;height:calc(100% - 48px * var(--controls-space,1))
+ .product .gallery-stage [data-slide]{position:absolute;inset:0}
+ .product .gallery-stage [data-slide]:not(.packshot){
+   height:calc(100% - 48px * var(--controls-space,1));padding-top:calc(7px * var(--controls-space,1))
  }
- .product .gallery-stage [data-slide]:not(.packshot){padding-top:calc(7px * var(--controls-space,1))}
  .product .gallery-stage :is(.photo-in-hand,.photo-collector) :is(img,canvas){width:auto;max-width:100%;margin:auto;border-radius:13px}
- .product .gallery-stage .packshot{mix-blend-mode:multiply}
+ /* Keep the phone, card and packs on one layer as the controls give way to the image. */
+ .product .gallery-stage .packshot{
+   height:calc(100% - 48px);mix-blend-mode:multiply;
+   scale:var(--case-zoom,1);translate:0 calc(24px - 20px * var(--controls-space,1))
+ }
  .product .gallery-stage .packshot img{scale:1;mix-blend-mode:normal}
  /* Centre above the pill's 8px gap, then in the full frame. */
  .product .packshot .composition{
-   inset:calc(50% + 4px * var(--controls-space,1)) auto auto 50%;height:94%;aspect-ratio:1;
+   inset:50% auto auto 50%;height:94%;aspect-ratio:1;
    transform:translate(calc(-50% - var(--pack,0) * var(--pack-shift,17%)),-50%)
  }
  .packshot .case-art,.packshot .prior-finish{isolation:isolate}
@@ -74,30 +79,29 @@
  .phone-info,.steps fieldset{
    scroll-margin-top:var(--photo);min-width:0;position:relative;padding:24px var(--inset)
  }
- .phone-info{padding-top:9px;padding-bottom:18px}
+ .phone-info{padding-top:15px;padding-bottom:20px}
  .phone-info .case-title{
    margin:5px 0 8px;font-size:clamp(23px,7.1vw,36px);font-weight:600;
    letter-spacing:-.015em;line-height:1.15;text-wrap:initial
  }
  .intro-value{font-size:clamp(17px,4.7vw,22px);font-weight:500;letter-spacing:-.01em}
  .steps{grid-template-rows:auto 7fr 8fr auto}
- .steps fieldset{padding-block:clamp(20px,3.35svh,36px) clamp(25px,4.5svh,48px)}
+ .steps fieldset{padding-block:16px 24px}
  .steps fieldset:before{position:absolute;content:"";top:0;left:var(--inset);right:var(--inset);height:1px;background:#e9e9ec}
  .steps legend{display:block;float:left;width:100%;margin:0 0 17px;font:600 clamp(20px,6.1vw,28px)/1.17 var(--display);letter-spacing:-.02em;text-align:left}
  .steps legend+div{clear:both}
  .steps .option{border:1px solid #d3d3d8;border-radius:15px;transition:border-color 240ms ease,box-shadow 240ms ease,background 240ms ease,transform 260ms var(--ease);background:white;text-align:center}
  .steps .option:has(:checked){background:#fafafa;border-color:#171717;box-shadow:inset 0 0 0 1px #171717}
  .steps .option:active{transform:scale(.975)}
- .steps .model-list{gap:9px}
  .model-list .option{justify-content:flex-start;font-size:clamp(16px,4.4vw,19px);font-weight:570;letter-spacing:-.02em}
  .steps .addon-options{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,2.2vw,12px)}
- .addon-options .option{min-width:0;gap:2px;padding:17px 3px 13px;font-size:clamp(13px,3.7vw,17px)}
- .addon-options .skip-addon{grid-column:1/-1;flex-direction:row;justify-content:space-between;padding:12px 16px}
+ .addon-options .option{min-width:0;gap:2px;padding:10px 3px;font-size:clamp(13px,3.7vw,17px)}
+ .addon-options .skip-addon{grid-column:1/-1;flex-direction:row;justify-content:space-between;padding:10px 16px}
  .addon-options .option input{z-index:2}
  .addon-options b{font-weight:620}
  .addon-options small{font-size:clamp(12px,3.3vw,15px)}
- .addon-options .addon-art{height:clamp(76px,min(25vw,13svh),135px);margin:1px 0 12px}
- .addon-options .addon-art img{max-height:clamp(76px,min(25vw,13svh),135px);max-width:65%}
+ .addon-options .addon-art{height:clamp(65px,9svh,82px);margin:1px 0 8px}
+ .addon-options .addon-art img{max-height:100%;max-width:65%}
  .phone-info a,.steps input{scroll-margin-block:var(--photo) var(--bar)}
  .selection{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  /* A single purchase action docks at the foot of the screen while choosing,
@@ -105,7 +109,7 @@
  .product .purchase{display:contents}
  #CaseForm{padding-bottom:22px}
  .product .order-summary{
-   margin-inline:var(--inset);scroll-margin-top:0;position:relative;z-index:4;background:white;
+   margin-inline:var(--gutter);scroll-margin-top:0;position:relative;z-index:4;background:white;
    padding:clamp(16px,3.2svh,32px) 0 12px;
    font-family:-apple-system,BlinkMacSystemFont,system-ui,"Helvetica Neue",Arial,sans-serif;
    color:#1d1d1f
@@ -117,19 +121,22 @@
  .order-price{font-weight:600;font-size:clamp(26px,7.2vw,32px);letter-spacing:-.02em;line-height:1.16}
  .order-actions{
    position:sticky;bottom:0;z-index:5;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;
-   padding:9px var(--inset) calc(12px + env(safe-area-inset-bottom));background:#fff;
-   border-top:1px solid #eaeaec;min-height:var(--bar);row-gap:6px
+   padding:9px var(--gutter) calc(10px + env(safe-area-inset-bottom));background:#f8f8f8;
+   border-top:1px solid #eaeaec;min-height:var(--bar);row-gap:7px
  }
- .at-order .order-actions{border-color:transparent}
-
- .order-actions .shipping{font-size:clamp(11px,3.14vw,13px);font-weight:540;letter-spacing:0;color:#11783d;gap:6px}
+ .at-order .order-actions{border-color:transparent;background:#fff}
+ .order-actions .shipping{order:-1;font-size:clamp(11px,3.38vw,15px);line-height:18px;font-weight:560;letter-spacing:0;color:#11783d;gap:5px}
+ .order-actions .shipping small{font:inherit}
  .shipping span{background:#10964f}
  .order-actions .btn{
-   min-height:48px;border-radius:11px;background:var(--action);color:white;padding:10px 8px;
-   font:500 16px/1.2 -apple-system,BlinkMacSystemFont,system-ui,Arial,sans-serif;letter-spacing:-.015em
+   min-height:55px;border-radius:17px;background:var(--action);color:white;padding:10px 8px;
+   font:500 17px/1.2 var(--system);letter-spacing:-.015em
  }
+ /* Express checkout scrolls with the completed order, outside the sticky action. */
+ .purchase .case-wallet{margin:0 var(--gutter);width:auto}
  @media(hover:hover){.order-actions .btn:hover:not(:disabled){background:#222}}
  .order-actions .btn:active:not(:disabled){background:#101010}
+ .order-actions .btn:disabled{opacity:.6}
  .order-actions [data-price]{font-variant-numeric:tabular-nums;display:inline-flex;align-items:center}
  .order-actions [data-price]:before{content:"·";margin:0 8px}
  .at-order .order-actions [data-short]{display:none}
@@ -182,6 +189,7 @@
 }
 /* A compact selection summary in portrait and on phones turned sideways. */
 @media(max-width:760px),(max-height:520px) and (orientation:landscape) and (pointer:coarse){
+ .case-wallet :is([slot="more-options"],more-payment-options-link,.shopify-payment-button__more-options){display:none!important}
  .order-summary .summary-extra{display:none}
  .order-summary .configuration{
    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
@@ -236,17 +244,13 @@
  .order-summary .delivery-info{margin-top:8px}
 }
 @media(max-width:760px) and (max-height:700px){
- .product:has([data-builder]){--photo:clamp(145px,100svh - var(--bar) - var(--bar-height) - 310px,330px)}
- .steps fieldset{padding-block:16px 24px}
- .steps .addon-art{height:74px;margin-bottom:8px}
- .steps .addon-art img{max-height:74px}
- .steps .addon-options .option{padding-block:10px}
- .model-list .option{min-height:45px;padding-block:10px}
+ .builder-options{padding-top:6px}
 }
 @media(max-width:760px) and (orientation:landscape),(max-width:760px) and (max-height:550px){
  .product:has([data-builder]){--bar:80px;--photo:0px}
  .product:has([data-builder]) .gallery{position:relative;top:0;height:72svh}
- .order-actions{padding:5px 12px}
+ .order-actions{padding:5px 12px;row-gap:4px}
+ .order-actions .btn{min-height:46px;border-radius:14px}
 }
 
 /* The selector groups individual fits by generation. The shell always stays clear. */
@@ -259,21 +263,17 @@
  .product .gallery-stage .packshot img{mix-blend-mode:normal}
 }
 @media(max-width:760px){
- .series-picker{margin-bottom:10px;padding:3px;border-radius:14px}
+ .series-picker{margin-bottom:8px;padding:3px;border-radius:14px}
  .series-picker button{min-height:38px;border-radius:11px;font-size:15px}
- .model-panel legend{margin-bottom:12px}
- .stock{margin-bottom:13px;font-size:14px}
- .stock-track{height:5px;margin-top:8px}
+ .model-panel legend{margin-bottom:9px}
+ .stock{margin-bottom:8px;font-size:14px}
+ .stock-track{margin-top:5px;height:4px}
  .steps .model-list{gap:7px}
- .model-list .option{min-height:clamp(45px,6.2svh,56px);padding:9px 15px}
+ .model-list .option{min-height:44px;padding:7px 15px}
  .colour-list{gap:clamp(2px,.75vw,4px)}
  .steps .series-picker button{scroll-margin-block:var(--photo) var(--bar)}
 }
-@media(max-height:715px) and (max-width:760px){
- .model-panel legend{margin-bottom:9px}
- .series-picker{margin-bottom:8px}
- .model-list .option{min-height:44px;padding-block:7px}
-}
+
 @media(max-width:760px) and (max-height:620px){
  .steps .addon-options .option{padding:8px 3px}
  .steps .addon-options .skip-addon{min-height:44px;padding-inline:12px}
@@ -285,7 +285,54 @@
  .stock-track{margin-top:5px;height:4px}
 }
 @media(max-width:760px) and (min-height:551px) and (max-height:620px) and (orientation:portrait){
- .product:has([data-builder]){--bar:calc(76px + env(safe-area-inset-bottom));--photo:max(167px,100svh - var(--bar) - var(--bar-height) - 285px)}
+ .product:has([data-builder]){--bar:calc(78px + env(safe-area-inset-bottom));--choices:216px}
  .order-actions{padding-block:6px calc(6px + env(safe-area-inset-bottom));row-gap:3px}
  .order-actions .btn{min-height:44px}
+}
+
+/* Mobile add confirmation. The bag icon still opens the editable cart. */
+.slide-bag.bag-added{
+ --edge:clamp(18px,6.15vw,26px);
+ inset:auto 0 0;margin:0 auto;width:100%;max-width:620px;height:auto;
+ max-height:calc(100dvh - max(8px,env(safe-area-inset-top)));
+ padding:18px var(--edge) calc(22px + env(safe-area-inset-bottom));
+ border-radius:24px 24px 0 0;overflow-y:auto;color:#111
+}
+.slide-bag.bag-added .drawer-heading{padding:0;border:0;min-height:44px;margin-bottom:19px}
+.bag-added .drawer-heading h2{display:flex;align-items:center;gap:12px;font-size:17px;letter-spacing:-.02em}
+.bag-added .drawer-heading h2:before{
+ content:"";width:22px;height:22px;border-radius:50%;background:#00804b center/16px no-repeat
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='white' stroke-width='2' d='m3 8 3 3 7-7'/%3E%3C/svg%3E")
+}
+.bag-added .drawer-heading .icon-btn{background:#f5f5f5;width:38px;height:38px;margin:0}
+.bag-added .drawer-heading .icon-btn:focus-visible{outline:2px solid #888;outline-offset:1px}
+.bag-added .drawer-heading .icon{width:22px;height:22px}
+.bag-added .drawer-content,.bag-added #CartForm{flex:none;gap:8px}
+.slide-bag.bag-added .bag-row{
+ grid-template-columns:clamp(78px,25.64vw,107px) minmax(0,1fr);gap:12px;
+ padding:0;border:0;margin-bottom:22px
+}
+.bag-added .cart-image{grid-row:1;border-radius:0;aspect-ratio:1;padding:0}
+.bag-added .bag-device{width:100%}
+.bag-added .bag-description{min-width:0;overflow-wrap:anywhere}
+.bag-added .bag-description h2{font-size:16px}
+.bag-added .bag-description .line-link{color:inherit}
+.bag-added .line-summary,.bag-added .line-finish{font-size:14px;line-height:1.36;color:var(--muted);margin-top:4px}
+.bag-added .line-amount{text-align:left;margin-top:4px}
+.bag-added .line-amount b{font-weight:500}
+.slide-bag.bag-added :is(.btn,.drawer-full){
+ display:flex;align-items:center;justify-content:center;color:#111;min-height:clamp(50px,7.1svh,60px);
+ font-size:16px;font-weight:550;letter-spacing:-.015em;padding:9px 14px;border-radius:60px;
+ border:1.5px solid #ccc
+}
+.slide-bag.bag-added .btn{background:#111;color:white;border-color:#111}
+@media(max-height:540px){
+ .slide-bag.bag-added{padding-block:8px max(10px,env(safe-area-inset-bottom))}
+ .slide-bag.bag-added .drawer-heading{margin-bottom:4px}
+ .slide-bag.bag-added .bag-row{margin:0 0 4px;grid-template-columns:76px minmax(0,1fr)}
+ .slide-bag.bag-added :is(.btn,.drawer-full){min-height:44px}
+}
+@keyframes confirm-add{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@media(prefers-reduced-motion:no-preference){
+ .slide-bag.bag-added[open]{animation:confirm-add 360ms cubic-bezier(.2,.8,.2,1)}
 }

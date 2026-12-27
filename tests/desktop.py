@@ -101,7 +101,7 @@ def verify(browser, width, height):
     if (width,height)==(1440,659):
         assert pin['width']>700 and pin['height']>425 and panel['x']<950
     expect(q('[data-case]')).to_have_attribute('alt','Transparent case on iPhone 17 Pro Max in Cosmic Orange with Jirachi ex design 2 and 1 Scarlet ex pack')
-    expect(q('.purchase .shipping')).to_have_text('Ships same business day')
+    expect(q('.purchase .shipping')).to_have_text('Ships same business day', use_inner_text=True)
     expect(q('.delivery-info strong')).to_have_text('Free Delivery')
     assert q('.purchase .shipping').bounding_box()['y'] >= q('button[name=add]').bounding_box()['y']+36
     title = q('.order-summary h2').bounding_box()

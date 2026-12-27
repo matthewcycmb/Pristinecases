@@ -267,9 +267,12 @@ def check(browser, width, height):
     q('.delivery-options summary').click()
     expect(q('.delivery-options p')).to_be_visible()
     q('.delivery-options summary').click()
-    expect(q('.purchase .shipping')).to_have_text('Ships same business day')
+    expect(q('.purchase .shipping')).to_have_text('Ships same business day (order by 4 pm HKT)')
     buy,ship=(q(s).bounding_box() for s in ['[name=add]','.purchase .shipping'])
-    assert ship['y']>=buy['y']+buy['height']-1
+    if mobile:
+        assert ship['y']+ship['height']<=buy['y']
+    else:
+        assert ship['y']>=buy['y']+buy['height']-1
     single_line('.spotlight h2')
     expect(q('.spotlight>p,.spotlight>a,#box figcaption,[data-box]')).to_have_count(0)
     expect(q('.box-slides')).to_have_text('')

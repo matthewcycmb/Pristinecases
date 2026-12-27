@@ -13,9 +13,9 @@ Shopify applies the printed coupon at checkout. It deducts HK$100 from one eligi
 
 The builder starts with a sample phone and card. A shopper chooses the model and phone colour, then can add one card design and up to three packs. **No, thanks** skips an add-on at no extra cost. Changing the model resets the remaining choices. Shopify prices the selected variant. The phone colour and chosen card name travel with the order as line properties. A bag link restores the configuration. Links from the retired quantity catalogue can restore the phone and finish while leaving the paid extras unanswered.
 
-After all four selections, Shopify displays its accelerated checkout button below **Add to Bag**. Shopify chooses the eligible wallet based on the shop, device and browser. The framed preview skips payment controls. Check Apple Pay on the storefront itself.
+On mobile, the shipping cutoff and **Add to Bag** stay at the bottom of the screen as shoppers choose options. After all four selections, the order summary offers Shopify’s accelerated checkout below **Add to Bag**. The eligible wallet depends on the shop, device and browser. The framed preview skips payment controls. Check Apple Pay on the storefront itself.
 
-**Add to Bag** opens a slide-out bag. The drawer and full cart share the Shopify bag section, so both use Shopify line keys, totals and checkout. The bag icon stays in the sticky navigation while the cart has items.
+On mobile, **Add to Bag** brings up a confirmation from the bottom with the item, its unit price, **View Bag** and **Checkout**. On desktop it opens the editable bag drawer. The bag icon opens that drawer on either device. All views use Shopify’s cart section for the items, prices and checkout.
 
 **Before public launch**, follow the [owner checklist](LAUNCH.md). The password-protected design uses a labelled sample rating in the express checkout divider. Reset the divider to **OR** before opening the store. The product page calculates its rating from approved reviews.
 

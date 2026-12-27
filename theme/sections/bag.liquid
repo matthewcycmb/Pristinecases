@@ -70,7 +70,7 @@
             {% render 'icon', icon:'right' %}
           </label>
           <div class="line-amount">
-            <b>{% render 'bag-money', amount:item.final_line_price %}</b>
+            <b data-unit-price="{% render 'bag-money', amount:item.final_price %}">{% render 'bag-money', amount:item.final_line_price %}</b>
             <a class="remove" href="{{ item.url_to_remove }}" data-change="0" data-key="{{ item.key | escape }}">Remove</a>
           </div>
         </article>

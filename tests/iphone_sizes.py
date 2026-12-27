@@ -28,8 +28,10 @@ def run(browser):
         else:
             page.goto(HOST+path)
         if path==CASE:
-            # Reserve the live 46px button and its 40px "More payment options" row.
-            page.add_style_tag(content='[data-product-wallet]{min-height:86px}')
+            # Model the two separate parts Shopify inserts into the product form.
+            page.locator('[data-product-wallet]').evaluate("""el=>el.innerHTML =
+              '<button type="button" style="height:46px">Wallet</button>' +
+              '<div slot="more-options"><a class="shopify-payment-button__more-options">More payment options</a></div>'""")
             assert page.locator('.steps input:checked').count()==0
             for name,value in [('model','iPhone 17 Pro'),('colour','Deep Blue'),('cards',1),('packs',3)]:
                 page.locator(f'[name={name}][value="{value}"]').evaluate('el=>el.click()')
@@ -72,6 +74,9 @@ def run(browser):
                 for(const s of ['.gallery-stage','.gallery .slide-nav','.series-picker','.model-list','.colour-list','.cards-panel','.packs-panel','.order-price','[name=add]']) fits(s);
                 if(w<=760) line('.case-title');
                 const bar=q('.order-actions'), style=getComputedStyle(bar);
+                if (rect('[slot="more-options"]').height) fails.push(['extra payment options visible']);
+                if (w<=760 && (bar.contains(q('[data-product-wallet]')) || rect('.shipping').bottom>rect('[name=add]').top))
+                  fails.push(['sticky actions']);
                 const available=style.display==='contents' ? rect('.order-summary').width :
                   bar.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
                 if(Math.abs(rect('[name=add]').width-available)>1) fails.push(['button width',rect('[name=add]').width,available]);

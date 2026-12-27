@@ -310,11 +310,7 @@ html:has(.case-nav){--bar-height:calc(56px + env(safe-area-inset-top,0px));scrol
 .case-wallet shopify-accelerated-checkout{--shopify-accelerated-checkout-button-block-size:46px;--shopify-accelerated-checkout-button-border-radius:11px}
 .case-wallet .shopify-payment-button__button{border-radius:11px;min-height:46px}
 .case-wallet .shopify-payment-button__button--unbranded{background:#1d1d1f;color:white}
-@media(max-width:760px){
-  .case-wallet{margin-top:1px}
-  .product:has(.case-wallet:not([hidden])) .steps input{scroll-margin-bottom:calc(var(--bar) + 80px)}
-  .product:has(.case-wallet:not([hidden])) .steps fieldset{scroll-margin-bottom:calc(var(--bar) + 80px)}
-}
+@media(min-width:761px){.order-actions .shipping{order:1}}
 /* Keep the purchase panel below the fold until the four option groups mount. */
 @media(scripting:enabled){
   .config-controls:has(.steps[hidden]){min-height:100svh}

@@ -151,10 +151,15 @@ def suite(browser,offline):
         expect(q('[data-case]')).to_be_visible()
         expect(q('.purchase [name=add]')).to_have_css('background-color','rgb(0, 0, 0)')
         expect(q('.icon-heart,[data-save-case],[data-saved-link],[data-save-status]')).to_have_count(0)
-        expect(q('.purchase [name=add]')).to_be_in_viewport(ratio=1)
+        # The preview scales its iframe, so check the actual device coordinates.
+        assert q('.purchase [name=add]').evaluate('''el=>{
+            const r=el.getBoundingClientRect();
+            return r.top>=0 && r.bottom<=innerHeight && r.height>=55 &&
+                   r.left>=15 && r.right<=innerWidth-15;
+        }''')
         expect(q('.delivery-info strong')).to_have_text('Free Delivery')
         expect(q('.order-actions .shipping')).to_be_visible()
-        expect(q('.order-actions .shipping')).to_have_text('Ships same business day')
+        expect(q('.order-actions .shipping')).to_have_text('Ships same business day (order by 4 pm HKT)')
         assert q('button[name=add]').evaluate('b => Math.abs(b.offsetWidth - document.querySelector(".order-summary").offsetWidth) < 2')
         snap('purchase')
         q('.order-actions').evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
@@ -180,6 +185,8 @@ def suite(browser,offline):
             with page.expect_response('**/cart/add.js',timeout=20000) as response:
                 q('button[name=add]').click()
             assert response.value.ok, ('cart/add', response.value.status)
+        expect(q('#BagDrawer.bag-added #DrawerHeading')).to_have_text('Added to Bag')
+        expect(q('#BagDrawer .drawer-full')).to_have_text('View Bag (1)')
         expect(q('#BagDrawer .line-summary')).to_have_text('iPhone 13 · Design 2 · Pack')
         expect(q('#BagDrawer [name=checkout]')).to_be_in_viewport()
         snap('drawer')

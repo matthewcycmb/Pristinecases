@@ -51,6 +51,7 @@
       for(const opt of select.options) opt.toggleAttribute('selected',Number(opt.value)===line.quantity);
       item.querySelector('.remove').dataset.key=line.key;
       item.querySelector('.line-amount b').textContent=money(line.quantity*line.price);
+      item.querySelector('.line-amount b').dataset.unitPrice=money(line.price);
       sample.before(item);
     }
     sample.remove();
@@ -95,10 +96,12 @@
       win.fetch=async (path,opts)=>{
         if (path==='/cart?section_id=bag') return {ok:true,text:async()=>renderBag().outerHTML};
         const body=JSON.parse(opts.body);
+        let items;
         if (path==='/cart/add.js') {
           const entry=body.items[0];
           const colour=entry.properties['iPhone colour'];
           const key=entry.id+'-'+colour;
+          items=[{key}];
           const existing=cart.find(item=>item.key===key);
           if (existing) existing.quantity++;
           else {
@@ -115,7 +118,7 @@
             else cart[idx].quantity=body.quantity;
           }
         } else throw new Error('Open the live preview to use this service.');
-        return {ok:true,json:async()=>({sections:{bag:renderBag().outerHTML}})};
+        return {ok:true,json:async()=>({items,sections:{bag:renderBag().outerHTML}})};
       };
     },
     handoff(form) {

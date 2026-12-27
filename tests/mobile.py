@@ -36,6 +36,8 @@ def geometry(browser, width, height):
     builder(page)
     assert page.evaluate('document.documentElement.scrollWidth===innerWidth')
     opening_height = page.locator('[data-case]').bounding_box()['height']
+    if width==390:
+        assert opening_height >= 260, opening_height
     assert page.locator('[name=add]').evaluate('''button=>{
         const bar = button.closest('.order-actions'), css = getComputedStyle(bar);
         const available = bar.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
@@ -57,9 +59,13 @@ def geometry(browser, width, height):
           const box = s=>document.querySelector(s).getBoundingClientRect();
           const gap = box('.'+name+'-panel').top - box('.gallery').bottom;
           const remaining = box('.order-actions').top - box(end).bottom;
-          return [Math.round(gap),Math.round(remaining)]
+          // Allow the heading to scroll off a short screen. Every choice in the
+          // group must fit at once between the enlarged gallery and the button.
+          if(remaining<0 && innerHeight<820) scrollBy({top:Math.ceil(-remaining),behavior:'instant'});
+          const start = name==='model'?'.series-picker':end;
+          return [gap,box(start).top-box('.gallery').bottom,box('.order-actions').top-box(end).bottom].map(Math.round)
         }""", [name,end])
-        if result[1]<-2 or abs(result[0])>2:
+        if min(result[1:])<-2 or abs(result[0])>2:
             overlap.append((name,result))
     jump(page,'.order-summary')
     expect(page.locator('.order-summary h2')).to_be_in_viewport(ratio=1)
@@ -77,37 +83,41 @@ def motion(browser, reduced):
     page = browser.new_page(viewport=dict(width=390,height=844), has_touch=True,
                             is_mobile=True, reduced_motion='reduce' if reduced else 'no-preference')
     builder(page)
-    def sample():
+    def sample(settle=False):
         # Wait for both the scroll event and its requested paint even when the
         # browser is throttling an off-screen WebKit window.
         page.evaluate("() => new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))")
+        if settle and not reduced:
+            page.wait_for_timeout(440)
         return page.evaluate("""()=>{
           const get=selector=>getComputedStyle(document.querySelector(selector));
           const {height,x}=document.querySelector('[data-case]').getBoundingClientRect();
           const image=document.querySelector('[data-case]');
           if (!image.naturalWidth || image.src.includes('#empty') || get('[data-case]').opacity!=='1'
               || document.querySelector('.empty-insert')) throw new Error('The case must keep the card visible');
-          return [height,x,Number(get('.bundle-pack').opacity)]
+          // CSS scale can move a transformed edge by a small fraction of a pixel.
+          return [+height.toFixed(2),+x.toFixed(2),Number(get('.bundle-pack').opacity)]
         }""")
     initial = sample()
     nav = page.locator('.gallery .slide-nav')
     expect(nav).to_be_visible()
     jump(page,'.phone-info')
     page.evaluate("scrollBy({top:document.querySelector('.phone-info').offsetHeight*.45,behavior:'instant'})")
-    partway = sample()
+    partway = sample(settle=True)
     jump(page,'.model-panel')
-    model = sample()
+    middle = sample()
+    model = sample(settle=True)
     expect(nav).to_be_hidden()
     expect(page.locator('.steps input:checked')).to_have_count(0)
     expect(page.locator('.colour-panel input').first).to_be_disabled()
     page.locator('[name=model][value="iPhone 17 Pro"]').tap()
     jump(page,'.colour-panel')
     colour = sample()
-    assert initial[0]<model[0] and model==colour and model[2]==0
+    assert initial[0]<model[0] and model==colour and model[2]==0, (initial,partway,middle,model,colour)
     if reduced:
-        assert partway==initial
+        assert partway==initial and middle==model
     else:
-        assert initial[0]<partway[0]<model[0],(initial,partway,model)
+        assert initial[0]<partway[0]<middle[0]<model[0],(initial,partway,middle,model)
     expect(page.locator('.colour-panel legend')).to_have_text('Color. Pick your color.')
     expect(page.locator('.colour-panel p,.colour-description,[data-finish]')).to_have_count(0)
     expect(page.locator('.colour-choice .swatch').first).to_have_css('width','32px')
@@ -154,7 +164,7 @@ def motion(browser, reduced):
     jump(page,'.cards-panel')
     assert sample()==cards
     jump(page,'.config-controls > .phone-info')
-    final=sample()
+    final=sample(settle=True)
     assert final==initial,(initial,final)
     expect(nav).to_be_visible()
     expect(nav).to_have_css('opacity','1')
@@ -210,7 +220,7 @@ if __name__ == '__main__':
             browser = engine.launch(**({'channel':'chrome'} if engine.name == 'chromium' else {}))
             for reduced in (False,True):
                 motion(browser,reduced)
-            for w,h in [(320,568),(375,710),(390,745),(390,844),(430,932)]:
+            for w,h in [(320,568),(375,710),(390,729),(390,745),(390,844),(430,932),(440,811)]:
                 all_clear &= geometry(browser,w,h)
             browser.close()
         assert all_clear

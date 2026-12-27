@@ -117,7 +117,11 @@ def verify(browser, width, height):
     jump(q('#case-order'))
     add, express, shipping = [el.bounding_box() for el in (submit, wallet, q('.order-actions .shipping'))]
     assert 0 <= express['y'] - add['y'] - add['height'] <= 12
-    assert express['y'] + express['height'] <= shipping['y'] + 1
+    if mobile:
+        assert shipping['y'] + shipping['height'] <= add['y']
+        assert not wallet.evaluate("el => !!el.closest('.order-actions')")
+    else:
+        assert express['y'] + express['height'] <= shipping['y'] + 1
     assert abs(express['width'] - add['width']) < 1
     snap('complete')
     jump(panels.first)

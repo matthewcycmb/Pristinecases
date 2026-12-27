@@ -33,7 +33,30 @@ def verify(browser, width, height):
     choose('packs', 1)
     add = q('button[name=add]')
     q('.order-price').evaluate("el=>el.scrollIntoView({behavior:'instant',block:'center'})")
-    add.click()
+
+    def add_and_review(count, unit):
+        add.click()
+        if width <= 760:
+            expect(drawer.locator('#DrawerHeading')).to_have_text('Added to Bag')
+            expect(rows).to_have_count(1)
+            expect(rows.locator('.line-amount b')).to_have_text(f'HK${unit}.00')
+            expect(drawer.locator('.drawer-full')).to_have_text(f'View Bag ({count})')
+            expect(checkout).to_have_text('Checkout')
+            drawer.evaluate("el=>Promise.all(el.getAnimations().map(a=>a.finished))")
+            expect(checkout).to_be_in_viewport(ratio=1)
+            assert checkout.evaluate("e=>e.form.id==='CartForm' && e.type==='submit'")
+            if count==1:
+                box = drawer.bounding_box()
+                assert abs(box['y']+box['height']-height) <= 1 and box['height']<height*.75, box
+                assert drawer.evaluate("e=>e.scrollWidth<=e.clientWidth && e.scrollHeight<=e.clientHeight+1")
+                expect(rows.locator('.line-summary')).to_have_text('iPhone 17 Pro · Design 2 · Pack')
+                expect(rows).to_contain_text('Deep Blue')
+            close.click()
+            shortcut.click()
+        expect(drawer.locator('#DrawerHeading')).to_have_text('Your bag')
+        expect(drawer.locator('.drawer-full')).to_have_text('View full bag')
+
+    add_and_review(1, 499)
     expect(rows).to_have_count(1)
     expect(rows).to_contain_text('Deep Blue')
     expect(rows.locator('.line-summary')).to_have_text('iPhone 17 Pro · Design 2 · Pack')
@@ -46,7 +69,13 @@ def verify(browser, width, height):
     expect(shortcut).to_be_visible()
     shortcut.click()
     expect(rows).to_have_count(1)
-    rows.locator('[data-quantity]').select_option('2')
+    if width <= 760:
+        close.click()
+        # Shopify combines an identical add. Show one unit in the sheet and two in the bag.
+        add_and_review(2, 499)
+        expect(rows.locator('[data-quantity]')).to_have_value('2')
+    else:
+        rows.locator('[data-quantity]').select_option('2')
     expect(amount).to_have_text('HK$998.00')
     expect(shortcut.locator('[data-count]')).to_have_text('2')
     close.click()
@@ -57,9 +86,9 @@ def verify(browser, width, height):
     for number, (design, packs) in enumerate(rest, start=2):
         choose('cards', design)
         choose('packs', packs)
-        add.click()
-        expect(rows).to_have_count(number)
         price = 399 + (50 if design else 0) + 50 * packs
+        add_and_review(number+1, price)
+        expect(rows).to_have_count(number)
         expect(rows.last.locator('.line-amount b')).to_have_text(f'HK${price}.00')
         expect(rows.last.locator('.case-insert')).to_have_count(1 if design else 0)
         if packs > 1:

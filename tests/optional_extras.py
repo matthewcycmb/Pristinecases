@@ -58,6 +58,11 @@ def check(browser, width, height):
             expect(row).to_have_count(1, timeout=15000)
             expect(row.locator('.line-amount b')).to_have_text(amount)
             expect(row.locator('.case-insert')).to_have_count(int(bool(design)))
+            if phone:
+                expect(drawer.locator('#DrawerHeading')).to_have_text('Added to Bag')
+                expect(drawer.locator('.drawer-full')).to_have_text('View Bag (1)')
+                drawer.locator('[data-close]').click()
+                q('.case-nav-bag').click()
             expect(drawer.locator('[data-amount]')).to_have_text(amount)
             state = cart()
             assert state['total_price'] == price * 100 and state['item_count'] == 1
