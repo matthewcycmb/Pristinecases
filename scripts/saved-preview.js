@@ -62,7 +62,7 @@
   window.pristineSnapshot = {
     store,
     initialPage: data.compact ? builder : '/',
-    hint: data.compact ? 'Tap the case at the top to see the full photos. Your choices and bag stay in this preview.' : '',
+    hint: data.compact ? 'Scroll past the photo to see the compact header. Tap its thumbnail to return to the gallery. Your bag stays in this preview.' : '',
     render(url) {
       return pages[url.pathname===builder?'product':url.pathname==='/search'?'search':url.pathname==='/cart'?'cart':'home'];
     },

@@ -33,7 +33,8 @@ def run(browser):
               '<button type="button" style="height:46px">Wallet</button>' +
               '<div slot="more-options"><a class="shopify-payment-button__more-options">More payment options</a></div>'""")
             assert page.locator('.steps input:checked').count()==0
-            for name,value in [('model','iPhone 17 Pro'),('colour','Deep Blue'),('cards',1),('packs',3)]:
+            page.locator('[data-model-picker]').select_option('iPhone 17 Pro')
+            for name,value in [('colour','Deep Blue'),('cards',1),('packs',3)]:
                 page.locator(f'[name={name}][value="{value}"]').evaluate('el=>el.click()')
             assert page.locator('[name=add]').is_enabled()
         page.evaluate('document.fonts.ready')
@@ -71,7 +72,11 @@ def run(browser):
                 for(const s of ['.bag-title, [data-bag-title]', '.bag-total','.bag-buttons .btn','.remove','[data-quantity]']) fits(s);
                 if(w<=760) line('.line-summary');
               }else{
-                for(const s of ['.gallery-stage','.gallery .slide-nav','.series-picker','.model-list','.colour-list','.cards-panel','.packs-panel','.order-price','[name=add]']) fits(s);
+                const phone=w<=760 || h<=520;
+                const controls=phone?['[data-model-picker]','[data-inline-add]']:['.series-picker button','.model-list input:checked'];
+                for(const s of ['.gallery-stage','.gallery .slide-nav',...controls,'.colour-list','.cards-panel','.packs-panel','.order-price','[name=add]']) fits(s);
+                if(phone && Math.abs(rect('[data-product-wallet]').top-rect('[data-inline-add]').bottom-10)>1)
+                  fails.push(['inline Add to Bag spacing']);
                 if(w<=760) line('.case-title');
                 const bar=q('.order-actions'), style=getComputedStyle(bar);
                 if (rect('[slot="more-options"]').height) fails.push(['extra payment options visible']);
@@ -90,7 +95,7 @@ def run(browser):
                     fails.push(['obscured gallery']);
                   if(rect('.order-actions [data-short]').width<1) fails.push(['missing price']);
                 }
-                for(const s of ['.series-picker button','.model-list input:checked','.colour-list input:checked','.cards-panel input:checked','.packs-panel input:checked','[name=add]','[data-product-wallet]']){
+                for(const s of [...controls,'.colour-list input:checked','.cards-panel input:checked','.packs-panel input:checked','[name=add]','[data-product-wallet]']){
                   const el=q(s),top=rect('.case-nav').height + (w<=760 && sticky && el.closest('.steps') ? parseFloat(getComputedStyle(q('.gallery')).minHeight) : 0);
                   const bottom=docked ? rect('.order-actions').height : 0;
                   const r=el.getBoundingClientRect();

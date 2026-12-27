@@ -29,6 +29,8 @@ def verify(browser, width, height):
     page.goto(HOST + CASE + '?country=HK')
     expect(q('.steps')).to_be_visible()
     submit = q('[name=add]')
+    inline = q('[data-inline-add]')
+    picker = q('[data-model-picker]')
     wallet = q('[data-product-wallet]')
     # Reserve the native checkout element's height without loading a payment provider.
     page.add_style_tag(content='[data-product-wallet]{min-height:46px}')
@@ -41,12 +43,17 @@ def verify(browser, width, height):
         payload = q('#CaseForm').evaluate('form=>Object.fromEntries(new FormData(form))')
         if count == 4:
             expect(submit).to_be_enabled()
+            if mobile:
+                expect(inline).to_be_visible()
+            else:
+                expect(inline).to_be_hidden()
             expect(q('.configuration')).to_be_visible()
             expect(wallet).not_to_have_attribute('hidden','')
             assert payload['id'] == q('.native-select').input_value()
             assert payload['properties[iPhone colour]'] == q('[name=colour]:checked').input_value()
             return
         expect(wallet).to_be_hidden()
+        expect(inline).to_be_hidden()
         assert 'id' not in payload and 'properties[iPhone colour]' not in payload
         expect(submit).to_be_disabled()
         expect(q('.configuration')).to_be_hidden()
@@ -69,7 +76,10 @@ def verify(browser, width, height):
     def choose(name, value):
         radio = q(f'input[name="{name}"][value="{value}"]')
         expect(radio).to_be_enabled()
-        radio.tap() if mobile else radio.click()
+        if mobile and name == 'model':
+            picker.select_option(value)
+        else:
+            radio.tap() if mobile else radio.click()
         expect(radio).to_be_checked()
 
     state(0)
@@ -83,9 +93,13 @@ def verify(browser, width, height):
     expect(q('.cards-panel input').first).not_to_be_focused()
     state(0)
     q('.case-nav-buy').click()
-    expect(q('.model-list label:not([hidden]) input').first).to_be_focused()
+    expect(picker if mobile else q('.model-list label:not([hidden]) input').first).to_be_focused()
     jump(panels.first)
-    q('[data-series="16"]').click()
+    if mobile:
+        expect(q('.series-picker, .model-list').first).to_be_hidden()
+        assert picker.evaluate('e=>Array.from(e.options).slice(1).map(o=>o.value)') == q('[name=model]:enabled').evaluate_all('rs=>rs.map(r=>r.value)')
+    else:
+        q('[data-series="16"]').click()
     state(0)
     choose('model', 'iPhone 16')
     state(1)
@@ -115,8 +129,13 @@ def verify(browser, width, height):
     selected = q('.native-select').input_value()
     expect(q('[data-selection]')).to_have_text('iPhone 16 · Pink · Card design 2 + Scarlet ex pack')
     jump(q('#case-order'))
+    if mobile and wallet.bounding_box()['y']+46 > q('.order-actions').bounding_box()['y']:
+        jump(q('.order-price'))
     add, express, shipping = [el.bounding_box() for el in (submit, wallet, q('.order-actions .shipping'))]
     if mobile:
+        second = inline.bounding_box()
+        assert abs(second['width']-express['width'])<1 and second['height']>=46
+        assert 0 < express['y']-second['y']-second['height'] <= 12
         assert express['y']+express['height']<=shipping['y']
         assert shipping['y'] + shipping['height'] <= add['y']
         assert not wallet.evaluate("el => !!el.closest('.order-actions')")
@@ -130,8 +149,12 @@ def verify(browser, width, height):
     state(1)
     page.wait_for_function("!location.search.includes('variant=') && !location.search.includes('phone_colour=')")
     assert 'country=HK' in page.url
-    q('[data-series="17"]').click()
-    state(0)
+    if mobile:
+        choose('model','iPhone 17 Pro')
+        state(1)
+    else:
+        q('[data-series="17"]').click()
+        state(0)
     for suffix in ['','&phone_colour=NoSuchColor']:
         page.goto(HOST + CASE + '?variant=' + selected + suffix)
         expect(q('.steps')).to_be_visible()
@@ -147,13 +170,17 @@ def verify(browser, width, height):
     expect(q('.steps')).to_be_visible()
     state(4)
     expect(q('[data-review-finish]')).to_have_text('Pink')
+    expect(picker).to_have_value('iPhone 16')
     jump(q('#case-order'))
-    submit.click()
+    (inline if mobile else submit).click()
     assert page.evaluate('lines') == [dict(id=int(selected), quantity=1, properties={'iPhone colour':'Pink','Card':'Jirachi ex'})]
     expect(submit).to_be_enabled()
     page.evaluate('window.holdCart=true')
     submit.click()
     expect(submit).to_be_disabled()
+    expect(inline).to_be_disabled()
+    inline.evaluate('el=>el.click()')
+    assert len(page.evaluate('lines')) == 2
     q('[name=model][value="iPhone 16 Pro"]').evaluate('el=>el.click()')
     page.evaluate('window.releaseCart()')
     expect(q('[data-error]')).to_be_visible()

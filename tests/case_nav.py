@@ -79,8 +79,11 @@ def navigation(p, width, height, base=HOST):
             expect(q('[data-stock]')).to_have_count(0)
             expect(bar).to_be_visible()
             snap('model')
-            q('[data-series="16"]').click()
-            q('[name="model"][value="iPhone 16"]').check()
+            if width <= 760:
+                q('[data-model-picker]').select_option('iPhone 16')
+            else:
+                q('[data-series="16"]').click()
+                q('[name="model"][value="iPhone 16"]').check()
             expect(q('.stock')).to_have_text('Available to order')
             follow('#reviews')
         q('.case-nav-buy').click()
@@ -123,8 +126,12 @@ def stock(p):
         expect(q('.stock')).to_have_attribute('data-state',state)
         expect(q('.stock')).to_have_text(expected)
         assert q('[name=add]').is_disabled()==(n==0)
-        fill=q('.stock-track').evaluate("e=>Math.round(parseFloat(getComputedStyle(e,'::after').width)*100/e.offsetWidth)")
-        assert fill==dict(low=5,limited=22,ready=55,sold=0,available=100)[state], (n,state,fill)
+        if p.viewport_size['width'] <= 760:
+            expect(q('.stock-track')).to_be_hidden()
+            assert q('.stock').is_visible() == (state in ('low','limited','sold'))
+        else:
+            fill=q('.stock-track').evaluate("e=>Math.round(parseFloat(getComputedStyle(e,'::after').width)*100/e.offsetWidth)")
+            assert fill==dict(low=5,limited=22,ready=55,sold=0,available=100)[state], (n,state,fill)
     print('PASS',p.context.browser.browser_type.name,'8 stock states and boundaries with bundle switching')
 
 
@@ -162,8 +169,9 @@ if __name__=='__main__':
                 p=b.new_page(viewport=dict(width=w,height=h),is_mobile=w<761,has_touch=w<761,reduced_motion='reduce')
                 p.route('**/*',captured_store)
                 navigation(p,w,h)
-                if w==390:
+                if w in (390,1440):
                     stock(p)
+                if w==390:
                     widget(p)
                 p.close()
             b.close()

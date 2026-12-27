@@ -53,12 +53,15 @@ def check(browser, reduced, width):
     page.locator('.hero-action a').click()
     page.wait_for_url(HOST+CASE)
     direct(page)
-    page.locator('[data-series="16"]').click()
-    for selector in ('[name=model][value="iPhone 16"]', '[name=colour][value=Pink]'):
-        radio = page.locator(selector)
-        radio.evaluate("el => el.scrollIntoView({block:'center',behavior:'instant'})")
-        radio.check()
-        expect(radio).to_be_checked()
+    if width<=760:
+        page.locator('[data-model-picker]').select_option('iPhone 16')
+    else:
+        page.locator('[data-series="16"]').click()
+        page.locator('[name=model][value="iPhone 16"]').check()
+    radio = page.locator('[name=colour][value=Pink]')
+    radio.evaluate("el => el.scrollIntoView({block:'center',behavior:'instant'})")
+    radio.check()
+    expect(radio).to_be_checked()
     page.evaluate(RESTORE)
     expect(page.locator('[data-count]').first).to_have_text('3')
     expect(page.locator('[name=colour]:checked')).to_have_value('Pink')
@@ -85,6 +88,17 @@ def check(browser, reduced, width):
         if target == '#shipping':
             expect(page.locator(target)).to_have_attribute('open', '')
         expect(page.locator(target)).to_be_in_viewport()
+        # The destination enters the viewport before smooth scrolling ends.
+        # Wait for the browser to finish before the next jump back to the menu.
+        page.evaluate("""async()=>{
+          let last=scrollY, still=0;
+          for(let n=0; n<120 && still<3; n++){
+            await new Promise(requestAnimationFrame);
+            still=last===scrollY ? still+1 : 0;
+            last=scrollY;
+          }
+          if(still<3) throw Error('Section scroll did not settle');
+        }""")
         assert page.evaluate('performance.timeOrigin') == started
         expect(page.locator('[name=add]')).to_be_enabled()
         expect(page.locator('[data-selection]')).to_contain_text('iPhone 16 · Pink · Card design 2 + Scarlet ex pack')

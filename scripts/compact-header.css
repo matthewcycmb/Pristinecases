@@ -1,14 +1,17 @@
-body:has(.compact-case) :is(.site-head,.case-nav,.phone-info,.builder-index,.order-intro) {display:none}
+html:has(.compact-case) {scroll-padding-top:var(--compact-height,102px)}
+body:has(.compact-case) :is(.case-nav,.builder-index) {display:none}
+body:has(.compact-case) .site-head {position:relative;top:auto}
 .compact-case {
-  position:sticky;top:0;z-index:9;display:flex;align-items:center;
+  position:fixed;inset:0 0 auto;z-index:9;display:flex;align-items:center;
   padding:calc(12px + env(safe-area-inset-top)) 10px 12px 14px;
-  background:#fff;border-bottom:1px solid #eeeef0;box-shadow:0 5px 14px #16161d0b
+  background:#fff;border-bottom:1px solid #eeeef0;box-shadow:0 5px 14px #16161d0b;
+  transition:transform .2s var(--ease),opacity .16s
 }
+.compact-case[inert] {visibility:hidden;pointer-events:none;transform:translateY(-12px);opacity:0;transition:opacity .12s,visibility .12s}
 .compact-case button {
   display:flex;align-items:center;flex:1;min-width:0;text-align:left;gap:10px
 }
-.compact-case button svg {margin-left:auto;flex:none;color:#606067;transition:transform .2s ease}
-.compact-case button[aria-expanded=true] svg {transform:rotate(180deg)}
+.compact-case button svg {margin-left:auto;flex:none;color:#606067;transform:rotate(180deg)}
 .compact-thumb {display:block;flex:none;width:clamp(52px,16vw,70px);aspect-ratio:1}
 .compact-thumb .case-art {display:block;position:relative;width:100%;height:100%}
 .compact-thumb .case-art img:first-child {width:100%;height:100%;object-fit:contain}
@@ -19,17 +22,13 @@ body:has(.compact-case) :is(.site-head,.case-nav,.phone-info,.builder-index,.ord
 .compact-details strong {font-size:clamp(14px,3.9vw,16px);font-weight:570;letter-spacing:-.02em;color:#161617}
 .compact-price {margin-top:7px;color:#161617;font-weight:530;font-variant-numeric:tabular-nums}
 .compact-case .icon-btn {margin-left:4px}
-body:has(.compact-case) .product:has([data-builder]) {--pinned:0px}
+body:has(.compact-case) .builder-options {display:block;view-timeline-name:none}
 body:has(.compact-case) .product:has([data-builder]) .gallery {
-  position:relative;top:0;margin:0;min-height:0;max-height:none;height:min(94vw,46svh);
-  padding:14px 4.1vw 0
+  position:relative;top:0;margin:0;min-height:0;max-height:none;animation:none;
+  height:min(103vw,55svh,490px,max(204px,100svh - var(--bar) - 256px))
 }
-body:has(.compact-case) .builder-options {padding-top:0}
-body:has(.compact-case) .steps {grid-template-rows:auto}
-body:has(.compact-case) .steps .model-panel {padding-top:22px}
-body:has(.compact-case) .steps .model-panel::before {display:none}
-body:has(.compact-case) .steps legend {font-size:clamp(19px,5.25vw,23px);margin-bottom:14px}
-body:has(.compact-case) .steps fieldset {padding-bottom:21px}
+body:has(.compact-case) .gallery-stage .packshot {height:calc(100% - 48px);scale:1}
+body:has(.compact-case) :is(.steps fieldset,.steps input,.steps select,.phone-info) {scroll-margin-top:0}
 @media (max-height:600px) {
   .compact-case {padding-block:7px}
   .compact-thumb {width:48px}
@@ -41,7 +40,4 @@ body:has(.compact-case) .steps fieldset {padding-bottom:21px}
   body:has(.compact-case) .config-controls {padding-top:0}
   body:has(.compact-case) .steps {gap:0}
   body:has(.compact-case) .product:has([data-builder]) .gallery {height:auto}
-}
-@media (prefers-reduced-motion:reduce) {
-  .compact-case button svg {transition:none}
 }

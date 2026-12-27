@@ -188,6 +188,9 @@ def suite(browser, width, height):
     def select(field, value):
         if mobile:
             scroll_panel(field)
+            if field == 'model':
+                page.locator('[data-model-picker]').select_option(value)
+                return
         else:
             page.locator('.'+field+'-panel').evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
         click(f'input[name="{field}"][value="{value}"]')

@@ -36,8 +36,12 @@ def check_variant_pages(browser, width, height):
     page.route('**/*', shop)
     page.goto(HOST+CASE)
     q = page.locator
-    q('[data-series="13"]').click()
-    for key, value in [('model','iPhone 13 Pro Max'), ('colour','Graphite'), ('cards',2)]:
+    if width<=760:
+        q('[data-model-picker]').select_option('iPhone 13 Pro Max')
+    else:
+        q('[data-series="13"]').click()
+        q('[name=model][value="iPhone 13 Pro Max"]').check()
+    for key, value in [('colour','Graphite'), ('cards',2)]:
         q(f'[name="{key}"][value="{value}"]').evaluate('el=>el.click()')
     packs = q('[name=packs][value="3"]')
     expect(packs).to_be_disabled()

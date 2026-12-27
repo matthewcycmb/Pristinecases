@@ -1,4 +1,7 @@
 .phone-only{display:none}
+.model-picker,.purchase .inline-add{display:none}
+@property --fold-ratio{syntax:"<number>";inherits:true;initial-value:0}
+@keyframes fold-gallery{from{--fold-ratio:0}to{--fold-ratio:1}}
 @media(max-width:760px){
  :root{--gutter:4.1vw;--display:var(--system);--round:var(--system)}
  .phone-only{display:block}
@@ -39,13 +42,12 @@
  }
  /* The sticky gallery is bounded by the choices. The order summary and actions
     are siblings of that boundary, so they never slide over the gallery. */
- .builder-options{position:relative;margin-bottom:2px;padding-top:14px}
+ .builder-options{--gallery-inset:14px;position:relative;margin-bottom:2px;padding-top:var(--gallery-inset)}
  .product:has([data-builder]) .gallery{
    position:sticky;top:var(--bar-height);background:#fff;z-index:3;padding:6px 4.1vw 12px;
-   /* The space above the shrinking gallery grows by exactly the same amount.
-      Every option keeps its position in the document during a scroll. */
+   --controls-space:calc(1 - var(--fold-ratio,0));
    width:100%;min-height:var(--pinned);max-height:var(--photo);
-   height:calc(var(--photo) - var(--fold,0px));margin-top:var(--fold,0px);overflow-anchor:none
+   height:calc(var(--photo) - var(--travel,0px) * var(--fold-ratio,0));overflow-anchor:none
  }
  .product .gallery-stage{
    height:100%;width:100%;border-radius:24px;isolation:isolate;
@@ -88,7 +90,7 @@
    letter-spacing:-.015em;line-height:1.15;text-wrap:initial
  }
  .intro-value{font-size:clamp(17px,4.7vw,22px);font-weight:500;letter-spacing:-.01em}
- .steps{grid-template-rows:auto 7fr 8fr auto}
+ .steps{grid-template-rows:auto}
  .steps fieldset{padding-block:16px 24px;scroll-margin-top:var(--pinned)}
  .steps fieldset:before{position:absolute;content:"";top:0;left:var(--inset);right:var(--inset);height:1px;background:#e9e9ec}
  .steps legend{display:block;float:left;width:100%;margin:0 0 17px;font:600 clamp(20px,6.1vw,28px)/1.17 var(--display);letter-spacing:-.02em;text-align:left}
@@ -96,7 +98,6 @@
  .steps .option{border:1px solid #d3d3d8;border-radius:15px;transition:border-color 240ms ease,box-shadow 240ms ease,background 240ms ease,transform 260ms var(--ease);background:white;text-align:center}
  .steps .option:has(:checked){background:#fafafa;border-color:#171717;box-shadow:inset 0 0 0 1px #171717}
  .steps .option:active{transform:scale(.975)}
- .model-list .option{justify-content:flex-start;font-size:clamp(16px,4.4vw,19px);font-weight:570;letter-spacing:-.02em}
  .steps .addon-options{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,2.2vw,12px)}
  .addon-options .option{min-width:0;gap:2px;padding:10px 3px;font-size:clamp(13px,3.7vw,17px)}
  .addon-options .skip-addon{grid-column:1/-1;flex-direction:row;justify-content:space-between;padding:10px 16px}
@@ -105,7 +106,7 @@
  .addon-options small{font-size:clamp(12px,3.3vw,15px)}
  .addon-options .addon-art{height:clamp(65px,9svh,82px);margin:1px 0 8px}
  .addon-options .addon-art img{max-height:100%;max-width:65%}
- .steps input,.steps .series-picker button{scroll-margin-top:var(--pinned)}
+ .steps input,.steps select{scroll-margin-top:var(--pinned)}
  .selection{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  /* The wallet stays in normal flow below the order summary. */
  .product .purchase{display:contents}
@@ -122,6 +123,7 @@
  }
  .order-price{font-weight:600;font-size:clamp(26px,7.2vw,32px);letter-spacing:-.02em;line-height:1.16}
  .purchase .case-wallet{margin:0 var(--gutter);width:auto}
+ .product .purchase .inline-add{width:calc(100% - 2 * var(--gutter));margin:0 var(--gutter) 10px}
  /* Case details */
  .box{position:relative;z-index:4;background:white;width:100%;padding:46px 5.25vw 22px;border:0}
  .box h2{font:650 clamp(26px,7.7vw,40px)/1.12 var(--display);letter-spacing:-.04em}
@@ -168,10 +170,36 @@
  .review-list article p{font:320 16px/1.6 var(--round);margin:8px 0}
  .stars svg{width:27px;height:27px}
 }
+/* The photo and the controls share a grid. Only the painted photo shrinks.
+   The first row never changes size, even during a rapid reversal in Safari. */
+@media(max-width:760px) and (orientation:portrait) and (min-height:551px){
+ .builder-options{
+   --travel:calc(var(--photo) - var(--pinned));
+   display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--photo) auto
+ }
+ .builder-options .gallery{grid-area:1/1/-1/2;align-self:start}
+ .config-controls{grid-area:2/1/3/2}
+ /* Scale the artwork as one layer, keeping the SVG and card at their original resolution. */
+ .product .gallery-stage .packshot{
+   height:calc(var(--photo) - 66px);transform-origin:center top;
+   scale:calc(1 - var(--scale-loss,0) * var(--fold-ratio,0))
+ }
+ @supports (animation-timeline:view()) and (animation-range:exit-crossing 1px){
+   .builder-options{
+     view-timeline:--case-scroll block;
+     view-timeline-inset:calc(var(--bar-height) - var(--gallery-inset)) 0px
+   }
+   .builder-options .gallery{
+     animation:fold-gallery linear both;animation-timeline:--case-scroll;
+     animation-range:exit-crossing 0px exit-crossing var(--travel)
+   }
+ }
+}
 /* A compact selection summary in portrait and on phones turned sideways. */
 @media(max-width:760px),(max-height:520px) and (orientation:landscape) and (pointer:coarse){
  .case-wallet :is([slot="more-options"],more-payment-options-link,.shopify-payment-button__more-options){display:none!important}
- /* Keep a single submit button in the case form, even below its last section. */
+ .product .purchase .inline-add{display:flex;min-height:46px;border-radius:11px;font-size:17px}
+ /* The bottom action remains reachable below the order section. */
  html:has([data-builder]){--bar:calc(101px + env(safe-area-inset-bottom));scroll-padding-bottom:var(--dock-height,var(--bar))}
  body:has([data-builder]) footer{padding-bottom:calc(24px + var(--dock-height,var(--bar)))}
  .order-actions{
@@ -246,7 +274,7 @@
  .order-summary .delivery-info{margin-top:8px}
 }
 @media(max-width:760px) and (max-height:700px){
- .builder-options{padding-top:6px}
+ .builder-options{--gallery-inset:6px}
 }
 @media(max-width:760px) and (orientation:landscape),(max-width:760px) and (max-height:550px){
  .product:has([data-builder]){--photo:0px;--pinned:0px}
@@ -276,14 +304,25 @@
  .product .gallery-stage .packshot{position:relative;isolation:isolate;mix-blend-mode:multiply}
  .product .gallery-stage .packshot img{mix-blend-mode:normal}
 }
-@media(max-width:760px){
- .series-picker{margin-bottom:8px;padding:3px;border-radius:14px}
- .series-picker button{min-height:38px;border-radius:11px;font-size:15px}
- .model-panel legend{margin-bottom:9px}
- .stock{margin-bottom:8px;font-size:14px}
- .stock-track{margin-top:5px;height:4px}
- .steps .model-list{gap:7px}
- .model-list .option{min-height:44px;padding:7px 15px}
+@media(max-width:760px),(max-height:520px) and (orientation:landscape) and (pointer:coarse){
+ .steps .model-panel :is(legend,.series-picker,.model-list,.stock-track),
+ .steps .stock:is([data-state=available],[data-state=ready]),.steps .colour-label{display:none}
+ .steps .model-panel{padding-block:10px}
+ .model-picker{
+   position:relative;display:flex;align-items:center;min-height:56px;
+   font-size:clamp(19px,5.5vw,23px);letter-spacing:-.025em;font-weight:600
+ }
+ .model-picker select{
+   position:absolute;inset:0;width:100%;height:100%;cursor:pointer;appearance:none;
+   border:0;background:transparent;
+   text-align:right;text-align-last:right;padding:0 23px 0 62px;
+   font-size:clamp(16px,4.3vw,18px);font-weight:450;letter-spacing:-.02em
+ }
+ .model-picker select:has(option[value=""]:checked){color:var(--muted)}
+ .model-picker::after{content:"";position:absolute;right:4px;top:calc(50% - 6px);width:8px;height:8px;
+   border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);pointer-events:none}
+ .steps .stock{margin:0 0 7px;font-size:14px}
+ .steps .colour-panel legend{margin-bottom:9px}
  .colour-list{gap:clamp(2px,.75vw,4px)}
 }
 
@@ -292,10 +331,6 @@
  .steps .addon-options .skip-addon{min-height:44px;padding-inline:12px}
  .steps .addon-art{height:60px;margin:0 0 5px}
  .steps .addon-art img{max-height:60px}
- .steps .model-panel{padding-top:10px}
- .model-panel legend{margin-bottom:6px}
- .stock{margin-bottom:7px}
- .stock-track{margin-top:5px;height:4px}
 }
 @media(max-width:760px) and (min-height:551px) and (max-height:620px) and (orientation:portrait){
  html:has([data-builder]){--bar:calc(78px + env(safe-area-inset-bottom))}

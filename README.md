@@ -13,7 +13,7 @@ Shopify applies the printed coupon at checkout. It deducts HK$100 from one eligi
 
 The builder starts with a sample phone and card. A shopper chooses the model and phone colour, then can add one card design and up to three packs. **No, thanks** skips an add-on at no extra cost. Changing the model resets the remaining choices. Shopify prices the selected variant. The phone colour and chosen card name travel with the order as line properties. A bag link restores the configuration. Links from the retired quantity catalogue can restore the phone and finish while leaving the paid extras unanswered.
 
-On mobile, the photo shrinks as the choices come into view. The shipping cutoff and **Add to Bag** stay at the bottom of the screen through the footer. After all four selections, the order summary offers Shopify’s accelerated checkout. The eligible wallet depends on the shop, device and browser. The framed preview skips payment controls. Check Apple Pay on the storefront itself.
+On mobile, the photo shrinks as the choices come into view. A single iPhone picker replaces the desktop series tabs and model list. Low stock and sold-out warnings appear when relevant. The shipping cutoff and **Add to Bag** stay at the bottom of the screen through the footer. After all four selections, a second **Add to Bag** appears above Shopify’s accelerated checkout. Both buttons use the same cart request. The eligible wallet depends on the shop, device and browser. The framed preview skips the express checkout area. Check Apple Pay on the storefront itself.
 
 On mobile, **Add to Bag** brings up a confirmation from the bottom with the item, its unit price, **View Bag** and **Checkout**. On desktop it opens the editable bag drawer. The bag icon opens that drawer on either device. All views use Shopify’s cart section for the items, prices and checkout.
 
@@ -34,7 +34,7 @@ python3 scripts/preview.py data/preview --compact
 
 Open `release/mobile-preview.html` in a browser. Its phone frame uses the theme styles, scripts, assets and saved storefront markup. The local bag is disposable. Live checkout, payment and account settings stay in Shopify.
 
-Open `release/Pristine-Compact-Mobile.html` to try the alternative layout. It opens on the case builder with a small pinned thumbnail, the current choices and the price. Tap the thumbnail to expand the gallery, then tap again to return to your place. This version runs locally and uses the full screen on a phone.
+Open `release/Pristine-Compact-Mobile.html` to try the alternative layout. It opens with the full gallery, reviews, product title and starting price. Scroll down to see a pinned thumbnail, the current choices and the price. Tap the thumbnail to return to the gallery with your choices intact. This version runs locally and uses the full screen on a phone.
 
 ## Check the theme
 

@@ -81,7 +81,7 @@ def suite(browser,offline):
         expect(q('.build-start,.zoom-indicator')).to_have_count(0)
         expect(q('.intro-meta,.intro-value a')).to_have_count(0)
         expect(q('.phone-info .rating-link')).to_have_text('0 reviews')
-        expect(q('.model-panel legend')).to_be_visible()
+        expect(q('[data-model-picker]')).to_be_visible()
         expect(q('.steps input:checked')).to_have_count(0)
         expect(q('.steps fieldset:disabled')).to_have_count(3)
         expect(q('[name=add]')).to_be_disabled()
@@ -101,9 +101,8 @@ def suite(browser,offline):
         snap('model')
         dimensions = 'i=>[i.clientWidth,i.clientHeight,innerWidth,innerHeight]'
         initial = q('[data-case]').evaluate(dimensions)
-        q('[data-series="13"]').click()
         expect(q('.steps input:checked')).to_have_count(0)
-        q('[name=model][value="iPhone 13"]').click()
+        q('[data-model-picker]').select_option('iPhone 13')
         expect(q('[name=colour]:checked')).to_have_count(0)
         q('[data-case]').evaluate('i=>i.decode()')
         assert q('[data-case]').evaluate(dimensions)==initial
@@ -139,6 +138,8 @@ def suite(browser,offline):
         expect(q('.order-summary [data-dispatch]')).to_be_visible()
         assert q('.configuration').bounding_box()['height']<165
         expect(q('.order-price')).to_have_text('HK$499.00')
+        expect(q('[data-inline-add]')).to_be_visible()
+        expect(q('[data-product-wallet]')).to_have_count(0)
         expect(q('[data-review-model]')).to_have_text('iPhone 13')
         expect(q('[data-review-finish]')).to_have_text('(PRODUCT)RED')
         expect(q('[data-review-cards]')).to_have_text('Jirachi ex · Design 2')
@@ -232,12 +233,11 @@ def suite(browser,offline):
                 ('iPhone 17 Pro Max','3','iPhone 17 Pro Max · Design 3 · Pack')
             ]:
                 page.locator('button[data-href*="products"]').click()
-                q(f'[data-series="{model.split()[1]}"]').click()
-                q(f'[name=model][value="{model}"]').click()
+                q('[data-model-picker]').select_option(model)
                 q('[name=colour]').first.click()
                 q(f'[name=cards][value="{number}"]').click()
                 q('[name=packs][value="1"]').click()
-                q('button[name=add]').click()
+                q('[data-inline-add]').click()
                 expect(q('#BagDrawer .line-summary')).to_have_text(label)
                 q('.drawer-full').click()
                 expect(q('.page-cart')).to_be_visible()

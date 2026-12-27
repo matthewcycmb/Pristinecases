@@ -7,7 +7,7 @@
   const header = document.createElement('header');
   header.className = 'compact-case';
   header.innerHTML = `
-    <button type="button" aria-expanded="false" aria-controls="CasePhotos" aria-describedby="CaseDetails" aria-label="Show product photos">
+    <button type="button" aria-controls="CasePhotos" aria-describedby="CaseDetails" aria-label="Back to product photos">
       <span class="compact-thumb" aria-hidden="true"></span>
       <span class="compact-details" id="CaseDetails">
         <strong>Pristine Phone Case</strong>
@@ -19,27 +19,32 @@
         <path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
     </button>`;
-  const toggle = header.querySelector('button');
+  const intro = form.querySelector('.phone-info');
+  const price = form.querySelector('.intro-value');
   const bag = document.querySelector('.utilities [data-open-bag]');
   header.append(bag.cloneNode(true));
+  header.inert = true;
   document.getElementById('Main').before(header);
   gallery.id = 'CasePhotos';
-  gallery.hidden = true;
-  let resume = 0;
-  toggle.addEventListener('click', () => {
-    if (gallery.hidden) resume = window.scrollY;
-    else if (gallery.getBoundingClientRect().bottom <= header.offsetHeight) resume = window.scrollY-gallery.offsetHeight;
-    gallery.hidden = !gallery.hidden;
-    toggle.setAttribute('aria-expanded', String(!gallery.hidden));
-    toggle.setAttribute('aria-label', gallery.hidden ? 'Show product photos' : 'Hide product photos');
-    window.scrollTo({top:gallery.hidden ? resume : 0,behavior:'instant'});
+  header.querySelector('button').addEventListener('click', () => {
+    window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
   });
+
+  // Let the original shop header, gallery and price scroll away normally.
+  // The compact bar occupies no space in the document, so its appearance
+  // can't move the threshold or make the page jump under the shopper.
+  function syncHeader() {
+    const edge = intro.offsetHeight ? price : gallery;
+    const hidden = edge.getBoundingClientRect().bottom > header.offsetHeight + (header.inert ? 0 : 10);
+    if (header.inert !== hidden) header.inert = hidden;
+  }
+  window.addEventListener('scroll',syncHeader,{passive:true});
+  window.addEventListener('pageshow',syncHeader);
 
   const thumbnail = art.cloneNode(true);
   thumbnail.querySelector('[data-case]').removeAttribute('data-case');
   thumbnail.querySelector('[data-insert]').removeAttribute('data-insert');
   header.querySelector('.compact-thumb').append(thumbnail);
-  const price = form.querySelector('.intro-value');
   function update() {
     const {model,colour,cards,packs} = form.elements;
     const item = [];
@@ -60,8 +65,12 @@
   }
   // This status changes on every render, including model resets and restored selections.
   new MutationObserver(update).observe(form.querySelector('[data-selection]'), {childList:true});
-  new ResizeObserver(() => {
-    document.documentElement.style.setProperty('--bar-height',header.offsetHeight+'px');
-  }).observe(header);
+  const resize = new ResizeObserver(() => {
+    document.documentElement.style.setProperty('--compact-height',header.offsetHeight+'px');
+    syncHeader();
+  });
+  resize.observe(header);
+  resize.observe(gallery);
+  syncHeader();
   update();
 })();

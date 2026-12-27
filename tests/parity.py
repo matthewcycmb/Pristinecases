@@ -9,7 +9,7 @@ HOST = 'https://pristine.test'
 CASE = '/products/pristine-pokemon-iphone-case'
 BOUNDS = """() => {
   const nodes = ['.navigation','.gallery','.gallery-stage','[data-case]','.gallery .slide-nav','.phone-info',
-    '.model-panel','.model-panel legend','.colour-panel','.colour-list','.cards-panel',
+    '.model-panel','.model-picker','.colour-panel','.colour-list','.cards-panel',
     '.packs-panel','.order-summary','.order-actions','.purchase [name=add]','.order-price'];
   return Object.fromEntries(nodes.map(s => {
     const el = document.querySelector(s), r = el.getBoundingClientRect(), c = getComputedStyle(el);

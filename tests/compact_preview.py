@@ -38,6 +38,10 @@ def check(browser, width, height):
         press(box['x']+box['width']/2, box['y']+box['height']/2)
 
     def choose(name, value):
+        if name == 'model':
+            q('[data-model-picker]').select_option(value)
+            expect(q('[name=model]:checked')).to_have_value(value)
+            return
         option = q(f'input[name="{name}"][value="{value}"]')
         option.evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
         tap(option)
@@ -54,16 +58,27 @@ def check(browser, width, height):
               Math.abs(bar.bottom-innerHeight)<1 && document.documentElement.scrollWidth===innerWidth;
         }""")
 
-    expect(top).to_be_visible()
+    expect(top).to_be_hidden()
     assert top.evaluate('()=>[innerWidth,innerHeight]') == ([390,844] if framed else [width,height])
-    expect(q('.gallery')).to_be_hidden()
+    expect(q('.gallery')).to_be_in_viewport(ratio=.95)
+    expect(q('.gallery .slide-nav')).to_be_visible()
+    expect(q('.phone-info .case-title')).to_have_text('Buy Pristine Phone Case')
+    expect(q('.phone-info .rating-link')).to_be_visible()
+    expect(q('.intro-value')).to_have_text('From $399 HKD')
+    assert q('.intro-value').evaluate("""e=>e.getBoundingClientRect().bottom + 8 <=
+        document.querySelector('.order-actions').getBoundingClientRect().top""")
     expect(q('.steps input:checked')).to_have_count(0)
     expect(price).to_have_text('From $399 HKD')
     expect(add).to_be_disabled()
+    expect(q('[data-inline-add]')).to_be_hidden()
     art.evaluate('e=>e.decode()')
     initial = art.get_attribute('src')
-    pinned()
     shot('start')
+    q('.model-panel').evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+    expect(top).to_have_css('opacity','1')
+    expect(q('.gallery')).not_to_be_in_viewport()
+    pinned()
+    shot('model')
     tap(q('.compact-case [data-open-bag]'))
     expect(q('#BagDrawer .empty-bag')).to_be_visible()
     tap(q('#BagDrawer [data-close]'))
@@ -85,18 +100,25 @@ def check(browser, width, height):
     expect(add).to_be_enabled()
     pinned()
     shot('selected')
-    before = top.evaluate('()=>scrollY')
     press_fixed(camera)
-    expect(q('.gallery')).to_be_in_viewport()
+    expect(top).to_be_hidden()
+    expect(q('.site-head')).to_be_in_viewport(ratio=.95)
+    expect(q('.gallery')).to_be_in_viewport(ratio=.95)
     expect(q('.gallery .slide-nav')).to_be_visible()
-    press_fixed(camera)
-    expect(q('.gallery')).to_be_hidden()
-    assert abs(top.evaluate('()=>scrollY') - before) < 2
+    expect(q('.intro-value')).to_have_text('$549 HKD',use_inner_text=True)
     q('footer').evaluate("e=>e.scrollIntoView({block:'end',behavior:'instant'})")
+    expect(top).to_have_css('opacity','1')
+    expect(price).to_have_text('$549 HKD')
     pinned()
     assert q('footer .fine-print').evaluate("""e=>e.getBoundingClientRect().bottom<=
         document.querySelector('.order-actions').getBoundingClientRect().top""")
-    press_fixed(add)
+    if framed:
+        press_fixed(add)
+    else:
+        inline = q('[data-inline-add]')
+        inline.evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
+        expect(inline).to_be_enabled()
+        tap(inline)
     expect(q('#BagDrawer.bag-added #DrawerHeading')).to_have_text('Added to Bag')
     expect(q('#BagDrawer .line-amount b')).to_have_text('HK$549.00')
     expect(q('.compact-case [data-count]')).to_have_text('1')

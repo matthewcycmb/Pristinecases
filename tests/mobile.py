@@ -20,7 +20,7 @@ def builder(page):
     page.wait_for_function('document.querySelector(".steps")?.hidden === false')
     page.locator('[data-case]').evaluate("n=>n.decode()")
     expect(page.locator('.phone-info .case-title')).to_be_visible()
-    expect(page.locator('.model-panel legend')).to_be_visible()
+    expect(page.locator('[data-model-picker]')).to_be_visible()
     expect(page.locator('.bundle-pack')).to_be_hidden()
     page.evaluate("document.fonts.ready")
     page.wait_for_timeout(400)
@@ -44,7 +44,7 @@ def geometry(browser, width, height):
         return Math.abs(button.getBoundingClientRect().width - available) < 1;
     }''')
     overlap = []
-    for name, end in [('model','.model-list'), ('colour','.colour-list'),
+    for name, end in [('model','.model-picker'), ('colour','.colour-list'),
                       ('cards','.cards-panel .addon-options'), ('packs','.packs-panel .addon-options')]:
         jump(page, '.'+name+'-panel')
         page.wait_for_timeout(120)
@@ -59,8 +59,7 @@ def geometry(browser, width, height):
           const box = s=>document.querySelector(s).getBoundingClientRect();
           const gap = box('.'+name+'-panel').top - box('.gallery').bottom;
           const remaining = box('.order-actions').top - box(end).bottom;
-          const start = name==='model'?'.series-picker':end;
-          return [gap,box(start).top-box('.gallery').bottom,remaining].map(Math.round)
+          return [gap,box(end).top-box('.gallery').bottom,remaining].map(Math.round)
         }""", [name,end])
         if min(result[1:])<-2 or abs(result[0])>2:
             overlap.append((name,result))
@@ -107,6 +106,25 @@ def motion(browser, reduced):
     initial = sample()
     nav = page.locator('.gallery .slide-nav')
     expect(nav).to_be_visible()
+    # Rapid reversals must not move the model's document position, open a gap
+    # between the image and intro, or leave the phone one gesture behind.
+    trace = page.evaluate("""async()=>{
+      const box=s=>document.querySelector(s).getBoundingClientRect();
+      const photo=box('.gallery'), model=box('.model-panel').top+scrollY;
+      const start=photo.top+scrollY-box('.case-nav').height;
+      const range=photo.height-parseFloat(getComputedStyle(document.querySelector('.gallery')).minHeight);
+      const heights=[];
+      for(const t of [0,.25,.5,.75,1,.2,.95,.05,1,0]){
+        scrollTo({top:start+range*t,behavior:'instant'});
+        await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+        if(Math.abs(box('.model-panel').top+scrollY-model)>1) throw Error('Model moved');
+        if(Math.abs(box('.gallery').bottom-box('.phone-info').top)>1) throw Error('Gallery out of sync');
+        heights.push(box('[data-case]').height);
+      }
+      return heights;
+    }""")
+    assert all(a>b for a,b in zip(trace,trace[1:5])),trace
+    assert trace[7]>trace[5]>trace[6]>trace[8] and abs(trace[0]-trace[9])<.1, trace
     jump(page,'.phone-info')
     page.evaluate("scrollBy({top:document.querySelector('.phone-info').offsetHeight*.45,behavior:'instant'})")
     partway = sample()
@@ -115,7 +133,7 @@ def motion(browser, reduced):
     expect(nav).to_be_hidden()
     expect(page.locator('.steps input:checked')).to_have_count(0)
     expect(page.locator('.colour-panel input').first).to_be_disabled()
-    page.locator('[name=model][value="iPhone 17 Pro"]').tap()
+    page.locator('[data-model-picker]').select_option('iPhone 17 Pro')
     jump(page,'.colour-panel')
     colour = sample()
     assert initial[0]>partway[0]>model[0] and model==colour and model[2]==0,(initial,partway,model,colour)
@@ -166,7 +184,8 @@ def motion(browser, reduced):
     assert sample()==cards
     jump(page,'.config-controls > .phone-info')
     final=sample()
-    assert final==initial,(initial,final)
+    # WebKit and Chromium can round the scaled height and x by 1/64 CSS pixel.
+    assert all(abs(final[i]-initial[i])<.1 for i in (0,1)) and final[2]==initial[2],(initial,final)
     expect(nav).to_be_visible()
     expect(nav).to_have_css('opacity','1')
     print(browser.browser_type.name, 'reduced' if reduced else 'normal', 'case, cards, packs, reversal', initial,moving,cards,packs,recap)

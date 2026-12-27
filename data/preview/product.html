@@ -610,7 +610,14 @@
             </select>
             <div class="steps" hidden="" data-currency="HKD" data-preview-model="iPhone 17 Pro">
               <fieldset class="model-panel" data-panel="">
-                <legend>Model. <em>Choose your iPhone.</em></legend><div class="stock" data-stock-status="" role="status" aria-atomic="true" hidden="">
+                <legend>Model. <em>Choose your iPhone.</em></legend>
+                <label class="model-picker">
+                  <span>Model</span>
+                  <select data-model-picker="" aria-label="iPhone model">
+                    <option value="" disabled="" selected="">Choose your iPhone</option>
+                  </select>
+                </label>
+                <div class="stock" data-stock-status="" role="status" aria-atomic="true" hidden="">
                   <span></span><div class="stock-track" aria-hidden="true"></div>
                 </div>
                 <div class="series-picker" role="group" aria-label="iPhone series">
@@ -1324,6 +1331,7 @@
             <input type="hidden" name="properties[Card]" data-card-property="" disabled="">
             <a href="#shipping" class="shipping" aria-label="Ships same business day for orders before 4 pm Hong Kong time on business days. View delivery details."><span></span>Ships same business day <small class="phone-only">(order by 4 pm HKT)</small></a>
           </div>
+          <button class="btn inline-add" type="submit" data-inline-add="" hidden="">Add to Bag</button>
           <div class="case-wallet" data-product-wallet="" data-express="" hidden=""></div>
         </div>
       <input type="hidden" name="product-id" value="15710953341250"><input type="hidden" name="section-id" value="template--30296777556290__product"></form>

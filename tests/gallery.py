@@ -153,7 +153,10 @@ def check(browser, width, height):
     for field,value in [('model','iPhone 17 Pro'), ('colour','Deep Blue'), ('cards',1), ('packs',1)]:
         q(f'[name="{field}"][value="{value}"]').evaluate('el=>el.click()')
     expect(q('[name=add]')).to_be_enabled()
-    expect(q('.model-list label:has(:checked)')).not_to_have_css('box-shadow','none')
+    if mobile:
+        expect(q('[data-model-picker]')).to_have_value('iPhone 17 Pro')
+    else:
+        expect(q('.model-list label:has(:checked)')).not_to_have_css('box-shadow','none')
     expect(q('.steps legend')).to_have_text(['Model. Choose your iPhone.', 'Color. Pick your color.',
                                            'Cards. Choose your favorite.', 'Packs. Choose how many.'])
     expect(q('.specs')).to_be_visible()
@@ -184,9 +187,10 @@ def check(browser, width, height):
           return Math.abs(top-bottom)<1.5 && top>=7 && Math.abs(phone.left+phone.right-stage.left-stage.right)<2
             && Math.abs(phone.height/rect('.packshot').height-.94)<.01;
         }"""), (width,height,'mobile phone framing')
-        colour=q('.colour-panel').bounding_box()
-        cards=q('.cards-panel').bounding_box()
-        assert .85 < colour['height']/cards['height'] < .9, (width,colour,cards)
+        # The compact rows should wrap their controls without reserving empty space.
+        model,colour,cards = [q('.'+name+'-panel').bounding_box() for name in ('model','colour','cards')]
+        assert 44 <= model['height'] <= 90 and colour['height'] < cards['height']/2, (width,model,colour,cards)
+        assert abs(colour['y']+colour['height']-cards['y']) < 1
     expect(q('.order-intro p')).to_have_count(0)
     assert page.evaluate('document.documentElement.scrollWidth==innerWidth')
     for i in [1,2,3,0]:

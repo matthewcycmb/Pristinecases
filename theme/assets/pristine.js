@@ -156,15 +156,15 @@
   function setupMobileScene(gallery) {
     const stage = one('.packshot', gallery);
     const controls = one('.slide-nav', gallery);
-    let previous = -1, lastFold = -1, lastProgress = -1;
+    let previous = -1, lastScale = -1, lastProgress = -1;
     return (height, anchors) => {
       if (!height) {
         if (previous === -1) return;
         controls.hidden = false;
         controls.style.removeProperty('opacity');
-        gallery.style.removeProperty('--controls-space');
-        gallery.style.removeProperty('--fold');
-        previous = lastFold = lastProgress = -1;
+        gallery.style.removeProperty('--fold-ratio');
+        gallery.style.removeProperty('--scale-loss');
+        previous = lastScale = lastProgress = -1;
         stage.style.removeProperty('--pack');
         return;
       }
@@ -174,18 +174,21 @@
       const pinned = sticky ? parseFloat(style.minHeight) : height;
       const open = sticky ? parseFloat(style.maxHeight) : height;
       const line = pinned + top;
-      // The intro stays at the same document position. Its distance from the
-      // navigation gives a reversible transition without changing scrollY.
+      // The grid holds the intro steady. Use its position for the fallback on
+      // browsers without scroll timelines, and for the carousel controls.
       const range = open - pinned;
       const fractionClosed = range > 0 ? clamp01((open + top - anchors[0]) / range) : 0;
-      const fold = fractionClosed * range;
-      if (fold !== lastFold || fractionClosed !== lastProgress) {
+      // 18px of frame padding and 48px for the controls in the opening image.
+      const scaleLoss = range > 0 ? 1 - (pinned - 18) / (open - 66) : 0;
+      if (scaleLoss !== lastScale) {
+        gallery.style.setProperty('--scale-loss',String(scaleLoss));
+        lastScale = scaleLoss;
+      }
+      if (fractionClosed !== lastProgress) {
         const opacity = 1 - smooth(clamp01(fractionClosed / .46));
         controls.hidden = opacity === 0;
         controls.style.opacity = String(opacity);
-        gallery.style.setProperty('--controls-space', (1 - fractionClosed).toFixed(4));
-        gallery.style.setProperty('--fold',fold.toFixed(3)+'px');
-        lastFold = fold;
+        if (style.animationName !== 'fold-gallery') gallery.style.setProperty('--fold-ratio',String(fractionClosed));
         lastProgress = fractionClosed;
       }
       let i = 0;
@@ -423,7 +426,8 @@
     function goTo(i) {
       const target=sections[i];
       const summary=i===panels.length;
-      const control=summary ? one('.btn:not([hidden])',target) :
+      const picker=one('[data-model-picker]',target);
+      const control=picker?.offsetWidth ? picker : summary ? one('.btn:not([hidden])',target) :
         one('input:checked',target) || one('label:not([hidden]) input:enabled',target);
       control?.focus({preventScroll:true});
       target.scrollIntoView({block:summary?'end':mobile.matches?'start':'center',behavior:reducedMotion.matches?'instant':'smooth'});
@@ -520,6 +524,7 @@
     const panels = all('[data-panel]', steps);
     const stock = one('[data-stock-status]', steps);
     const submit = one('[name=add]', form);
+    const inlineAdd = one('[data-inline-add]', form);
     const wallet = one('[data-product-wallet]',form);
     const phoneProperty = one('[data-phone-property]',form);
     const switchLink = one('[data-market]', form);
@@ -536,6 +541,7 @@
     const cardProperty = one('[data-card-property]',form);
     const designs = all('[name=cards]',steps);
     const models = all('input[name=model]', steps);
+    const picker = one('[data-model-picker]',steps);
     const devices = new Map(JSON.parse(one('[data-phones]', form).textContent).map(d => [d.name,d]));
     const series = all('[data-series]', form);
     const colourList = one('.colour-list', form);
@@ -546,7 +552,10 @@
     const variablePrice = variants.some(v => v.cost !== minimum);
     let current, device, finish;
 
-    for (const radio of models) radio.disabled = !devices.has(radio.value);
+    for (const radio of models) {
+      radio.disabled = !devices.has(radio.value);
+      if (!radio.disabled) picker?.add(new Option(radio.value, radio.value));
+    }
     for (const btn of series) {
       const members = models.filter(r => !r.disabled && seriesOf(r.value) === btn.dataset.series);
       btn.hidden = !members.length;
@@ -631,6 +640,7 @@
     }
     function render(writeUrl) {
       const {model, colour, cards, packs} = form.elements;
+      if (picker) picker.value = model.value;
       const c = cards.value, p = packs.value;
       const design = designs.find(input => input.checked && input.dataset.name);
       const missing = [model.value,colour.value,c,p].findIndex(value=>!value);
@@ -673,6 +683,8 @@
         wallet.hidden = !available || document.body.dataset.viewport==='mobile';
         if (notifyWallet && !wallet.hidden) select.dispatchEvent(new Event('change',{bubbles:true}));
       }
+      // A valid case can be added from the summary even in a preview without a wallet.
+      if (inlineAdd) inlineAdd.hidden = !available;
       one('.configuration',form).hidden = !complete;
       one('[data-review-model]',form).textContent=model.value;
       one('[data-review-finish]',form).textContent=finish?.name || '';
@@ -755,7 +767,9 @@
       render(Boolean(old || saved));
     }
     steps.onchange = event => {
-      if (event.target.name==='model') {
+      // Keep one canonical fit for the variant, saved links and both layouts.
+      if (event.target===picker) form.elements.model.value=picker.value;
+      if (event.target===picker || event.target.name==='model') {
         clearChoices(true);
         showDevice(event.target.value);
       }
@@ -765,12 +779,22 @@
     form.onsubmit = e => {
       if (wallet && !wallet.hidden && wallet.contains(e.submitter)) return;
       e.preventDefault();
-      if (current && finish && !submit.disabled && !current.option.disabled && !market) {
+      if (current && finish && !cartBusy && !submit.disabled && !current.option.disabled && !market) {
         const line = {id:Number(current.option.value), quantity:1, properties:{'iPhone colour':finish.name}};
         if (!cardProperty.disabled) line.properties.Card = cardProperty.value;
         // A shopper may have changed their model while the cart was responding.
+        if (inlineAdd) {
+          inlineAdd.disabled = true;
+          inlineAdd.textContent = 'Adding…';
+        }
         cartRequest('add', {items:[line]}, one('[data-error]',form), submit)
-          .finally(()=>{ submit.disabled = select.disabled; });
+          .finally(()=>{
+            submit.disabled = select.disabled;
+            if (inlineAdd) {
+              inlineAdd.disabled = false;
+              inlineAdd.textContent = 'Add to Bag';
+            }
+          });
       }
     };
     // Liquid renders at most 250 variants initially. Fetch only the overflow
