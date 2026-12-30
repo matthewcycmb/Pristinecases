@@ -2,7 +2,7 @@
 Input files are sanitized theme bodies. No password or Shopify session is required to view the result.
 """
 from pathlib import Path
-import json,sys,base64,re,mimetypes,subprocess
+import json,sys,base64,re,mimetypes
 root=Path(__file__).resolve().parents[1]
 theme=root/'theme'
 assets=theme/'assets'
@@ -28,26 +28,20 @@ files={}
 for name in sorted(set(re.findall(r'asset://([\w.-]+)',''.join(pages.values())))):
     path=assets/name
     if path.suffix=='.svg':
-        if home and name=='pristine-lineup.svg':
-            svg=subprocess.check_output(['node',root/'scripts/lineup.mjs','--home'],text=True)
-            width=re.search(r'<svg [^>]*width="(\d+)"',svg).group(1)
-            pages['home']=re.sub(r'(<img class="hero-phone" [^>]*width=")\d+',r'\g<1>'+width,pages['home'])
-        else:
-            svg=path.read_text()
+        svg=path.read_text()
         files[name]=re.sub('data:image/webp;base64,[a-zA-Z0-9+/=]+','CARD_SOURCE',svg)
     else:
         mime=mimetypes.guess_type(name)[0]
         files[name]='data:'+mime+';base64,'+base64.b64encode(path.read_bytes()).decode('ascii')
 assert sum(n.startswith('iphone-') and n.endswith('.svg') for n in files)==71
-assert 'asset://pristine-lineup.svg' in pages['home'] and 'pristine-lineup.svg' in files
+for artwork in ('pristine-single.svg','pristine-lineup.svg'):
+    assert 'asset://'+artwork in pages['home'] and artwork in files
 data=dict(pages=pages,row=row,files=files,css='\n'.join((assets/n).read_text() for n in ['pristine.css','mobile.css','desktop.css']),script=(assets/'phone-scenes.js').read_text()+'\n'+(assets/'pristine.js').read_text())
 shell=(theme/'templates/index.mobile-preview.liquid').read_text()
 if compact:
     data['compact']=True
     data['script']+='\n'+(root/'scripts/compact-header.js').read_text()
     data['css']+='\n'+(root/'scripts/compact-header.css').read_text()
-if home:
-    data['css']+='\n'+(root/'scripts/home-preview.css').read_text()
 if compact or home:
     frame=(root/'scripts/compact-frame.css').read_text()
     title='Homepage preview' if home else 'Compact case preview'

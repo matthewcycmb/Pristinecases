@@ -37,7 +37,7 @@ Open `release/mobile-preview.html` in a browser. Its phone frame uses the theme 
 
 Open `release/Pristine-Compact-Mobile.html` to try the alternative layout. It opens with the full gallery, reviews, product title and starting price. Scroll down to see a pinned thumbnail, the current choices and the price. Tap the thumbnail to return to the gallery with your choices intact. This version runs locally and uses the full screen on a phone.
 
-Open `release/Pristine-Home-Mobile.html` to review the larger homepage on a phone or in the desktop simulator. This build also requires Node.js. It embeds its own arrangement of the three phones and leaves Shopify assets unchanged.
+Open `release/Pristine-Home-Mobile.html` to review the mobile homepage. It fills the screen on a phone and includes a phone simulator on desktop.
 
 ## Check the theme
 
@@ -83,7 +83,7 @@ Shopify stores both emails separately from the theme. Publishing the theme leave
 
 ## Update the catalogue
 
-- Edit `data/iphones.json` to change supported devices or finishes. Run `node scripts/phones.mjs` to regenerate the artwork. The homepage preloads `pristine-lineup.svg`, which combines the Deep Blue, Silver and Cosmic Orange cases in one image.
+- Edit `data/iphones.json` to change supported devices or finishes. Run `node scripts/phones.mjs` to regenerate the artwork. The homepage uses `pristine-single.svg` for one large silver case on phones and `pristine-lineup.svg` for three cases on desktop.
 - Run `python3 scripts/catalog.py` to regenerate the product CSV. Each of 16 models has 16 variants. Keep the SKU ending `-D0P0` through `-D3P3`. The number after D identifies a single design or zero for no card. P is the pack count from zero to three. Shopify controls prices and stock at checkout.
 - The builder loads the first 250 variants up front and requests the rest from `sections/case-variants.liquid`. Keep its page size in sync with `loadMoreBundles` in `assets/pristine.js`.
 - In **Online Store → Themes → Customize → Theme settings → Card designs**, set the name and full-card image for each design. All three slots initially use Jirachi ex. Changing the artwork or name does not require a CSV import. Keep the design numbers aligned with fulfilment. The same case and pack may be shared across several SKUs.

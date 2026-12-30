@@ -21,7 +21,8 @@
     {% endif %}
     <script data-store-js src="{{ 'pristine.js' | asset_url }}" defer></script>
     {% if request.page_type == 'index' %}
-      {{ 'pristine-lineup.svg' | asset_url | preload_tag: as: 'image' }}
+      <link rel="preload" as="image" href="{{ 'pristine-single.svg' | asset_url }}" media="(max-width:760px), (max-height:520px) and (pointer:coarse)" fetchpriority="high">
+      <link rel="preload" as="image" href="{{ 'pristine-lineup.svg' | asset_url }}" media="(min-width:761px) and (min-height:521px), (min-width:761px) and (pointer:fine)" fetchpriority="high">
       <script type="application/ld+json">
         {"@context":"https://schema.org","@type":"Organization","name":{{ shop.name | json }},"url":{{ request.origin | json }},"logo":{% if shop.brand.square_logo %}{{ shop.brand.square_logo | image_url: width: 512 | prepend: 'https:' | json }}{% else %}{{ 'pristine-wordmark.png' | asset_url | prepend: 'https:' | json }}{% endif %}}
       </script>

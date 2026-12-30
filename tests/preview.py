@@ -14,9 +14,10 @@ def check_home_sizes(page,q):
           return {size:[innerWidth,innerHeight].join(','),
                   fits:img.left>=-1 && img.right<=innerWidth+1 && price.bottom<=innerHeight+1,
                   spaced:img.top>box('.hero-copy').bottom && btn.top>img.bottom && price.top>btn.bottom,
-                  larger:img.height>=Math.min(innerWidth*.8,innerHeight*.40) && btn.width>innerWidth*.85};
+                  centered:Math.abs(img.left+img.right-innerWidth)<1 && Math.abs(btn.left+btn.right-innerWidth)<1,
+                  single:img.height>=innerHeight*.40 && Math.abs(img.height-2*img.width)<1 && btn.width<innerWidth*.4};
         }""")
-        assert layout==dict(size=size,fits=True,spaced=True,larger=True),(size,layout)
+        assert layout==dict(size=size,fits=True,spaced=True,centered=True,single=True),(size,layout)
     page.locator('#size').select_option('390,844')
     print('PASS homepage layout across',len(sizes),'phone sizes')
 
@@ -43,7 +44,7 @@ def suite(browser,offline,home=False):
         expect(q('#Main')).to_be_visible()
         assert q('body').evaluate('()=>[innerWidth,innerHeight]')==[390,844]
         expect(q('.hero img')).to_have_count(1)
-        expect(q('.hero-phone')).to_have_attribute('alt',re.compile('Deep Blue, Silver and Cosmic Orange'))
+        expect(q('.hero-phone')).to_have_attribute('alt','Clear Pristine phone case displaying a Jirachi ex card on iPhone 17 Pro')
         expect(q('#hero-heading')).to_have_text('Pristine Phone Case')
         expect(q('.hero-copy p')).to_have_text('Your favourite cards. On display.')
         expect(q('.hero-copy p')).to_have_css('color','rgb(29, 29, 31)')
@@ -57,6 +58,8 @@ def suite(browser,offline,home=False):
         assert q('.bundle-items button').evaluate_all("""els=>els.length===3 && els.every((el,i)=>
           i===0 || el.getBoundingClientRect().top>els[i-1].getBoundingClientRect().bottom)""")
         q('.hero img').evaluate_all('imgs=>Promise.all(imgs.map(i=>i.decode()))')
+        # WebKit can report an SVG's rendered dimensions rounded to whole pixels.
+        assert q('.hero-phone').evaluate('img=>img.naturalWidth>0 && Math.abs(img.naturalHeight-2*img.naturalWidth)<=1')
         if home:
             check_home_sizes(page,q)
         snap('home')

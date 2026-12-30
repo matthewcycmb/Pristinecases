@@ -5,9 +5,10 @@
     <h1 id="hero-heading">Pristine Phone Case</h1>
     <p><strong>{{ section.settings.line_one | escape }}</strong> <span>{{ section.settings.line_two | escape }}</span></p>
   </div>
-  <div class="hero-art">
-    <img class="hero-phone" src="{{ 'pristine-lineup.svg' | asset_url }}" alt="Jirachi ex cards in clear Pristine cases on Deep Blue, Silver and Cosmic Orange iPhone 17 Pro models" width="1680" height="1200" fetchpriority="high">
-  </div>
+  <picture class="hero-art">
+    <source media="(max-width:760px), (max-height:520px) and (pointer:coarse)" srcset="{{ 'pristine-single.svg' | asset_url }}" width="600" height="1200">
+    <img class="hero-phone" src="{{ 'pristine-lineup.svg' | asset_url }}" alt="Clear Pristine phone case displaying a Jirachi ex card on iPhone 17 Pro" width="1680" height="1200" fetchpriority="high">
+  </picture>
   <div class="hero-action">
     <a class="btn" href="{{ case_url }}">Buy</a>
     {% if item != blank %}<span class="starting-price">{% render 'starting-price', item: item, always_from: true %}</span>{% endif %}

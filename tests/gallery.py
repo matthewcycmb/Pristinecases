@@ -46,11 +46,14 @@ def check(browser, width, height):
     phone = q('.hero-phone')
     phone.evaluate('img=>img.decode()')
     expect(phone).to_have_css('filter','none')
-    assert phone.evaluate("""img=>{
+    assert phone.evaluate("""(img,mobile)=>{
       const r=img.getBoundingClientRect();
-      return new URL(img.currentSrc).pathname.endsWith('/pristine-lineup.svg')
-        && img.naturalWidth>0 && Math.abs(r.width-1.4*r.height)<1 && Math.abs(r.x+r.width/2-innerWidth/2)<1;
-    }""")
+      const ratio=mobile ? .5 : 1.4;
+      const file=mobile ? '/pristine-single.svg' : '/pristine-lineup.svg';
+      return new URL(img.currentSrc).pathname.endsWith(file)
+        && img.naturalHeight>0 && Math.abs(img.naturalWidth-img.naturalHeight*ratio)<=1.4
+        && Math.abs(r.width-ratio*r.height)<1 && Math.abs(r.x+r.width/2-innerWidth/2)<1;
+    }""",mobile), (width,height)
     expect(q('.site-head .wordmark,#Menu .wordmark,.community-link,#contact .kicker')).to_have_count(0)
     expect(q('#contact h2+p br')).to_have_count(1)
     expect(q('#hero-heading')).to_have_text('Pristine Phone Case')
@@ -59,10 +62,11 @@ def check(browser, width, height):
       const style=getComputedStyle(e);
       return Math.abs(parseFloat(style.letterSpacing)/parseFloat(style.fontSize)+.023)<.001 && e.clientHeight<1.1*parseFloat(style.lineHeight);
     }""")
-    assert phone.evaluate("""async img=>{
-      const source=await (await fetch(img.src)).text();
-      return source.split('href="#insert"').length===4 && source.split('data:image/webp').length===2;
-    }""")
+    assert phone.evaluate("""async (img,count)=>{
+      const source=await (await fetch(img.currentSrc)).text();
+      return source.split('href="#insert"').length-1===count && source.split('data:image/webp').length===2
+        && source.includes('id="silver-rounded"');
+    }""",1 if mobile else 3)
     headline = q('.hero-copy p')
     expect(headline).to_have_text('Your favourite cards. On display.')
     expect(headline.locator('strong')).to_have_text('Your favourite cards.')

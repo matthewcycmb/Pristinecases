@@ -149,10 +149,12 @@ html:has(.case-nav){--bar-height:calc(56px + env(safe-area-inset-top,0px));scrol
   .page-index #highlights-heading{color:CanvasText;background:none}
 }
 .hero-art{
-  grid-template-rows:minmax(0,1fr);width:100%;position:relative;display:grid;place-items:center;
+  display:block;width:100%;position:relative;
   margin:clamp(22px,3svh,34px) auto 0;height:min(52vw,720px)
 }
+/* Size against the final flex height, including height-only resizes in Safari. */
 .hero-phone{
+  position:absolute;inset:0;margin:auto;
   height:100%;width:auto;max-width:none;min-height:0;min-width:0;object-fit:contain;pointer-events:none
 }
 .hero-action{display:grid;justify-items:center;gap:10px}
@@ -680,6 +682,10 @@ footer{background:var(--soft);color:var(--ink);padding:32px 0 24px}
 @media(max-width:760px) and (orientation:portrait){
  /* The announcement and navigation take 96px above the hero. */
  .hero{max-height:calc(100svh - 96px)}
+ .hero-art{height:min(114vw,54svh,500px)}
+}
+@media(max-width:760px) and (orientation:portrait) and (min-height:566px) and (max-height:760px){
+ .hero{padding-block:clamp(18px,8svh - 22px,36px) clamp(16px,15svh - 76px,48px)}
 }
 @media(max-width:760px) and (max-height:565px) and (orientation:portrait){
  .hero{padding-block:14px 10px}

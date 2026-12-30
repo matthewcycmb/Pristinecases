@@ -60,11 +60,20 @@ def run(browser):
               if(q('.icon-heart,[data-save-case],[data-saved-link],[data-save-status]')) fails.push(['save control']);
               if(path==='/'){
                 for(const s of ['h1','.hero-copy p','.starting-price','.hero-action a']){fits(s);line(s)}
+                const img=q('.hero-phone');
+                await img.decode();
                 const r=rect('.hero-phone');
-                // The outer 3.5% of each side of the lineup SVG is transparent.
-                if (Math.abs(r.x+r.width/2-w/2)>1 || r.x+r.width*.035<-1 || r.right-r.width*.035>w+1 ||
-                    Math.abs(r.height*1.4-r.width)>1)
+                // All tested touch phones retain one silver case when rotated.
+                if (!new URL(img.currentSrc).pathname.endsWith('/pristine-single.svg') ||
+                    !img.naturalWidth || Math.abs(img.naturalHeight-2*img.naturalWidth)>1)
+                  fails.push(['phone source',img.currentSrc,img.naturalWidth,img.naturalHeight]);
+                if (Math.abs(r.x+r.width/2-w/2)>1 || r.x<-1 || r.right>w+1 || Math.abs(r.height-2*r.width)>1)
                   fails.push(['phone bounds',r.x,r.width,r.height]);
+                // The hero can shrink on short screens to keep the Buy button and price visible.
+                if (Math.abs(r.height-rect('.hero-art').height)>1)
+                  fails.push(['stale case height',r.height,rect('.hero-art').height]);
+                if (w<h && (r.height<h*.4-1 || r.height>Math.min(w*1.14,h*.54,500)+1))
+                  fails.push(['portrait case size',r.height]);
                 if (r.top<rect('.hero-copy').bottom-1 || r.bottom>rect('.hero-action').top+1)
                   fails.push(['phone overlap',r.top,r.bottom]);
                 if(w<h && rect('.starting-price').bottom>h+1) fails.push(['price below fold',rect('.starting-price').bottom]);
