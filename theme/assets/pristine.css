@@ -701,3 +701,149 @@ footer{background:var(--soft);color:var(--ink);padding:32px 0 24px}
  .case-nav{padding-inline:var(--side)}
  .order-actions{padding-inline:max(12px,var(--side))}
 }
+
+/* Keep the selected series on its grid track, even as the column resizes. */
+.model-panel .series-picker{position:relative;isolation:isolate}
+.model-panel .series-picker::before{
+  content:"";position:absolute;grid-area:1/1/2/2;inset:0;z-index:-1;pointer-events:none;
+  border-radius:9px;background:white;box-shadow:0 1px 5px #0002,0 0 0 1px #00000007;
+  transform:translateX(calc((100% + 2px) * var(--series-slot,0)))
+}
+.steps .model-panel .series-picker [aria-pressed=true]{background:transparent;box-shadow:none}
+.case-nav-links.tracked{position:relative}
+.case-nav-links.tracked a::after{content:none}
+.case-nav-links.tracked::before{
+  content:"";position:absolute;bottom:0;left:0;height:2px;width:1px;background:var(--ink);pointer-events:none;
+  transform-origin:left;transform:var(--link-line,scaleX(0))
+}
+@media(prefers-reduced-motion:no-preference){
+  .model-panel .series-picker::before,.case-nav-links.tracked::before{transition:transform 280ms var(--ease)}
+}
+@media(forced-colors:active){
+  .model-panel .series-picker [aria-pressed=true]{outline:2px solid Highlight}
+  .case-nav-links [aria-current]{text-decoration:underline}
+}
+/* Hold the arrows still as the announcement text changes. */
+@media(min-width:761px){.bulletin [aria-live]{min-width:26em}}
+.box-slides,.spotlight [data-carousel]{overflow-x:clip}
+
+/* Local feedback never moves the page or the sticky purchase bar. */
+@media(prefers-reduced-motion:no-preference){
+  :is(.btn,.case-nav-buy,.icon-btn,.purchase .order-actions button[name=add],.dot-button,.bag-sort,.undo-line button){
+    transition:scale 310ms cubic-bezier(.2,1.7,.35,1),background-color .18s,color .18s,opacity .2s,translate 240ms var(--ease)
+  }
+  :is(.btn,.case-nav-buy,.icon-btn,.dot-button,.bag-sort,.undo-line button):active:not(:disabled){
+    scale:.95;transition-duration:80ms
+  }
+  .purchase .order-actions button[name=add]:active:enabled{scale:.975;transition-duration:80ms}
+  /* Native dialog state changes immediately. CSS reverses from the current
+     position on close/reopen, including a rapid Escape or backdrop click. */
+  @supports (transition-behavior:allow-discrete){
+    :is(#Menu,#Search).drawer{
+      animation:none;transform:translateX(100%);
+      transition:transform 280ms var(--ease),display 280ms allow-discrete,overlay 280ms allow-discrete
+    }
+    #Menu.drawer{transform:translateX(-100%)}
+    :is(#Menu,#Search).drawer[open]{transform:none}
+    @starting-style{
+      #Menu.drawer[open]{transform:translateX(-100%)}
+      #Search.drawer[open]{transform:translateX(100%)}
+    }
+  }
+  @supports (interpolate-size:allow-keywords){
+    :is(.faq,.quality) details::details-content{
+      interpolate-size:allow-keywords;height:0;overflow:clip;
+      transition:height .22s var(--ease),content-visibility .22s allow-discrete
+    }
+    :is(.faq,.quality) details[open]::details-content{height:auto}
+  }
+}
+.specs strong:has(>span){position:relative;color:transparent}
+.specs strong>span{position:absolute;inset:0;color:var(--ink)}
+/* A single plus closes to a minus without changing the text baseline. */
+@media(forced-colors:none){
+  :is(.faq,.quality) details>summary::after{
+    content:"";width:16px;flex:none;height:20px;
+    background:linear-gradient(currentColor 0 0) center/15px 1.5px no-repeat,
+               linear-gradient(currentColor 0 0) center/1.5px 15px no-repeat;
+    transition:background-size 220ms var(--ease),rotate 240ms var(--ease)
+  }
+  :is(.faq,.quality) details[open]>summary::after{background-size:15px 1.5px,1.5px 0;rotate:180deg}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  :is(.hero-action,.how) .btn{translate:var(--pointer-x,0) var(--pointer-y,0)}
+  .how li{position:relative}
+  :is(.how li,.steps .option)::after{
+    content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+    background:radial-gradient(140px circle at var(--pointer-x,50%) var(--pointer-y,50%),#5b6b861c,transparent);
+    opacity:0;transition:opacity .25s
+  }
+  :is(.how li,.steps .option):hover::after{opacity:1}
+}
+@media(min-width:951px){
+  /* The search icon stays put. Its label opens into the empty space on the left. */
+  .utilities [data-open=Search]{display:flex;justify-content:flex-end;padding-right:12px;border-radius:25px}
+  .utilities [data-open=Search]::before{content:attr(aria-label);overflow:hidden;white-space:nowrap;opacity:0;transition:opacity .16s}
+  .utilities [data-open=Search]{transition:width 230ms var(--ease),background-color .18s,color .18s,scale .24s var(--ease)}
+  .utilities [data-open=Search]:is(:hover,:focus-visible){width:102px;background:var(--ink);color:white}
+  .utilities [data-open=Search]:is(:hover,:focus-visible)::before{opacity:1;margin-right:9px}
+}
+
+/* Expand the selected case or extra from its place in the grid. */
+.bundle-items [data-piece]{position:relative}
+.bundle-items [data-piece]::after{
+  content:"";position:absolute;right:14px;bottom:14px;width:34px;height:34px;border-radius:50%;
+  background:linear-gradient(currentColor 0 0) center/14px 1.5px no-repeat,
+    linear-gradient(currentColor 0 0) center/1.5px 14px no-repeat,#fff;
+  box-shadow:0 2px 10px #0001
+}
+.bundle-items .piece-active{opacity:0}
+dialog.piece-zoom{
+  width:min(580px,calc(100vw - 28px));max-width:none;max-height:94dvh;
+  background:transparent;overflow:visible;transition-property:opacity
+}
+dialog.piece-zoom[open]{opacity:1}
+.piece-sheet{position:relative;isolation:isolate;text-align:center;padding-top:48px}
+.piece-surface{position:absolute;inset:0;z-index:-1;background:var(--soft);border-radius:var(--radius)}
+.piece-zoom img{height:clamp(148px,94svh - 278px,430px);object-fit:contain;width:80%;margin:auto}
+.piece-copy{padding:16px clamp(16px,4vw,38px) 24px}
+.piece-copy h2{font-size:clamp(23px,4vw,32px)}
+.piece-copy p{max-width:42ch;margin:8px auto 18px;line-height:1.4;font-size:15px;text-wrap:pretty}
+.piece-copy .btn{border-radius:30px}
+@media(max-height:480px) and (orientation:landscape){
+  dialog.piece-zoom{width:min(800px,95vw)}
+  .piece-sheet{padding-top:0;display:grid;grid-template-columns:43% 57%;align-items:center}
+  .piece-zoom img{height:78svh}
+  .piece-copy{padding:52px 16px 16px}
+  .piece-copy h2{font-size:22px}
+  .piece-copy p{font-size:14px;margin:6px auto 14px}
+}
+
+/* Only multi-line bags have ordering controls. */
+.bag-order{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;letter-spacing:-.01em;color:var(--muted)}
+.bag-sort{display:flex;align-items:center;gap:6px;min-height:44px;padding-inline:6px;font-weight:550;color:var(--ink)}
+.bag-sort span{font-size:16px;width:15px}
+.bag-grip{position:absolute;top:44px;left:0;width:44px;height:44px;display:grid;place-items:center;color:var(--secondary);border-radius:12px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.bag-grip:before{content:"";width:14px;height:21px;background:radial-gradient(circle,currentColor 1.4px,transparent 1.8px) 0 0/7px 7px}
+.bag-grip:focus-visible,.bag-sort:focus-visible{outline-offset:-3px}
+.bag-grip:hover,.bag-grip:focus-visible{color:var(--ink)}
+.bag-row:has(.bag-grip){overflow-anchor:none}
+.bag-row.bag-dragging{background:#fff;border-radius:15px;box-shadow:0 7px 22px #0002;z-index:1;user-select:none;-webkit-user-select:none}
+.bag-dragging .bag-grip{cursor:grabbing}
+@media(max-width:760px){.bag-grip{top:26px}}
+.slide-bag .bag-row:has(.bag-grip){padding-top:24px}
+.slide-bag .bag-grip{top:0;left:clamp(15px,11.5vw - 22px,33px);padding-bottom:20px}
+.slide-bag .bag-grip:before{width:21px;height:14px}
+
+/* Keep the undo action separate from the submit form and its checkout lock. */
+.undo-line{
+  display:flex;align-items:center;justify-content:space-between;gap:20px;background:var(--ink);color:#fff;
+  font-size:14px;line-height:1.3;border-radius:14px;padding:2px 6px 2px 18px
+}
+.undo-line button{font-weight:600;padding:0 12px;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.undo-line button:focus-visible{outline:2px solid white;outline-offset:-4px;border-radius:12px}
+.drawer-content .undo-line{flex:none;margin-top:8px}
+.page-cart .undo-line{
+  position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:0;right:0;z-index:15;
+  margin:auto;width:min(340px,100% - 32px);box-shadow:0 8px 28px #0002
+}

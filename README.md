@@ -19,6 +19,8 @@ On mobile, **Add to Bag** brings up a confirmation from the bottom with the item
 
 **Before public launch**, follow the [owner checklist](LAUNCH.md). The password-protected design uses a labelled sample rating in the express checkout divider. Reset the divider to **OR** before opening the store. The product page calculates its rating from approved reviews.
 
+See the [motion guide](MOTION.md) for the 13 storefront interactions, keyboard controls and reduced motion support.
+
 ## 3D packaging preview
 
 The [standalone order viewer](mockup/README.md) builds to `release/pristine-order-3d.html` separately from the Shopify theme. Its iPhone 17e shell is an illustrative fit only. The catalogue still contains the 16 supported models.
@@ -56,6 +58,9 @@ python3 tests/parity.py
 python3 tests/gallery.py
 python3 tests/phone_scenes.py
 python3 tests/navigation.py
+python3 tests/feedback.py
+python3 tests/tabs_motion.py
+python3 tests/bag_motion.py
 python3 tests/case_nav.py
 python3 tests/selection.py
 python3 tests/drawer.py

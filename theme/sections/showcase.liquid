@@ -31,13 +31,24 @@
   <div class="bundle-items">
     {% assign pieces = 'clear|jirachi|booster' | split:'|' %}
     {% assign names = 'Pristine Phone Case|Jirachi ex card|Scarlet ex booster pack' | split:'|' %}
+    {% assign details = 'Slide a sleeved card into the clear window. Swap it whenever you want to show a different favourite.|Add one Jirachi ex card to your case or display a card from your collection.|Add one, two or three sealed Scarlet ex booster packs. Open them to find your next display card.' | split:'|' %}
     {% for piece in pieces %}
       {% assign asset = piece | append:'.webp' %}
-      <button data-zoom aria-label="Enlarge {{ names[forloop.index0] }}">
+      <button type="button" data-piece="{{ details[forloop.index0] | escape }}" aria-label="View {{ names[forloop.index0] }} details" aria-haspopup="dialog" aria-controls="Zoom">
         <img src="{{ asset | asset_url }}" width="440" height="440" alt="{{ names[forloop.index0] | escape }}" loading="lazy">
       </button>
     {% endfor %}
   </div>
+  <template data-piece-template>
+    <div class="piece-sheet">
+      <div class="piece-surface"></div>
+      <div class="piece-copy">
+        <h2 id="piece-title"></h2>
+        <p id="piece-description"></p>
+        <a class="btn" href="{% render 'case-url' %}">Build your case</a>
+      </div>
+    </div>
+  </template>
 </section>
 <section class="community section-space" aria-labelledby="community-heading" data-community>
   <div class="wrap title-block">

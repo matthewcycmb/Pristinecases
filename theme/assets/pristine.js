@@ -8,7 +8,7 @@
   const compact = matchMedia('(max-width:760px), (max-height:520px) and (orientation:landscape) and (pointer:coarse)');
   const motion = {duration: 340, easing: 'cubic-bezier(.22,.68,.24,1)'};
   function animateIn(el, from) {
-    if (!reducedMotion.matches && el?.animate) el.animate([from, {opacity: 1, transform: 'none'}], motion);
+    if (!reducedMotion.matches && el?.animate) return el.animate([from, {opacity: 1, transform: 'none'}], motion);
   }
   const carousels = new WeakMap();
 
@@ -46,7 +46,8 @@
     if (carousels.has(el)) return;
     const slides = all('[data-slide]', el);
     const dots = all('[data-index]', el);
-    let index = 0, displayed = 0, direction = 1;
+    let index = 0, displayed = 0, direction = 1, slideMotion;
+    const announcement = el.classList.contains('bulletin');
     const photos = el.matches('.gallery') && window.pristineGallery?.(el, reveal);
     function updateDots() {
       dots.forEach((dot, n) => dot.setAttribute('aria-pressed', String(n === index)));
@@ -59,13 +60,17 @@
         return;
       }
       if (displayed === index) return;
+      slideMotion?.cancel();
       slides[displayed].hidden = true;
       displayed = index;
       slides[index].hidden = false;
-      animateIn(slides[index], {opacity: 0.4, transform: 'translateX(' + direction * 12 + '%)'});
+      const offset = announcement ? direction * 18 + 'px' : direction * 10 + '%';
+      slideMotion = animateIn(slides[index], {opacity: .6, transform: 'translateX(' + offset + ')'});
     }
     function show(i) {
-      direction = i < index ? -1 : 1;
+      if (i === index) return;
+      // Keep the gesture's direction before wrapping last → first or first → last.
+      direction = Math.sign(i - index);
       index = (i + slides.length) % slides.length;
       updateDots();
       const image = one('img', slides[index]);
@@ -222,7 +227,60 @@
 
   // Reuse Shopify's cart section. Its line keys, price adjustments, quantities,
   // artwork and checkout form stay authoritative in both views.
-  function renderDrawer(bag, origin) {
+  function removalInfo(button) {
+    const row = button.closest('.bag-row');
+    if (!row?.dataset.restore) return;
+    const item = JSON.parse(row.dataset.restore);
+    // Liquid serializes line properties as pairs. The Ajax cart expects a map.
+    if (Array.isArray(item.properties)) item.properties = Object.fromEntries(item.properties);
+    const index = all('.bag-row',row.closest('[data-bag]')).indexOf(row);
+    return {item,index};
+  }
+
+  // A removal has already succeeded on Shopify. Undo is a real add, using
+  // the original variant and properties, never a client-side price edit.
+  function offerUndo(bag, removed) {
+    const note = document.createElement('div');
+    note.className = 'undo-line';
+    note.innerHTML = '<span role="status">Item removed</span><button type="button">Undo</button>';
+    const undo = one('button',note);
+    bag.prepend(note);
+    animateIn(note, {opacity:0,transform:'translateY(8px)'});
+    let timer;
+    const pause = () => clearTimeout(timer);
+    const start = () => {
+      pause();
+      timer = setTimeout(() => {
+        if (!note.isConnected || note.matches(':hover,:focus-within')) return;
+        note.remove();
+      }, 9000);
+    };
+    start();
+    note.onpointerenter = undo.onfocus = pause;
+    note.onpointerleave = undo.onblur = start;
+    undo.onclick = async () => {
+      if (cartBusy) return;
+      pause();
+      await cartRequest('add',{items:[removed.item]},one('[data-bag-error]',bag),undo,removed);
+      // If the connection failed after submission, a retry could duplicate
+      // the line. Let the shopper check the bag before another mutation.
+      note.remove();
+    };
+  }
+
+  function bagMotion(bag, change) {
+    setupBagOrder(bag, change?.restore);
+    if (change?.removed) offerUndo(bag, change.removed);
+    if (!change?.restore) return;
+    const control = all('[data-quantity]',bag).find(el=>el.dataset.key===change.restore.key);
+    if (!control) return;
+    const row = control.closest('.bag-row');
+    row.scrollIntoView({block:'nearest',behavior:'instant'});
+    control.focus({preventScroll:true});
+    animateIn(row,{transform:'translateY(-16px) scale(.97)',opacity:0});
+  }
+
+  function renderDrawer(bag, origin, change) {
     const form = one('#CartForm',bag);
     const previous = one('.drawer-items',drawer);
     const offset = previous?.scrollTop || 0;
@@ -242,31 +300,33 @@
     const error = one('[data-bag-error]',bag);
     bag.replaceChildren(body,error);
     drawerContent.replaceChildren(bag);
+    bagMotion(bag, change);
     one('.drawer-full',drawer).hidden = !form;
     const status = one('[data-drawer-status]',drawer);
     status.textContent = form ? bag.dataset.bag + ' in bag. ' + one('[data-amount]',bag).textContent : 'Your bag is empty.';
-    if (!origin) return;
+    if (!origin || change?.restore) return;
     if (form) one('.drawer-items',bag).scrollTop=offset;
     const focus = all('[data-quantity]',bag).find(el=>el.dataset.key===origin.dataset.key);
     (focus || one('[data-close]',drawer)).focus({preventScroll:true});
   }
 
-  function updateBag(html, origin) {
+  function updateBag(html, origin, change) {
     const next = html && one('[data-bag]', new DOMParser().parseFromString(html, 'text/html'));
     if (!next) { goToBag(); return; }
     updateCount(next.dataset.bag);
     if (drawer && (drawer.open || origin?.closest('#BagDrawer'))) {
-      renderDrawer(next,origin);
+      renderDrawer(next,origin,change);
       return;
     }
     if (document.body.dataset.viewport==='mobile') {
       all('[data-express]',next).forEach(n=>n.remove());
     }
     one('[data-bag]').replaceWith(next);
+    bagMotion(next, change);
     setupTrustBox(next);
     refreshDelivery();
     if (one('[data-express]',next)) window.Shopify?.PaymentButton?.init?.();
-    if (!origin) return;
+    if (!origin || change?.restore) return;
     const focusTarget = origin.matches('[data-quantity]') && all('[data-quantity]',next).find(n=>n.dataset.key===origin.dataset.key) || one('[data-bag-title]',next);
     if (focusTarget) focusTarget.focus({preventScroll:true});
   }
@@ -338,7 +398,7 @@
       if (!cartBusy) showBag();
     },true);
   }
-  async function cartRequest(action, payload, errorEl, button) {
+  async function cartRequest(action, payload, errorEl, button, undo) {
     if (cartBusy) return;
     cartBusy = true;
     cartRevision++;
@@ -346,11 +406,12 @@
     const disabled = button.disabled;
     button.setAttribute('aria-busy', 'true');
     if ('disabled' in button) button.disabled = true;
-    const resume = pauseCheckout(button.closest('#CartForm'));
+    const resume = pauseCheckout(undo ? one('#CartForm',button.closest('[data-bag]')) : button.closest('#CartForm'));
     const label = one('[data-add-label]', button);
     if (label) label.textContent = 'Adding…';
     const retry = 'We couldn’t update your bag. Check your bag before you try again.';
     try {
+      const removed = action === 'change' && payload.quantity === 0 ? removalInfo(button) : null;
       const result = await fetch(root + 'cart/' + action + '.js', {
         method: 'POST',
         headers: {'Content-Type':'application/json', Accept:'application/json'},
@@ -362,8 +423,9 @@
         errorEl.hidden = false;
         return;
       }
-      if (action === 'add') { await showBag(data.sections?.bag, data.items?.[0]?.key ?? data.key); return; }
-      updateBag(data.sections?.bag,button);
+      const key = data.items?.[0]?.key ?? data.key;
+      if (action === 'add' && !undo) { await showBag(data.sections?.bag, key); return; }
+      updateBag(data.sections?.bag,button,{removed,restore:undo && {key,index:undo.index}});
     } catch {
       errorEl.textContent = retry;
       errorEl.hidden = false;
@@ -546,6 +608,10 @@
         render(true);
       };
     }
+    const visibleSeries = series.filter(btn => !btn.hidden);
+    const seriesPicker = one('.series-picker',steps);
+    const modelList = one('.model-list',steps);
+    let seriesSlot = -1, modelMotion;
 
     // Only the model, transparent shell and bundle determine the SKU.
     // A phone finish belongs to one device, and travels with that cart line.
@@ -560,10 +626,20 @@
       if (!next || device === next) return;
       device = next;
       const active = seriesOf(value);
-      series.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.series === active)));
-      models.forEach(r => {
-        r.parentElement.hidden = r.disabled || seriesOf(r.value) !== active;
-      });
+      const slot = visibleSeries.findIndex(btn => btn.dataset.series === active);
+      if (slot !== seriesSlot) {
+        series.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.series === active)));
+        seriesPicker.style.setProperty('--series-slot',String(slot));
+        models.forEach(r => {
+          r.parentElement.hidden = r.disabled || seriesOf(r.value) !== active;
+        });
+        modelMotion?.cancel();
+        if (seriesSlot >= 0 && !compact.matches) {
+          const offset = slot > seriesSlot ? '18px' : '-18px';
+          modelMotion = animateIn(modelList, {opacity:.6, transform:'translateX(' + offset + ')'});
+        }
+        seriesSlot = slot;
+      }
       colourList.replaceChildren(...device.colors.map(c => {
         const label = document.createElement('label');
         label.className = 'colour-choice';
@@ -1016,12 +1092,19 @@
   function setupCaseNav(bar) {
     const header = one('.site-head');
     const links = all('[data-section]',bar);
+    const row = one('.case-nav-links',bar);
+    row.classList.add('tracked');
     let active = links[0], targets;
+    function underline() {
+      const x = active.offsetLeft, width = active.offsetWidth;
+      row.style.setProperty('--link-line', 'translateX(' + x + 'px) scaleX(' + width + ')');
+    }
     const measure = () => {
       // Anchor the outgoing controls at the same edge as the gallery, even
       // when the announcement wraps or Safari changes the safe area.
       if (compact.matches) header.style.setProperty('--head-height', header.offsetHeight+'px');
       targets = links.filter(a => a.offsetWidth).map(a => [a, one(a.hash)]).filter(([, section]) => section);
+      underline();
     };
     measure();
     const update = () => {
@@ -1041,12 +1124,14 @@
         active.removeAttribute('aria-current');
         current.setAttribute('aria-current','location');
         active = current;
+        underline();
       }
     };
     if ('ResizeObserver' in window) {
       const observer = new ResizeObserver(() => { measure(); update(); });
       observer.observe(bar);
       observer.observe(header);
+      observer.observe(row);
     } else window.addEventListener('resize', measure);
     onFrame(bar,update);
   }
@@ -1070,7 +1155,330 @@
     update();
   }
 
+  // Keep pointer effects local to the hovered control. Never follow a scroll.
+  const precisePointer = matchMedia('(hover:hover) and (pointer:fine)');
+  function setupFeedback(scope) {
+    all('.hero-action .btn, .how .btn, .steps .option, .how li', scope).forEach(el => {
+      const magnet = el.matches('.btn');
+      let frame = 0, x, y;
+      function clear() {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        el.style.removeProperty('--pointer-x');
+        el.style.removeProperty('--pointer-y');
+      }
+      el.addEventListener('pointermove', event => {
+        if (!precisePointer.matches || reducedMotion.matches || event.pointerType === 'touch') return;
+        x = event.clientX;
+        y = event.clientY;
+        if (frame) return;
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          const rect = el.getBoundingClientRect();
+          let dx = x - rect.left, dy = y - rect.top;
+          if (magnet) {
+            dx = (dx / rect.width - .5) * 9;
+            dy = (dy / rect.height - .5) * 6;
+          }
+          el.style.setProperty('--pointer-x', dx.toFixed(1) + 'px');
+          el.style.setProperty('--pointer-y', dy.toFixed(1) + 'px');
+        });
+      });
+      el.addEventListener('pointerleave',clear);
+      el.addEventListener('pointercancel',clear);
+    });
+  }
+
+  // Only count up product facts. Keep the real text accessible throughout.
+  function setupCounters(scope) {
+    const facts = all('.specs strong',scope);
+    if (!facts.length || !window.IntersectionObserver || reducedMotion.matches) return;
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const fact = entry.target;
+        observer.unobserve(fact);
+        const end = Number(fact.textContent);
+        if (!Number.isInteger(end) || end <= 0 || reducedMotion.matches) continue;
+        const display = document.createElement('span');
+        display.setAttribute('aria-hidden','true');
+        fact.append(display);
+        const start = performance.now();
+        function tick(now) {
+          const progress = clamp01((now - start) / 580);
+          if (progress === 1 || reducedMotion.matches || !fact.isConnected) {
+            display.remove();
+            return;
+          }
+          const value = String(Math.round(end * (1 - (1-progress)**3)));
+          if (display.textContent !== value) display.textContent = value;
+          requestAnimationFrame(tick);
+        }
+        tick(start);
+      }
+    }, {threshold:.5});
+    facts.forEach(el => observer.observe(el));
+    facts[0].closest('.shopify-section')?.addEventListener('shopify:section:unload',() => observer.disconnect(),{once:true});
+  }
+
+  function setupExpandingCards(scope) {
+    const dialog = one('#Zoom');
+    if (!dialog) return;
+    all('.bundle [data-piece]', scope).forEach(tile => {
+      tile.onclick = () => {
+        if (dialog.open) return;
+        const source = one('img', tile);
+        const photo = one('img', dialog);
+        const close = one('[data-close]', dialog);
+        const sheet = one('[data-piece-template]', tile.closest('.bundle')).content.firstElementChild.cloneNode(true);
+        const surface = one('.piece-surface', sheet);
+        const copy = one('.piece-copy', sheet);
+        one('h2', copy).textContent = source.alt;
+        one('p', copy).textContent = tile.dataset.piece;
+        photo.loading = 'eager';
+        photo.src = source.currentSrc || source.src;
+        photo.alt = source.alt;
+        sheet.prepend(close, photo);
+        dialog.append(sheet);
+        dialog.setAttribute('aria-labelledby', 'piece-title');
+        dialog.setAttribute('aria-describedby', 'piece-description');
+        dialog.classList.add('piece-zoom');
+        tile.focus({preventScroll: true});
+        dialog.showModal();
+        tile.classList.add('piece-active');
+
+        // Scale the surface and the contained artwork separately so the card never stretches.
+        function move(from, to, image = false) {
+          const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+          const dx = a.left - b.left + (a.width - b.width) / 2;
+          const dy = a.top - b.top + (a.height - b.height) / 2;
+          const fit = r => Math.min(r.width / (source.naturalWidth || 1), r.height / (source.naturalHeight || 1));
+          const scale = image ? fit(a) / fit(b) : [a.width / b.width, a.height / b.height];
+          return 'translate(' + dx + 'px,' + dy + 'px) scale(' + scale + ')';
+        }
+        function animate(direction) {
+          if (reducedMotion.matches || !sheet.animate) return [];
+          const timing = {...motion, direction, fill: 'both'};
+          const panel = move(tile, sheet), art = move(source, photo, true);
+          return [
+            surface.animate([{transform: panel}, {transform: 'none'}], timing),
+            photo.animate([{transform: art}, {transform: 'none'}], timing),
+            copy.animate([{opacity: 0, transform: 'translateY(10px)'}, {opacity: 0, transform: 'translateY(10px)', offset: .32}, {opacity: 1, transform: 'none'}], timing),
+            close.animate([{opacity: 0}, {opacity: 1}], timing)
+          ];
+        }
+        let moves = animate('normal'), closing = false;
+        function finish() {
+          if (!sheet.isConnected) return;
+          dialog.close();
+          // The native close event can arrive after the next tile has opened.
+          cleanup();
+        }
+        function collapse(event) {
+          if (event.type === 'click' && event.target.closest('a')) return finish();
+          if (event.type === 'click' && event.target !== dialog && !close.contains(event.target)) return;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          // Escape before the first paint has no visible distance to reverse.
+          if (closing || !moves[0]?.currentTime || reducedMotion.matches || document.hidden) return finish();
+          closing = true;
+          if (moves[0].playState === 'running') {
+            moves.forEach(animation => animation.reverse());
+          } else {
+            // Re-measure after a phone rotation or a change in browser chrome.
+            moves.forEach(animation => animation.cancel());
+            moves = animate('reverse');
+          }
+          moves[0].finished.then(finish, finish);
+        }
+        function cleanup() {
+          if (dialog.open || !sheet.isConnected) return;
+          dialog.removeEventListener('close', cleanup);
+          dialog.removeEventListener('click', collapse, true);
+          dialog.removeEventListener('cancel', collapse);
+          moves.forEach(animation => animation.cancel());
+          tile.classList.remove('piece-active');
+          dialog.classList.remove('piece-zoom');
+          dialog.removeAttribute('aria-labelledby');
+          dialog.removeAttribute('aria-describedby');
+          dialog.replaceChildren(close, photo);
+        }
+        dialog.addEventListener('click', collapse, true);
+        dialog.addEventListener('cancel', collapse);
+        dialog.addEventListener('close', cleanup);
+      };
+    });
+  }
+
+  // This is a display preference only. Cart mutations always use Shopify's line keys.
+  let bagOrder = [];
+  function setupBagOrder(bag, restore) {
+    if (!bag || one('.bag-order', bag)) return;
+    const rows = all('.bag-row', bag);
+    const key = row => one('[data-quantity]', row).dataset.key;
+    const save = () => {
+      bagOrder = rows.map(key);
+      try { sessionStorage.setItem('pristine:bag-order', JSON.stringify(bagOrder)); } catch {}
+    };
+    if (!rows.length) { save(); return; }
+    if (rows.length < 2) return;
+    try {
+      const previous = JSON.parse(sessionStorage.getItem('pristine:bag-order'));
+      if (Array.isArray(previous)) bagOrder = previous;
+    } catch {} // Storage may be unavailable in a local file preview.
+    const bar = document.createElement('div');
+    bar.className = 'bag-order';
+    bar.innerHTML = '<span>Drag to reorder</span><button class="bag-sort" type="button">Sort by price <span aria-hidden="true">↕</span></button><span class="visually-hidden" role="status"></span>';
+    rows[0].before(bar);
+    const sort = one('.bag-sort', bar);
+    const status = one('[role=status]', bar);
+    const price = row => Number(one('[data-unit-price]', row).textContent.replace(/[^\d.]/g, ''));
+    rows.sort((a,b) => bagOrder.indexOf(key(a)) - bagOrder.indexOf(key(b)));
+    const restored = restore ? rows.findIndex(row => key(row) === restore.key) : -1;
+    if (restored >= 0) rows.splice(restore.index, 0, ...rows.splice(restored, 1));
+    bar.after(...rows);
+    if (restore || bagOrder.length) save();
+
+    const flips = new WeakMap();
+    const tops = () => rows.map(row => [row, row.getBoundingClientRect().top]);
+    function settle(before, held) {
+      before.forEach(([row]) => flips.get(row)?.cancel());
+      if (reducedMotion.matches) return;
+      const changes = before.map(([row, y]) => [row, y - row.getBoundingClientRect().top]);
+      for (const [row, dy] of changes) {
+        if (row === held || !dy || !row.animate) continue;
+        flips.set(row, row.animate([{transform:'translateY(' + dy + 'px)'}, {transform:'none'}],
+          {duration:240, easing:'cubic-bezier(.2,.7,.25,1)'}));
+      }
+    }
+    function move(row, to, held = false) {
+      const from = rows.indexOf(row);
+      if (from === to || !rows[to]) return;
+      const before = tops();
+      // Move siblings around the handle so it retains focus and pointer capture.
+      if (from < to) row.before(...rows.slice(from+1, to+1));
+      else row.after(...rows.slice(to, from));
+      rows.splice(from, 1);
+      rows.splice(to, 0, row);
+      settle(before, held && row);
+    }
+    function placed(row) {
+      save();
+      one('span', sort).textContent = '↕';
+      status.textContent = 'Item moved to position ' + (rows.indexOf(row)+1) + ' of ' + rows.length + '.';
+    }
+    sort.disabled = rows.every(row => price(row) === price(rows[0]));
+    sort.onclick = () => {
+      const before = tops();
+      const asc = rows.some((row, i) => i && price(rows[i-1]) > price(row));
+      rows.sort((a,b) => asc ? price(a) - price(b) : price(b) - price(a));
+      bar.after(...rows);
+      settle(before);
+      save();
+      one('span', sort).textContent = asc ? '↑' : '↓';
+      status.textContent = asc ? 'Sorted by price, low to high.' : 'Sorted by price, high to low.';
+    };
+
+    const pane = bar.closest('.drawer-items');
+    const scroller = pane || document.scrollingElement;
+    let drag, frame;
+    function track() {
+      frame = 0;
+      const {row, y, top, start, scroll} = drag;
+      if (!row.isConnected) { finish(true); return; }
+      const bounds = pane ? pane.getBoundingClientRect() : {top:0, bottom:innerHeight};
+      const speed = Math.max(0, y-bounds.bottom+48) - Math.max(0, bounds.top+48-y);
+      const last = rows[rows.length-1];
+      const end = last.offsetTop + last.offsetHeight;
+      if (speed && (speed < 0 ? rows[0].getBoundingClientRect().top < bounds.top : last.getBoundingClientRect().bottom > bounds.bottom)) {
+        const old = scroller.scrollTop;
+        scroller.scrollBy({top:Math.sign(speed)*Math.min(12, Math.ceil(Math.abs(speed)/4)), behavior:'instant'});
+        if (old !== scroller.scrollTop) frame = requestAnimationFrame(track);
+      }
+      const height = row.offsetHeight;
+      const target = Math.min(end-height, Math.max(rows[0].offsetTop, top+y-start+scroller.scrollTop-scroll));
+      let i = rows.indexOf(row);
+      const middle = r => r.offsetTop + r.offsetHeight/2;
+      if (target > row.offsetTop) {
+        while (rows[i+1] && target+height > middle(rows[i+1])) i++;
+      } else {
+        while (rows[i-1] && target < middle(rows[i-1])) i--;
+      }
+      move(row, i, true);
+      row.style.transform = 'translateY(' + (target - row.offsetTop) + 'px)';
+    }
+    function finish(cancel) {
+      if (!drag) return;
+      const {row, index, grip, id} = drag;
+      drag = null;
+      cancelAnimationFrame(frame);
+      document.removeEventListener('keydown', escape, true);
+      frame = 0;
+      if (grip.hasPointerCapture(id)) grip.releasePointerCapture(id);
+      const before = tops();
+      row.classList.remove('bag-dragging');
+      row.style.removeProperty('transform');
+      if (cancel && rows[index] !== row) move(row, index);
+      settle(before);
+      if (!cancel && rows[index] !== row) placed(row);
+    }
+    function escape(event) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      finish(true);
+    }
+    for (const row of rows) {
+      const grip = document.createElement('button');
+      grip.type = 'button';
+      grip.className = 'bag-grip';
+      grip.title = 'Drag or use the up and down arrow keys to reorder';
+      grip.setAttribute('aria-label', 'Reorder ' + (one('.line-summary', row) || one('.line-link', row)).textContent.trim() + '. ' + grip.title);
+      grip.setAttribute('aria-keyshortcuts','ArrowUp ArrowDown');
+      row.prepend(grip);
+      grip.onkeydown = e => {
+        if (drag || !['ArrowUp','ArrowDown'].includes(e.key)) return;
+        e.preventDefault();
+        const i = rows.indexOf(row) + (e.key === 'ArrowUp' ? -1 : 1);
+        if (!rows[i]) return;
+        move(row, i);
+        placed(row);
+        const reveal = () => {
+          if (document.activeElement === grip) grip.scrollIntoView({block:'nearest',behavior:'instant'});
+        };
+        const flip = flips.get(row);
+        if (flip?.playState === 'running') flip.finished.then(reveal, () => {});
+        else reveal();
+      };
+      grip.onpointerdown = e => {
+        if (drag || e.button !== 0 || !e.isPrimary) return;
+        grip.setPointerCapture(e.pointerId);
+        drag = {row, grip, id:e.pointerId, index:rows.indexOf(row), top:row.offsetTop,
+          start:e.clientY, y:e.clientY, scroll:scroller.scrollTop};
+        document.addEventListener('keydown', escape, true);
+      };
+      grip.onpointermove = e => {
+        if (drag?.id !== e.pointerId) return;
+        drag.y = e.clientY;
+        if (!row.classList.contains('bag-dragging') && Math.abs(drag.y - drag.start) > 4) {
+          flips.get(row)?.cancel();
+          row.classList.add('bag-dragging');
+        }
+        if (!frame && row.classList.contains('bag-dragging')) frame = requestAnimationFrame(track);
+      };
+      grip.onpointerup = e => {
+        if (drag?.id !== e.pointerId) return;
+        if (frame) { cancelAnimationFrame(frame); track(); }
+        finish(false);
+      };
+      grip.onlostpointercapture = grip.onpointercancel = e => { if (drag?.id === e.pointerId) finish(true); };
+    }
+  }
+
   function init(scope) {
+    setupCounters(scope);
+    setupExpandingCards(scope);
+    all('[data-bag]',scope).forEach(bag=>setupBagOrder(bag));
     refreshDelivery();
     setupTrustBox(scope);
     all('.faq',scope).forEach(setupFAQ);
@@ -1078,6 +1486,7 @@
     all('[data-community]',scope).forEach(setupCommunity);
     all('[data-carousel]', scope).forEach(setupCarousel);
     all('[data-builder]', scope).forEach(setupBuilder);
+    setupFeedback(scope);
     all('.review-list', scope).forEach(setupReviews);
     all('.reviews', scope).forEach(setupReviewControls);
     all('.lookbook', scope).forEach(rail => {

@@ -25,7 +25,11 @@
             {%- assign item_link = item_link | append: '&phone_colour=' | append: encoded -%}
           {% endif %}
         {% endif %}
-        <article class="bag-row">
+        {%- capture restore -%}
+          {"id":{{ item.variant_id | json }},"quantity":{{ item.quantity | json }},"properties":{{ item.properties | json }}
+          {%- if item.selling_plan_allocation -%},"selling_plan":{{ item.selling_plan_allocation.selling_plan.id | json }}{%- endif -%}}
+        {%- endcapture -%}
+        <article class="bag-row" data-restore="{{ restore | strip | escape }}">
           <a href="{{ item_link | escape }}" class="cart-image">
             {% if is_case %}
               {% capture case_photo %}{% render 'variant-image', variant: item.variant, finish: phone_colour %}{% endcapture %}

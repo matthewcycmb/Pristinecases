@@ -19,6 +19,7 @@
   const resources = s=>s.replace(/asset:\/\/([\w.-]+)/g,(_,file)=>assets[file]);
   const pages = Object.fromEntries(Object.entries(data.pages).map(([key,text])=>[key,resources(text)]));
   const cart = [];
+  const removed = new Map();
   const subtotal = () => cart.reduce((sum,line)=>sum+line.quantity*line.price,0);
   const count = () => cart.reduce((sum,line)=>sum+line.quantity,0);
   const money = amount => 'HK$'+(amount/100).toLocaleString('en-HK',{minimumFractionDigits:2, maximumFractionDigits:2});
@@ -28,6 +29,8 @@
     const sample = bag.querySelector('.bag-row');
     for (const line of cart) {
       const item = sample.cloneNode(true);
+      item.dataset.restore=JSON.stringify({id:line.id, quantity:line.quantity,
+        properties:{'iPhone colour':line.colour,Card:line.card}});
       const link=builder+'?variant='+line.id+'&phone_colour='+encodeURIComponent(line.colour);
       item.querySelectorAll('a:not([data-change])').forEach(a=>a.setAttribute('href',link));
       const photo=item.querySelector('img');
@@ -105,18 +108,22 @@
           const key=entry.id+'-'+colour;
           items=[{key}];
           const existing=cart.find(item=>item.key===key);
-          if (existing) existing.quantity++;
+          if (existing) existing.quantity+=entry.quantity;
+          else if (removed.has(key)) {
+            cart.push({...removed.get(key),quantity:entry.quantity});
+            removed.delete(key);
+          }
           else {
             const opt=doc.querySelector('#CaseForm option:checked');
             const img=doc.querySelector('[data-case]');
-            cart.push({key,colour,id:entry.id,quantity:1,model:opt.dataset.model,
+            cart.push({key,colour,id:entry.id,quantity:entry.quantity,model:opt.dataset.model,
               card:entry.properties.Card,art:doc.querySelector('[data-insert]').src,
               bundle:opt.dataset.bundle,price:Number(opt.dataset.cost),src:img.src,alt:img.alt});
           }
         } else if (path==='/cart/change.js') {
           const idx=cart.findIndex(item=>item.key===body.id);
           if (idx!==-1) {
-            if (body.quantity===0) cart.splice(idx,1);
+            if (body.quantity===0) removed.set(body.id,cart.splice(idx,1)[0]);
             else cart[idx].quantity=body.quantity;
           }
         } else throw new Error('Open the live preview to use this service.');

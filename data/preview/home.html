@@ -215,21 +215,31 @@
 
 
 
-      <button data-zoom="" aria-label="Enlarge Pristine Phone Case">
+      <button type="button" data-piece="Slide a sleeved card into the clear window. Swap it whenever you want to show a different favourite." aria-label="View Pristine Phone Case details" aria-haspopup="dialog" aria-controls="Zoom">
         <img src="asset://clear.webp" width="440" height="440" alt="Pristine Phone Case" loading="lazy">
       </button>
 
 
-      <button data-zoom="" aria-label="Enlarge Jirachi ex card">
+      <button type="button" data-piece="Add one Jirachi ex card to your case or display a card from your collection." aria-label="View Jirachi ex card details" aria-haspopup="dialog" aria-controls="Zoom">
         <img src="asset://jirachi.webp" width="440" height="440" alt="Jirachi ex card" loading="lazy">
       </button>
 
 
-      <button data-zoom="" aria-label="Enlarge Scarlet ex booster pack">
+      <button type="button" data-piece="Add one, two or three sealed Scarlet ex booster packs. Open them to find your next display card." aria-label="View Scarlet ex booster pack details" aria-haspopup="dialog" aria-controls="Zoom">
         <img src="asset://booster.webp" width="440" height="440" alt="Scarlet ex booster pack" loading="lazy">
       </button>
 
   </div>
+  <template data-piece-template>
+    <div class="piece-sheet">
+      <div class="piece-surface"></div>
+      <div class="piece-copy">
+        <h2 id="piece-title"></h2>
+        <p id="piece-description"></p>
+        <a class="btn" href="/products/pristine-pokemon-iphone-case">Build your case</a>
+      </div>
+    </div>
+  </template>
 </section>
 <section class="community section-space" aria-labelledby="community-heading" data-community="">
   <div class="wrap title-block">
