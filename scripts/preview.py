@@ -2,12 +2,15 @@
 Input files are sanitized theme bodies. No password or Shopify session is required to view the result.
 """
 from pathlib import Path
-import json,sys,base64,re,mimetypes
+import json,sys,base64,re,mimetypes,subprocess
 root=Path(__file__).resolve().parents[1]
 theme=root/'theme'
 assets=theme/'assets'
 source=Path(sys.argv[1])
 compact='--compact' in sys.argv[2:]
+home='--home' in sys.argv[2:]
+if compact and home:
+    raise SystemExit('Build --home and --compact separately.')
 def read(name):
     data=(source/(name+'.html')).read_text()
     # Drop Shopify search tracking but retain links into the product page.
@@ -25,7 +28,12 @@ files={}
 for name in sorted(set(re.findall(r'asset://([\w.-]+)',''.join(pages.values())))):
     path=assets/name
     if path.suffix=='.svg':
-        svg=path.read_text()
+        if home and name=='pristine-lineup.svg':
+            svg=subprocess.check_output(['node',root/'scripts/lineup.mjs','--home'],text=True)
+            width=re.search(r'<svg [^>]*width="(\d+)"',svg).group(1)
+            pages['home']=re.sub(r'(<img class="hero-phone" [^>]*width=")\d+',r'\g<1>'+width,pages['home'])
+        else:
+            svg=path.read_text()
         files[name]=re.sub('data:image/webp;base64,[a-zA-Z0-9+/=]+','CARD_SOURCE',svg)
     else:
         mime=mimetypes.guess_type(name)[0]
@@ -38,8 +46,12 @@ if compact:
     data['compact']=True
     data['script']+='\n'+(root/'scripts/compact-header.js').read_text()
     data['css']+='\n'+(root/'scripts/compact-header.css').read_text()
+if home:
+    data['css']+='\n'+(root/'scripts/home-preview.css').read_text()
+if compact or home:
     frame=(root/'scripts/compact-frame.css').read_text()
-    shell=shell.replace('Mobile preview','Compact case preview').replace('</head>','<style>'+frame+'</style></head>')
+    title='Homepage preview' if home else 'Compact case preview'
+    shell=shell.replace('Mobile preview',title).replace('</head>','<style>'+frame+'</style></head>')
 shell=shell[shell.index('<!doctype'):]
 # Use the same small wordmark as the live preview without fetching a CDN image.
 icon=re.search(r'xlink:href="(data:image/png;base64,[^"]+)"',(assets/'mark.svg').read_text()).group(1)
@@ -50,7 +62,7 @@ shell=shell.replace('{{ routes.root_url }}','https://nnkuwk-0q.myshopify.com/')
 safe=json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
 shell=shell[:shell.index('<script src=')]+'<script type="application/json" id="saved">'+safe+'</script>\n<script>\n'+(root/'scripts/saved-preview.js').read_text()+(assets/'mobile-preview.js').read_text()+'\n</script></body></html>'
 assert '{{' not in shell[:shell.index('id="saved"')]
-out=root/'release'/('Pristine-Compact-Mobile.html' if compact else 'mobile-preview.html')
+out=root/'release'/('Pristine-Home-Mobile.html' if home else 'Pristine-Compact-Mobile.html' if compact else 'mobile-preview.html')
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(shell)
 print(out,out.stat().st_size,'bytes,',len(files),'embedded assets')

@@ -1,0 +1,14 @@
+/* This composition belongs to the offline homepage study only. */
+@media (max-width:760px) and (orientation:portrait) {
+  .hero {
+    min-height:calc(100svh - 96px);
+    justify-content:space-evenly;
+    padding-block:clamp(12px, 6svh - 20px, 40px) clamp(18px, 8svh - 24px, 52px)
+  }
+  .hero h1 {font-size:min(10.1vw, 64px)}
+  .hero-copy p {font-size:clamp(17px, 5.3vw, 25px);margin-top:6px}
+  .hero-art {height:min(89vw, 500px);margin-block:clamp(8px, 4svh - 14px, 28px)}
+  .hero-action {width:min(88%, 430px)}
+  .hero-action .btn {width:100%;min-height:clamp(46px, 7svh, 58px);border-radius:40px;font-size:18px}
+  .hero .starting-price {font-size:17px}
+}

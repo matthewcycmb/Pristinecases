@@ -198,7 +198,7 @@ window.pristineGallery = function (gallery, reveal) {
     const key=name==='clear' ? config.model : config.model+' · '+config.finish;
     if (slide.dataset.rendered===key) {
       finishSlide();
-      if (entry.height===img.clientHeight) return;
+      if (entry.height>=img.clientHeight) return;
     }
     const part=name!=='clear' && config.type!=='wide' ? texture(config.type) : null;
     slide.dataset.scene=name;
@@ -234,7 +234,20 @@ window.pristineGallery = function (gallery, reveal) {
       console.warn('Unable to render the selected phone photo.',error);
     }
   }
-  if ('ResizeObserver' in window) new ResizeObserver(refresh).observe(gallery);
+  // CSS scales the existing canvas throughout a scroll. Only render a larger
+  // copy after the gallery settles. Changing a model or a slide stays immediate.
+  if ('ResizeObserver' in window) {
+    let resizeTimer;
+    new ResizeObserver(() => {
+      clearTimeout(resizeTimer);
+      const visible=entries.find(e=>!e.slide.hidden);
+      if (visible && visible.height<visible.img.clientHeight) {
+        resizeTimer=setTimeout(() => {
+          if (!pending && gallery.isConnected && !visible.slide.hidden) refresh();
+        },150);
+      }
+    }).observe(gallery);
+  }
   function select(model,finish) {
     if (selected?.model===model && selected.finish===finish.name) return;
     const rgb=finish.hex.match(/[a-f\d]{2}/ig).map(v=>parseInt(v,16));

@@ -131,28 +131,6 @@
     refresh();
   }
 
-  function setupReveals(scope) {
-    if (reducedMotion.matches || !('IntersectionObserver' in window)) return;
-    // Paint the first screen at full opacity, even when opening a deep link.
-    let firstPass = true;
-    const observer = new IntersectionObserver(entries => {
-      entries.forEach(({target,isIntersecting}) => {
-        if (!isIntersecting) return;
-        observer.unobserve(target);
-        if (!firstPass && !reducedMotion.matches) {
-          const media = target.matches('.media-block, .quality-image, .bundle-items button');
-          target.animate([
-            {opacity:media ? .62 : .25, transform:media ? 'translateY(14px) scale(.965)' : 'translateY(17px)'},
-            {opacity:1,transform:'none'}
-          ],{duration:media ? 720 : 560, easing:'cubic-bezier(.22,.72,.15,1)'});
-        }
-      });
-      firstPass = false;
-    }, {rootMargin:'0px 0px -32px'});
-    const targets = '.media-block, .title-block, .bundle-items button, .how h2, .how li, .box h2, .quality h2, .quality-image, .spotlight h2, .review-top';
-    all(targets, scope).forEach(node => observer.observe(node));
-  }
-
   function setupMobileScene(gallery) {
     const stage = one('.packshot', gallery);
     const controls = one('.slide-nav', gallery);
@@ -842,16 +820,6 @@
       });
       dock.observe(actions, {box:'border-box'});
     }
-    if (!mobile.matches && 'IntersectionObserver' in window) {
-      const observer = new IntersectionObserver(entries => {
-        entries.forEach(entry => {
-          if (!entry.isIntersecting) return;
-          if (!mobile.matches && !entry.target.disabled) animateIn(entry.target, {opacity: .55, transform: 'translateY(12px)'});
-          observer.unobserve(entry.target);
-        });
-      }, {rootMargin:'0px 0px -85px'});
-      [...panels.slice(1), pricePanel].forEach(panel => observer.observe(panel));
-    }
     const stops = [one('.phone-info', builder), ...panels, pricePanel];
     const scene = setupMobileScene(gallery);
     onFrame(product, () => {
@@ -1038,20 +1006,6 @@
     }
     if (location.hash === '#ReviewForm' || (location.hash !== '#ContactForm' && one('#Review [data-response]'))) openDialog(one('#Review'));
   }
-  function setupHero(hero) {
-    const phone=one('.hero-phone',hero);
-    if (!phone) return;
-    let previous=0;
-    onFrame(hero,()=>{
-      const rect=hero.getBoundingClientRect();
-      const progress=reducedMotion.matches ? 0 : clamp01(-rect.top/rect.height);
-      if(progress===previous) return;
-      previous=progress;
-      phone.style.setProperty('--drift',(progress*4).toFixed(2)+'%');
-      phone.style.setProperty('--zoom',(1+progress*.055).toFixed(3));
-    });
-  }
-
   function setupCaseNav(bar) {
     const header = one('.site-head');
     const links = all('[data-section]',bar);
@@ -1113,8 +1067,6 @@
     refreshDelivery();
     setupTrustBox(scope);
     all('.faq',scope).forEach(setupFAQ);
-    setupReveals(scope);
-    all('.hero',scope).forEach(setupHero);
     all('[data-case-nav]',scope).forEach(setupCaseNav);
     all('[data-community]',scope).forEach(setupCommunity);
     all('[data-carousel]', scope).forEach(setupCarousel);

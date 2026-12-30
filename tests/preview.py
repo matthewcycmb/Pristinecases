@@ -3,7 +3,24 @@ import os,sys,re
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 root=Path(__file__).resolve().parents[1]
-def suite(browser,offline):
+def check_home_sizes(page,q):
+    sizes=page.locator('#size option').evaluate_all('opts=>opts.map(o=>o.value)')
+    for size in sizes:
+        page.locator('#size').select_option(size)
+        layout=q('.hero').evaluate("""async hero=>{
+          await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+          const box=s=>hero.querySelector(s).getBoundingClientRect();
+          const img=box('.hero-phone'), btn=box('.btn'), price=box('.starting-price');
+          return {size:[innerWidth,innerHeight].join(','),
+                  fits:img.left>=-1 && img.right<=innerWidth+1 && price.bottom<=innerHeight+1,
+                  spaced:img.top>box('.hero-copy').bottom && btn.top>img.bottom && price.top>btn.bottom,
+                  larger:img.height>=Math.min(innerWidth*.8,innerHeight*.40) && btn.width>innerWidth*.85};
+        }""")
+        assert layout==dict(size=size,fits=True,spaced=True,larger=True),(size,layout)
+    page.locator('#size').select_option('390,844')
+    print('PASS homepage layout across',len(sizes),'phone sizes')
+
+def suite(browser,offline,home=False):
     page=browser.new_page(viewport={'width':1280,'height':962},offline=offline and browser.browser_type.name=='chromium',reduced_motion='reduce')
     err=[]
     if offline:
@@ -13,7 +30,8 @@ def suite(browser,offline):
     page.on('requestfailed',lambda r:err.append(f'failed {r.url[:45]}') if r.url.startswith('blob:') else None)
     page.set_default_timeout(8000)
     name=browser.browser_type.name+('-offline' if offline else '-live')
-    start=(root/'release/mobile-preview.html').as_uri() if offline else os.environ['PRISTINE_URL']+'/?view=mobile-preview&country=HK&pb=0'
+    filename='Pristine-Home-Mobile.html' if home else 'mobile-preview.html'
+    start=(root/'release'/filename).as_uri() if offline else os.environ['PRISTINE_URL']+'/?view=mobile-preview&country=HK&pb=0'
     page.goto(start,wait_until='domcontentloaded')
     phone=page.frame_locator('#phone')
     q=phone.locator
@@ -39,6 +57,8 @@ def suite(browser,offline):
         assert q('.bundle-items button').evaluate_all("""els=>els.length===3 && els.every((el,i)=>
           i===0 || el.getBoundingClientRect().top>els[i-1].getBoundingClientRect().bottom)""")
         q('.hero img').evaluate_all('imgs=>Promise.all(imgs.map(i=>i.decode()))')
+        if home:
+            check_home_sizes(page,q)
         snap('home')
         q('[data-open="Menu"]').click()
         expect(q('#Menu h2')).to_have_text('Pristine')
@@ -272,5 +292,6 @@ if __name__=='__main__':
     with sync_playwright() as pw:
         for name in sys.argv[2:] or ['chromium','webkit']:
             b=getattr(pw,name).launch(**({'channel':'chrome'} if name=='chromium' else {}))
-            suite(b,len(sys.argv)<2 or sys.argv[1]=='file')
+            mode=sys.argv[1] if len(sys.argv)>1 else 'file'
+            suite(b,mode in ('file','home'),home=mode=='home')
             b.close()

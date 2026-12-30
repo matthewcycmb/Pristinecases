@@ -30,11 +30,14 @@ From the repository root, build the regular preview and the separate compact lay
 ```sh
 python3 scripts/preview.py data/preview
 python3 scripts/preview.py data/preview --compact
+python3 scripts/preview.py data/preview --home
 ```
 
 Open `release/mobile-preview.html` in a browser. Its phone frame uses the theme styles, scripts, assets and saved storefront markup. The local bag is disposable. Live checkout, payment and account settings stay in Shopify.
 
 Open `release/Pristine-Compact-Mobile.html` to try the alternative layout. It opens with the full gallery, reviews, product title and starting price. Scroll down to see a pinned thumbnail, the current choices and the price. Tap the thumbnail to return to the gallery with your choices intact. This version runs locally and uses the full screen on a phone.
+
+Open `release/Pristine-Home-Mobile.html` to review the larger homepage on a phone or in the desktop simulator. This build also requires Node.js. It embeds its own arrangement of the three phones and leaves Shopify assets unchanged.
 
 ## Check the theme
 
@@ -44,8 +47,10 @@ With Shopify CLI, Python Playwright, Google Chrome and Playwright WebKit install
 shopify theme check --path theme
 python3 tests/desktop.py
 python3 tests/mobile.py
+python3 tests/reload_scroll.py
 python3 tests/iphone_sizes.py
 python3 tests/preview.py file
+python3 tests/preview.py home
 python3 tests/compact_preview.py
 python3 tests/parity.py
 python3 tests/gallery.py
