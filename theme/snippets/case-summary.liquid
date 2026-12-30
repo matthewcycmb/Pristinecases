@@ -12,5 +12,5 @@
     <p class="fit-note summary-extra">The back holds one card at a time. Swap it whenever you like.</p>
   </div>
   {% render 'delivery' %}
-  <div class="order-price" aria-live="polite">{{ selected.price | money_with_currency }}</div>
+  <div class="order-price" aria-live="polite">{% render 'bag-money', amount: selected.price %}</div>
 </div>

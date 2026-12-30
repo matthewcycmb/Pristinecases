@@ -156,13 +156,13 @@ def motion(browser, reduced):
     cards = sample()
     assert moving==cards==model,(moving,cards,model)
     page.locator('[name=cards][value="2"]').tap()
-    expect(page.locator('.purchase [data-price]')).to_have_text('$449')
+    expect(page.locator('.purchase [data-price]')).to_have_text('$349')
     expect(page.locator('.case-art [data-insert]')).to_be_visible()
     jump(page,'.packs-panel')
     for quantity in (1,2,3,0,1):
         page.locator(f'[name=packs][value="{quantity}"]').tap()
         expect(page.locator('.bundle-pack img:visible')).to_have_count(quantity)
-        expect(page.locator('.purchase [data-price]')).to_have_text(f'${449 + quantity * 50}')
+        expect(page.locator('.purchase [data-price]')).to_have_text(f'${349 + quantity * 50}')
         # The rotated outer wrappers can extend past the untransformed stack.
         assert page.locator('.gallery-stage').evaluate("""stage => {
           const bounds = stage.getBoundingClientRect();
@@ -175,11 +175,11 @@ def motion(browser, reduced):
         }"""), quantity
     packs=sample()
     expect(page.locator('.bundle-pack')).to_be_visible()
-    expect(page.locator('.purchase [data-price]')).to_have_text('$499')
+    expect(page.locator('.purchase [data-price]')).to_have_text('$399')
     jump(page,'.order-summary')
     recap=sample()
     assert recap==packs and packs[0]==model[0] and packs[1]<cards[1] and packs[2]==1, (model, cards, packs, recap)
-    expect(page.locator('.order-price')).to_have_text('HK$499.00')
+    expect(page.locator('.order-price')).to_have_text('HK$399.00')
     jump(page,'.cards-panel')
     assert sample()==cards
     jump(page,'.config-controls > .phone-info')
@@ -228,7 +228,7 @@ def motion(browser, reduced):
     expect(page.locator('#Compare,.media-block :is(a,button,h3)')).to_have_count(0)
     expect(page.locator('.hero-copy p')).to_have_text('Your favourite cards. On display.')
     expect(page.locator('#highlights-heading')).to_have_text('Showoff your best card.')
-    expect(page.locator('.hero .starting-price')).to_have_text('From $399 HKD')
+    expect(page.locator('.hero .starting-price')).to_have_text('From $299 HKD')
     expect(page.locator('.hero-action .btn')).to_have_count(1)
     expect(page.locator('.hero-action .btn')).to_have_css('background-color','rgb(0, 0, 0)')
     price=page.locator('.hero-action > .starting-price').bounding_box()

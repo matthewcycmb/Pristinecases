@@ -23,7 +23,7 @@ def check(browser, width, height):
     expect(q('[name=colour]:checked')).to_have_value('Deep Blue')
     expect(q('.addon-options :checked')).to_have_count(0)
     expect(q('[name=add]')).to_be_disabled()
-    expect(q('.order-price')).to_have_text('HK$399.00')
+    expect(q('.order-price')).to_have_text('HK$299.00')
     print('PASS', width, 'old link retained model and colour without selecting paid extras')
 
     def cart():
@@ -46,7 +46,7 @@ def check(browser, width, height):
         for pack in range(4):
             for key, value in [('cards', design), ('packs', pack)]:
                 q(f'[name={key}][value="{value}"]').evaluate('el=>el.click()')
-            price = 399 + (50 if design else 0) + 50 * pack
+            price = 299 + (50 if design else 0) + 50 * pack
             amount = f'HK${price}.00'
             expect(q('.order-price')).to_have_text(amount)
             expect(q('[name=add]')).to_be_enabled()

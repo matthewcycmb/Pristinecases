@@ -489,16 +489,16 @@
     const packError = one('[data-pack-error]',steps);
     let pageFailed = false;
     const currency = steps.dataset.currency;
-    // Shopify supplies integer cents. The HK catalogue uses whole dollars, so
-    // its labels can be built without initializing the two locale formatters.
-    const wholeHKD = currency === 'HKD' && variants.every(v => v.cost % 100 === 0);
-    const dollars = cents => String(cents / 100).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    const format = wholeHKD ? null : new Intl.NumberFormat('en-HK', {maximumFractionDigits:2});
-    const fullMoney = wholeHKD ? null : new Intl.NumberFormat('en-HK',{style:'currency',currency,minimumFractionDigits:2});
-    const money = (value, code = false) => (currency === 'HKD' ? '$' : currency + ' ') +
-      (wholeHKD ? dollars(value) : format.format(value / 100)) + (code && currency === 'HKD' ? ' HKD' : '');
-    const totalPrice = value => wholeHKD ? 'HK$' + dollars(value) + '.00' :
-      fullMoney.format(value/100).replace(/^\$/,'HK$');
+    // Shopify already prices each variant in the shopper's currency. Keep
+    // compact labels and totals consistent with the server-rendered prices.
+    const symbol = {HKD:'HK$', USD:'US$', CAD:'CA$'}[currency];
+    const prefix = symbol || currency + ' ';
+    const shortPrefix = currency === 'HKD' ? '$' : prefix;
+    const dollars = (cents, fixed = false) => (cents / 100)
+      .toFixed(fixed || cents % 100 ? 2 : 0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const money = (value, code = false) => code && symbol
+      ? '$' + dollars(value) + ' ' + currency : shortPrefix + dollars(value);
+    const totalPrice = value => prefix + dollars(value,true);
     const panels = all('[data-panel]', steps);
     const stock = one('[data-stock-status]', steps);
     const submit = one('[name=add]', form);
@@ -507,7 +507,8 @@
     const phoneProperty = one('[data-phone-property]',form);
     const switchLink = one('[data-market]', form);
     const country = window.Shopify?.country || document.body.dataset.country;
-    const market = country && country !== 'HK' && choices.every(item => item.disabled);
+    // Shopify renders the switch link only for unavailable products outside our markets.
+    const market = !switchLink.hidden;
     const gallery = one('.gallery');
     const picture = one('[data-case]', gallery);
     const carousel = carousels.get(gallery);
@@ -670,7 +671,7 @@
       one('[data-review-cards]',form).textContent=design ? design.dataset.name+' · Design '+c : 'No card';
       one('[data-review-packs]',form).textContent=Number(p) ? p+' × Scarlet ex booster '+(p==='1'?'pack':'packs') : 'No pack';
       one('.order-price',form).textContent=priced ? totalPrice(price) : 'Unavailable';
-      const displayPrice = priced ? (currency==='HKD'?'HK':'')+money(price) : 'Unavailable';
+      const displayPrice = priced ? prefix + dollars(price) : 'Unavailable';
       const navPrice = mobile.matches && priced ? money(price) : displayPrice;
       order.update(variablePrice && !complete && price===minimum?'From '+money(price):navPrice,
         complete ? panels.length : missing);
@@ -791,7 +792,9 @@
           const response = await fetch(url);
           if (!response.ok) throw new Error();
           const doc = new DOMParser().parseFromString(await response.text(),'text/html');
-          for (const option of all('[data-variant-page="'+page+'"] option[data-model]',doc)) {
+          const list = one('[data-variant-page="'+page+'"]',doc);
+          if (!list || (list.dataset.currency && list.dataset.currency !== currency)) throw new Error();
+          for (const option of all('option[data-model]',list)) {
             if (ids.has(option.value)) continue;
             ids.add(option.value);
             select.append(option);
@@ -850,7 +853,7 @@
     while (!working()) advance();
     // Shopify's hosted checkout provides the destination-specific arrival dates.
     // Show only the merchant's dispatch date here, within the published calendar.
-    if (day.getUTCFullYear() < 2026 || day.getUTCFullYear() > 2027) return '3–5 business days after dispatch';
+    if (day.getUTCFullYear() < 2026 || day.getUTCFullYear() > 2027) return null;
     const date = day.toLocaleDateString('en-GB', {weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
     return 'Estimated dispatch ' + date;
   }
@@ -861,7 +864,11 @@
     if (!estimates.length) return;
     const now = Date.now();
     const dispatch = dispatchEstimate(now);
-    estimates.forEach(el => { el.textContent = dispatch; });
+    estimates.forEach(el => {
+      // Beyond the holiday calendar, restore this destination's server-rendered message.
+      el.dataset.dispatch ||= el.textContent;
+      el.textContent = dispatch || el.dataset.dispatch;
+    });
     const cutoff = new Date(now);
     cutoff.setUTCHours(8,0,0,0);
     if (+cutoff <= now) cutoff.setUTCDate(cutoff.getUTCDate()+1);

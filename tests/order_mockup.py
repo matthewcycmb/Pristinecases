@@ -21,8 +21,7 @@ def test_viewer(browser, width, height, fallback=False):
           }""")
     page.goto(FILE.as_uri())
     q=page.locator
-    code=q('#about .dialog-price strong').text_content()
-    assert code and '@@' not in code
+    assert page.evaluate("!document.documentElement.textContent.includes('SAVE100')")
     expect(q('#poster')).to_be_hidden(timeout=18000)
     expect(q('#fallback' if fallback else '#stage')).to_be_visible()
     expect(q('#tray button')).to_have_count(7)
@@ -119,7 +118,7 @@ def test_viewer(browser, width, height, fallback=False):
     expect(q('#out')).to_have_attribute('aria-pressed','true')
     settled()
     for i,title in enumerate(['iPhone 17e case.', 'Jirachi ex.', 'Scarlet ex.', 'The Pristine pouch.',
-                              'A note from Pristine.', 'HK$100 off.'],1):
+                              'A note from Pristine.', 'The Pristine insert.'],1):
         q('#tray button').nth(i).click()
         expect(q('#title')).to_have_text(title)
         settled()
@@ -146,20 +145,19 @@ def test_viewer(browser, width, height, fallback=False):
             q('#main').click()
             expect(q('#main')).to_have_text('Insert card')
             settled()
-        if i==5:
+        if i in (5, 6):
             q('#main').click()
             expect(q('#main')).to_have_text('Show front')
             settled()
         if i==6:
-            q('#main').click()
-            expect(q('#subtitle')).to_contain_text(code)
-            settled()
-            capture('coupon')
+            capture('insert')
     q('#plus').click()
     q('#minus').click()
     q('#info').click()
     expect(q('#about')).to_be_visible()
-    expect(q('#about')).to_contain_text('HK$399 with '+code)
+    expect(q('#about .dialog-price b')).to_have_text('HK$399')
+    expect(q('#about')).to_contain_text('HK$299')
+    expect(q('#about')).not_to_contain_text('HK$100 off')
     q('#close').click()
     page.keyboard.press('Escape')
     expect(q('#title')).to_have_text('Inside your order.')

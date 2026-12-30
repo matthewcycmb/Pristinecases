@@ -1,0 +1,6 @@
+{%- case localization.country.iso_code -%}
+  {%- when 'HK' -%}in Hong Kong
+  {%- when 'US' -%}to the US
+  {%- when 'CA' -%}to Canada
+  {%- else -%}to Hong Kong, the US and Canada
+{%- endcase -%}

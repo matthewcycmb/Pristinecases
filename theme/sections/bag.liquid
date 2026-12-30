@@ -10,7 +10,7 @@
     <form action="{{ routes.cart_url }}" method="post" id="CartForm">
       <div class="bag-intro">
         <h1 data-bag-title tabindex="-1">Your bag total is <span data-amount>{{ total }}</span>.</h1>
-        <p>{{ settings.shipping | default:'Free standard shipping in Hong Kong' | escape }}.</p>
+        <p>{% if localization.country.iso_code == 'HK' and settings.shipping != blank %}{{ settings.shipping | escape }}{% else %}Free standard shipping {% render 'shipping-destination' %}{% endif %}.</p>
         <button type="submit" class="btn" name="checkout">Check Out</button>
       </div>
       {% for item in cart.items %}
@@ -59,7 +59,7 @@
               {% if phone_colour != blank %}<p class="line-finish">iPhone colour · {{ phone_colour | escape }}</p>{% endif %}
               <p class="line-bundle">{{ item.variant.title | escape }}</p>
             {% endif %}
-            {% for discount in item.line_level_discount_allocations %}<p>{{ discount.discount_application.title | escape }} (−{{ discount.amount | money }})</p>{% endfor %}
+            {% for discount in item.line_level_discount_allocations %}<p>{{ discount.discount_application.title | escape }} (−{% render 'bag-money', amount: discount.amount %})</p>{% endfor %}
           </div>
           <label class="quantity-picker">
             <span class="visually-hidden">Quantity for {{ item.title | escape }} {{ phone_colour | escape }}</span>
@@ -81,9 +81,9 @@
         {% for discount in cart.cart_level_discount_applications %}
           <div class="subtotal"><span>{{ discount.title | escape }}</span><span>−{% render 'bag-money', amount:discount.total_allocated_amount %}</span></div>
         {% endfor %}
-        <div class="subtotal"><span>Standard shipping in Hong Kong</span><span>Free</span></div>
+        <div class="subtotal"><span>Standard shipping {% render 'shipping-destination' %}</span><span>Free</span></div>
         <div class="bag-total"><strong>Total</strong><strong data-amount>{{ total }}</strong></div>
-        <div class="bag-terms">Taxes included · <a href="{{ shop.refund_policy.url | default: '/policies/refund-policy' }}">30-day returns</a></div>
+        <div class="bag-terms">{% if localization.country.iso_code == 'HK' or cart.taxes_included %}Taxes included{% else %}Any applicable taxes are calculated at checkout{% endif %} · <a href="{{ shop.refund_policy.url | default: '/policies/refund-policy' }}">30-day returns</a></div>
         <div class="bag-buttons" id="payment-options">
           <button type="submit" class="btn" name="checkout">Check Out</button>
           {% if additional_checkout_buttons %}
@@ -93,7 +93,7 @@
         </div>
         {% render 'trustbox' %}
         {% assign customers = settings.hk_happy_customers | default: 0 | floor %}
-        {% if customers > 0 %}<p class="customer-line">{{ customers }} happy {% if customers == 1 %}customer{% else %}customers{% endif %} in Hong Kong</p>{% endif %}
+        {% if customers > 0 and localization.country.iso_code == 'HK' %}<p class="customer-line">{{ customers }} happy {% if customers == 1 %}customer{% else %}customers{% endif %} in Hong Kong</p>{% endif %}
       </div>
     </form>
   {% endif %}

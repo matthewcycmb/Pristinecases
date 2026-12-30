@@ -1,7 +1,7 @@
 {%- comment -%}Additional variant pages requested by the case builder after Shopify's initial 250.{%- endcomment -%}
 {%- if product.handle == 'pristine-pokemon-iphone-case' -%}
   {%- paginate product.variants by 50 -%}
-    <select hidden disabled aria-label="Additional case bundles" data-variant-page="{{ paginate.current_page }}">
+    <select hidden disabled aria-label="Additional case bundles" data-variant-page="{{ paginate.current_page }}" data-currency="{{ cart.currency.iso_code }}">
       {%- for variant in product.variants -%}
         {%- render 'bundle-option', variant: variant -%}
       {%- endfor -%}

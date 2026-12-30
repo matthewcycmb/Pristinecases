@@ -1,8 +1,9 @@
 {% assign selected = product.selected_or_first_available_variant %}
 {% assign outside_market = false %}
-{% if localization.country.iso_code != 'HK' and product.available == false %}
+{% assign destinations = 'HK,US,CA' | split: ',' %}
+{% unless product.available or destinations contains localization.country.iso_code %}
   {% assign outside_market = true %}
-{% endif %}
+{% endunless %}
 {% if product.selected_variant == nil and product.handle == 'pristine-pokemon-iphone-case' %}
   {% assign featured = product.variants | where: 'option1', 'iPhone 17 Pro' | where: 'available', true | first %}
   {% if outside_market %}{% assign featured = product.variants | where: 'option1', 'iPhone 17 Pro' | first %}{% endif %}
@@ -77,7 +78,7 @@
             <span class="selection" aria-live="polite" data-selection></span>
             <a class="btn" data-market {% unless outside_market %}hidden{% endunless %} href="{{ product.url }}?country=HK&amp;variant={{ selected.id }}">Shop for delivery in Hong Kong {% render 'icon', icon:'arrow' %}</a>
             <button class="btn" name="add" type="submit" {% if outside_market %}hidden{% endif %} {% unless selected.available %}disabled{% endunless %}>
-              <span data-add-label>{% if selected.available %}Add to Bag{% else %}Sold out{% endif %}</span><span data-price data-short>{{ selected.price | money_without_trailing_zeros }} {{ cart.currency.iso_code }}</span>
+              <span data-add-label>{% if selected.available %}Add to Bag{% else %}Sold out{% endif %}</span><span data-price data-short>{% render 'bag-money', amount: selected.price, display: 'code' %}</span>
             </button>
             <input type="hidden" name="properties[iPhone colour]" value="" data-phone-property disabled>
             <input type="hidden" name="properties[Card]" data-card-property disabled>

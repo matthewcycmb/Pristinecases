@@ -28,7 +28,7 @@ def artwork(folder):
                      f'width="1500" height="431" viewBox="{box.x0} {box.y0} {box.width} {box.height}">', svg, count=1)
         logo = uri('image/svg+xml', svg.encode())
 
-    media = {'logo': logo, 'coupon': uri('image/png', (folder / 'Pristine-100-Off-Preview.png').read_bytes())}
+    media = {'logo': logo}
     # Render the two centred PDF trim boxes at 320 dpi, outside the registration marks.
     with fitz.open(folder / 'Pristine-Thank-You-140x95mm-A4 (3).pdf') as pdf:
         for page, key in zip(pdf, ['note', 'reverse']):
@@ -52,13 +52,9 @@ def main():
         args.output = SRC.parent/'release'/('pristine-unboxing.html' if args.unbox else 'pristine-order-3d.html')
     modules = Path(os.getenv('KIT_MODULES', SRC/'node_modules')).resolve()
     esbuild = os.getenv('KIT_ESBUILD', modules/'.bin/esbuild')
-    promo = os.environ.get('PRISTINE_COUPON', '')
-    if not re.fullmatch('[A-Za-z0-9_-]{1,30}', promo):
-        parser.error('Set PRISTINE_COUPON to match the private coupon artwork.')
     media = artwork(args.art)
-    media['promo'] = promo
     html = (source/'index.html').read_text().replace('@@FONT@@', uri('font/woff2', (ASSETS/'dm-sans.woff2').read_bytes()))
-    html = html.replace('@@LOGO@@', media['logo']).replace('@@COUPON_CODE@@',promo)
+    html = html.replace('@@LOGO@@', media['logo'])
     licenses = '\n'.join((p.read_text() for p in (modules/'three/LICENSE',ASSETS/'dm-sans-license.txt')))
     html = html.replace('</head>', '<!--\n'+licenses.replace('--','—')+'\n-->\n</head>')
 
@@ -80,8 +76,8 @@ def main():
                 page.goto(preview.as_uri())
                 page.wait_for_function('typeof window.renderKit === "function"',timeout=18000)
                 media['stills'] = dict()
-                views = ['all','packed','case','card','pack','pouch','note','coupon',
-                         'noteback','couponback','packedback','caseback','pouchback','inserted','insertedback']
+                views = ['all','packed','case','card','pack','pouch','note','insert',
+                         'noteback','insertback','packedback','caseback','pouchback','inserted','insertedback']
                 if not args.unbox:
                     views.append('tall')
                 for view in views:

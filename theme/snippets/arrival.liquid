@@ -1,1 +1,5 @@
-<p class="delivery-estimate"><span data-dispatch>3–5 business days after dispatch</span><span class="summary-extra"><br>Estimated delivery dates at checkout</span></p>
+{% if localization.country.iso_code == 'HK' -%}
+  <p class="delivery-estimate"><span data-dispatch>3–5 business days after dispatch</span><span class="summary-extra"><br>Estimated delivery dates at checkout</span></p>
+{%- else -%}
+  <p class="delivery-estimate"><span data-dispatch>Ships from Hong Kong</span></p>
+{%- endif %}

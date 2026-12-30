@@ -17,7 +17,7 @@ const labels={
   pack:['Booster','Scarlet ex.','One sealed booster pack.'],
   pouch:['Pouch','The Pristine pouch.','120 × 220 mm  ·  Resealable zip closure'],
   note:['Note','A note from Pristine.','140 × 95 mm  ·  Printed on both sides'],
-  coupon:['Coupon','HK$100 off.','Turn the coupon over to reveal your code.'],
+  insert:['Insert','The Pristine insert.','90 × 50 mm  ·  Printed on both sides'],
   packed:['Packed','Ready to open.','Your case, card, pack and inserts in one pouch.']
 };
 const ids=Object.keys(labels).filter(n=>n!=='packed');
@@ -55,7 +55,7 @@ function sync(){
   $('#out').setAttribute('aria-pressed',view!=='packed');
   $('#in').setAttribute('aria-pressed',view==='packed');
   $('#title').textContent=labels[view][1];
-  $('#subtitle').textContent=reverse&&view==='coupon'?media.promo+'  ·  One use per customer':labels[view][2];
+  $('#subtitle').textContent=labels[view][2];
   $('#previous').hidden=$('#next').hidden=view==='all'||view==='packed';
   const buttons={
     all:['pack','Pack the pouch'],packed:['unpack','Unpack'],
@@ -63,8 +63,8 @@ function sync(){
   };
   const [icon,text]=buttons[view]||['flip',reverse?'Show front':'Flip over'];
   $('#sym').innerHTML=icons[icon];$('#main span').textContent=text;
-  $('#other').hidden=!['packed','case','coupon'].includes(view);
-  $('#other').textContent=view==='coupon'?(reverse?'Copy code':'Order details'):(reverse?'Show front':'Flip over');
+  $('#other').hidden=!['packed','case'].includes(view);
+  $('#other').textContent=reverse?'Show front':'Flip over';
   $('#minus').disabled=zoom<.71;
   $('#plus').disabled=zoom>2.39;
 }
@@ -89,18 +89,7 @@ $('#main').onclick=()=>{
   else if(view==='card')go('case',true);
   else flip();
 };
-$('#other').onclick=async()=>{
-  if(view!=='coupon')return flip();
-  if(!reverse)return $('#about').showModal();
-  try{
-    await navigator.clipboard.writeText(media.promo);
-    $('#other').textContent='Copied';
-  }catch{
-    $('#other').textContent=media.promo;
-    const sel=window.getSelection();const range=document.createRange();
-    $('#other').style.userSelect='text';range.selectNodeContents($('#other'));sel.removeAllRanges();sel.addRange(range);
-  }
-};
+$('#other').onclick=flip;
 $('#play').onclick=()=>viewer?.play();
 $('#info').onclick=()=>$('#about').showModal();
 $('#close').onclick=()=>$('#about').close();
@@ -127,14 +116,14 @@ document.addEventListener('keydown',ev=>{
 const spread={
   pouch:[-172,0,0,.09,.1,.105],case:[-55,2,9,.1,-.14,-.075],
   pack:[38,18,4,.08,-.07,-.154],card:[21,-42,21,.055,-.04,.118],
-  note:[160,39,7,.05,-.03,-.045],coupon:[160,-53,10,.07,-.02,.089]
+  note:[160,39,7,.05,-.03,-.045],insert:[160,-53,10,.07,-.02,.089]
 };
 const portrait={
   pouch:[-55,79,0,.06,.06,.08],case:[56,101,10,.08,-.13,-.085],
   pack:[77,-63,3,.03,-.07,-.12],card:[8,-24,11,.045,-.12,.112],
-  note:[-41,-130,8,.04,-.03,-.038],coupon:[-72,-52,18,.04,-.03,.065]
+  note:[-41,-130,8,.04,-.03,-.038],insert:[-72,-52,18,.04,-.03,.065]
 };
-const single={case:[96,167],card:[85,103],pack:[83,155],pouch:[135,241],note:[156,110],coupon:[103,64],packed:[154,241]};
+const single={case:[96,167],card:[85,103],pack:[83,155],pouch:[135,241],note:[156,110],insert:[103,64],packed:[154,241]};
 const zero=[0,0,0,0,0,0];
 const mix=T.MathUtils.lerp;
 const clamp=T.MathUtils.clamp;
@@ -361,7 +350,7 @@ async function create(){
     }else if(e.type==='pointerup'&&down&&down.travel<6&&touches.size===0&&!move){
       const id=hit(e);
       if(view==='all'&&id)go(id);
-      else if(['note','coupon','pouch','packed'].includes(view)&&id)flip();
+      else if(['note','insert','pouch','packed'].includes(view)&&id)flip();
       else if(view!=='all'&&id)changeZoom(zoom>1?1:1.55);
     }
     down=null;
@@ -376,7 +365,7 @@ async function create(){
       reverse=key.endsWith('back');insert=key.startsWith('inserted');
       view=key==='tall'?'all':insert?'case':key.replace(/back$/,'');
       const box=layout(view,key==='tall',insert)[1];
-      const size=view==='all'?1570:['note','coupon'].includes(view)?1160:900;
+      const size=view==='all'?1570:['note','insert'].includes(view)?1160:900;
       const scale=size/Math.max(...box);
       dimensions(Math.ceil(box[0]*scale),Math.ceil(box[1]*scale),1);
       reframe(true);

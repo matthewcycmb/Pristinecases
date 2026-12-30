@@ -40,16 +40,16 @@ def check(browser, width):
     expect(quantity).to_have_value('1')
     expect(q('#CartForm')).to_have_js_property('inert', False)
     expect(q('[name=checkout]:enabled')).to_have_count(2)
-    expect(q('.bag-total')).to_contain_text('499')
+    expect(q('.bag-total')).to_contain_text('399')
     with page.expect_request('**/cart/change.js'):
         quantity.select_option('2')
-    changed = (bag.replace('499.00', '998.00')
+    changed = (bag.replace('399.00', '798.00')
                .replace('data-bag="1"', 'data-bag="2"')
                .replace('data-current="1"', 'data-current="2"')
                .replace('value="1" selected=""', 'value="1"')
                .replace('value="2">2</option>', 'value="2" selected="">2</option>'))
     pending().fulfill(json={'sections': {'bag': changed}})
-    expect(q('.bag-total')).to_contain_text('998')
+    expect(q('.bag-total')).to_contain_text('798')
     expect(quantity).to_have_value('2')
     expect(quantity).to_be_enabled()
     expect(q('[data-bag-error]')).to_be_hidden()
@@ -62,7 +62,7 @@ def check(browser, width):
     assert remove.request.post_data_json['quantity'] == 0
     remove.fulfill(status=429, content_type='text/html', body='Too many requests')
     expect(q('[data-bag-error]')).to_contain_text('try again')
-    expect(q('.bag-total')).to_contain_text('998')
+    expect(q('.bag-total')).to_contain_text('798')
     expect(quantity).to_have_value('2')
     expect(q('#CartForm')).to_have_js_property('inert', False)
     assert not requests
@@ -87,7 +87,7 @@ def check(browser, width):
     # variant may be sent, even if the previous line included a named card.
     for name in ('cards', 'packs'):
         q(f'input[name="{name}"][value="0"]').evaluate('e=>e.click()')
-    expect(q('.order-price')).to_have_text('HK$399.00')
+    expect(q('.order-price')).to_have_text('HK$299.00')
     selected = int(q('.native-select').input_value())
     with page.expect_request('**/cart/add.js'):
         add.click()
@@ -98,7 +98,7 @@ def check(browser, width):
     retry.fulfill(status=429, content_type='text/html', body='Too many requests')
     expect(q('[data-error]')).to_contain_text('try again')
     expect(add).to_be_enabled()
-    expect(q('.order-price')).to_have_text('HK$399.00')
+    expect(q('.order-price')).to_have_text('HK$299.00')
     assert not requests
     page.close()
     print('PASS', browser.browser_type.name, width, 'checkout lock, retry, double click, rate limit and removing extras')

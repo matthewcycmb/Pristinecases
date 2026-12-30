@@ -8,7 +8,13 @@
   <div class="bulletin" data-carousel aria-label="Announcements">
     <button data-prev aria-label="Previous announcement">{% render 'icon', icon: 'left' %}</button>
     <div aria-live="polite">
-      <a data-slide href="{{ case_path }}#shipping">{{ settings.included | default: 'Free shipping in Hong Kong · Ships same business day' | escape }}</a>
+      <a data-slide href="{{ case_path }}#shipping">
+        {%- if localization.country.iso_code == 'HK' and settings.included != blank -%}
+          {{ settings.included | escape }}
+        {%- else -%}
+          Free shipping {% render 'shipping-destination' %}{% if localization.country.iso_code == 'US' or localization.country.iso_code == 'CA' or localization.country.iso_code == 'HK' %} · Ships same business day{% endif %}
+        {%- endif -%}
+      </a>
       <a data-slide hidden href="{{ case_url }}">Fits 16 iPhone models · Check yours</a>
       <a data-slide hidden href="{{ home_path }}#how">How to display your favourite card</a>
       {% if shop.refund_policy.body != blank %}<a data-slide hidden href="{{ shop.refund_policy.url }}">30-day returns · View refund policy</a>{% endif %}

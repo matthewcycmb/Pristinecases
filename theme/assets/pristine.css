@@ -554,6 +554,9 @@ dialog::backdrop{background:#08090c66}
 footer{background:var(--soft);color:var(--ink);padding:32px 0 24px}
 .footer-row{display:flex;align-items:center;justify-content:space-between;gap:20px;font-size:12px;flex-wrap:wrap}
 .footer-row nav{flex-wrap:wrap;gap:24px}
+.market-picker{display:flex;align-items:center;max-width:100%;background:#fff;border:1px solid #d2d2d7;border-radius:12px}
+.market-picker select{min-width:0;height:44px;color:inherit;background:transparent;font:inherit;border:0;padding-inline:12px 4px}
+.market-picker button{display:grid;place-items:center;width:44px;height:44px;color:inherit}
 .fine-print{font-size:12px;color:#6e6e73;padding-top:17px;margin-top:16px;border-top:1px solid #d2d2d7}
 @media(max-width:950px){
  .navigation .desktop{display:none}

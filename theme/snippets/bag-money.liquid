@@ -1,1 +1,15 @@
-{%- if cart.currency.iso_code == 'HKD' -%}HK${{ amount | money_without_currency }}{%- else -%}{{ amount | money_with_currency }}{%- endif -%}
+{%- assign currency = cart.currency.iso_code -%}
+{%- case currency -%}
+  {%- when 'HKD', 'USD', 'CAD' -%}
+    {%- assign price = amount | money_without_currency -%}
+    {%- if display == 'code' or display == 'compact' -%}
+      {%- assign price = price | remove: '.00' -%}
+    {%- endif -%}
+    {%- if display == 'code' -%}
+      ${{ price }} {{ currency }}
+    {%- else -%}
+      {{- currency | slice: 0, 2 }}${{ price }}
+    {%- endif -%}
+  {%- else -%}
+    {{- amount | money_with_currency -}}
+{%- endcase -%}

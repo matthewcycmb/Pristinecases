@@ -56,11 +56,11 @@ def verify(browser, width, height):
         expect(drawer.locator('#DrawerHeading')).to_have_text('Your bag')
         expect(drawer.locator('.drawer-full')).to_have_text('View full bag')
 
-    add_and_review(1, 499)
+    add_and_review(1, 399)
     expect(rows).to_have_count(1)
     expect(rows).to_contain_text('Deep Blue')
     expect(rows.locator('.line-summary')).to_have_text('iPhone 17 Pro · Design 2 · Pack')
-    expect(amount).to_have_text('HK$499.00')
+    expect(amount).to_have_text('HK$399.00')
     expect(checkout).to_be_in_viewport(ratio=1)
     assert checkout.evaluate("el=>el.form.id === 'CartForm' && el.type === 'submit'")
     close.click()
@@ -72,11 +72,11 @@ def verify(browser, width, height):
     if width <= 760:
         close.click()
         # Shopify combines an identical add. Show one unit in the sheet and two in the bag.
-        add_and_review(2, 499)
+        add_and_review(2, 399)
         expect(rows.locator('[data-quantity]')).to_have_value('2')
     else:
         rows.locator('[data-quantity]').select_option('2')
-    expect(amount).to_have_text('HK$998.00')
+    expect(amount).to_have_text('HK$798.00')
     expect(shortcut.locator('[data-count]')).to_have_text('2')
     close.click()
 
@@ -86,7 +86,7 @@ def verify(browser, width, height):
     for number, (design, packs) in enumerate(rest, start=2):
         choose('cards', design)
         choose('packs', packs)
-        price = 399 + (50 if design else 0) + 50 * packs
+        price = 299 + (50 if design else 0) + 50 * packs
         add_and_review(number+1, price)
         expect(rows).to_have_count(number)
         expect(rows.last.locator('.line-amount b')).to_have_text(f'HK${price}.00')
@@ -95,7 +95,7 @@ def verify(browser, width, height):
             expect(rows.last.locator('.line-summary')).to_contain_text(f'{packs} Packs')
         if number <= len(rest):
             close.click()
-    expect(amount).to_have_text('HK$8,683.00')
+    expect(amount).to_have_text('HK$6,983.00')
     page.wait_for_timeout(310)
     assert drawer.evaluate('el=>el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1')
     assert rows.evaluate_all('els=>els.every(el=>el.scrollWidth<=el.clientWidth+1)')

@@ -1,0 +1,41 @@
+{%- comment -%}
+  All models use the same price tiers. Use a single model's Shopify prices
+  in the active market, including any rounding on the larger bundles.
+{%- endcomment -%}
+{%- liquid
+  assign bundles = item.variants | where: 'option1', item.variants.first.option1
+  for variant in bundles
+    assign extras = variant.sku | split: '-D' | last
+    case extras
+      when '0P0'
+        assign base = variant.price
+      when '1P0'
+        assign with_card = variant.price
+      when '0P1'
+        assign with_pack = variant.price
+      when '0P2'
+        assign with_two = variant.price
+      when '0P3'
+        assign with_three = variant.price
+      when '1P3'
+        assign full = variant.price
+    endcase
+  endfor
+-%}
+{%- if base and with_card and with_pack and with_two and with_three and full -%}
+  {%- assign card = with_card | minus: base -%}
+  {%- assign pack = with_pack | minus: base -%}
+  {%- if faq -%}
+    {%- assign two = with_two | minus: base -%}
+    {%- assign three = with_three | minus: base -%}
+    <details data-keywords="price cost taxes tax charge extra bundle {{ cart.currency.iso_code }} case card 1 pack 2 packs 3 packs {{ base | money_without_currency | remove: '.00' }} {{ with_pack | money_without_currency | remove: '.00' }} {{ with_two | money_without_currency | remove: '.00' }} {{ with_three | money_without_currency | remove: '.00' }} {{ full | money_without_currency | remove: '.00' }}">
+      <summary>How much does a case cost?</summary>
+      {%- capture explanation -%}
+        <p>The clear case is {% render 'bag-money', amount: base, display: 'compact' %}. Add one card for {% render 'bag-money', amount: card, display: 'compact' %} and up to three Scarlet ex booster packs for {% render 'bag-money', amount: pack, display: 'compact' %} each. Two packs add {% render 'bag-money', amount: two, display: 'compact' %} and three add {% render 'bag-money', amount: three, display: 'compact' %}. A case with a card and three packs costs {% render 'bag-money', amount: full, display: 'compact' %}.{% if localization.country.iso_code == 'HK' %} Prices include taxes and standard shipping in Hong Kong.{% else %} Standard shipping is free {% render 'shipping-destination' %}.{% endif %}</p>
+      {%- endcapture -%}
+      {{ explanation | strip_newlines }}
+    </details>
+  {%- else -%}
+    <p class="box-prices">Case {% render 'bag-money', amount: base, display: 'compact' %} · Card +{% render 'bag-money', amount: card, display: 'compact' %} · Packs +{% render 'bag-money', amount: pack, display: 'compact' %} each</p>
+  {%- endif -%}
+{%- endif -%}

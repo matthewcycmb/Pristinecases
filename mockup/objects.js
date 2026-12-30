@@ -44,15 +44,13 @@ const glass = (solid, tint) => finish(`
     gl_FragColor=vec4(colour,a);
   }`,{strength:{value:solid},tint:{value:tint||0}});
 
-function print(tex, mode='paper', box=[0,0,1,1]){
+function print(tex, mode='paper'){
   return finish(`
   uniform sampler2D image;
-  uniform vec4 bounds;
   uniform float holo, foil;
   void main(){
     vec3 normal = normalize(N);
-    vec2 coord=tex*bounds.zw+bounds.xy;
-    vec4 col=texture2D(image,coord);
+    vec4 col=texture2D(image,tex);
     float ndl=clamp(dot(normal, normalize(vec3(-.38,.42,.91))),0.,1.);
     float v=.86+.157*ndl;
     float phase=tex.x+tex.y*.42+normal.x*1.64-normal.y*.6;
@@ -67,7 +65,21 @@ function print(tex, mode='paper', box=[0,0,1,1]){
     float crimp=.5+.5*sin(tex.x*430.);
     ink+=foil*(reflection*.145+edge*(.083*crimp-.02)+.065*band(phase,.34,.088));
     gl_FragColor=vec4(ink+sheen,col.a);
-  }`,{image:{value:tex},bounds:{value:new T.Vector4(...box)},holo:{value:mode==='holo'?1:0},foil:{value:mode==='foil'?1:0}},false);
+  }`,{image:{value:tex},holo:{value:mode==='holo'?1:0},foil:{value:mode==='foil'?1:0}},false);
+}
+
+function insertFace(logo, reverse=false){
+  // Reuse the pouch wordmark at its printed dimensions, with the colours reversed on the back.
+  return finish(`
+    uniform sampler2D wordmark;
+    uniform bool reverse;
+    void main(){
+      vec2 uv=local.xy/vec2(37.5,10.78)+.5;
+      float ink=texture2D(wordmark,uv).a;
+      if(any(greaterThan(abs(uv-.5),vec2(.5))))ink=0.;
+      float shade=.9+.1*abs(normalize(N).z);
+      gl_FragColor=vec4(vec3(mix(.052,.99,reverse?1.-ink:ink)*shade),1.);
+    }`,{wordmark:{value:logo},reverse:{value:reverse}},false);
 }
 
 function path(w,h,r,x=0,y=0){
@@ -368,13 +380,13 @@ function pouch(g,media){
 export async function buildSet(media,renderer){
   const textures={};
   const source=new T.TextureLoader();
-  await Promise.all(['jirachi','booster','note','reverse','coupon','logo'].map(async key=>{
+  await Promise.all(['jirachi','booster','note','reverse','logo'].map(async key=>{
     const t=await source.loadAsync(media[key]);
     t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
     textures[key]=t;
   }));
   const set={};
-  for(const key of ['case','card','pack','pouch','note','coupon']){
+  for(const key of ['case','card','pack','pouch','note','insert']){
     const group=set[key]=new T.Group();
     group.name=key;
   }
@@ -385,11 +397,7 @@ export async function buildSet(media,renderer){
   pouch(set.pouch,textures);
   paper(set.note,140,95,.38,.45,print(textures.note),print(textures.reverse));
   addShadow(set.note,140,95,.5,.5);
-  // UVs frame the two original faces, without redrawing any coupon lettering.
-  const {width:w,height:h}=textures.coupon.image;
-  const uv=x=>[(x+.6)/w,(h-409.4)/h,628.8/w,358.8/h];
-  paper(set.coupon,90,50,.42,.4,print(textures.coupon,'paper',uv(45)),
-        print(textures.coupon,'paper',uv(716)),0x9a9a9e);
-  addShadow(set.coupon,90,50,.5,.55);
+  paper(set.insert,90,50,.42,.4,insertFace(textures.logo),insertFace(textures.logo,true),0x9a9a9e);
+  addShadow(set.insert,90,50,.5,.55);
   return set;
 }

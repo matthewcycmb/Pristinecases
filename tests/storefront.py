@@ -147,7 +147,7 @@ def check_catalog(page):
                 parts=[f'Card design {cards}'] if cards else []
                 if packs:
                     parts.append('Scarlet ex pack' if packs==1 else f'{packs} Scarlet ex packs')
-                expected=399+50*(bool(cards)+packs)
+                expected=299+50*(bool(cards)+packs)
                 bundle=' + '.join(parts) or 'Case only'
                 variant=next(v for v in variants if v['options']==[model,'Transparent',bundle])
                 assert variant['available'] and variant['price']==expected*100
@@ -178,7 +178,9 @@ def suite(browser, width, height):
     def count(n):
         expect(page.locator('[data-bag]')).to_have_attribute('data-bag',str(n))
     def cart():
-        return page.request.get(SITE+'/cart.js').json()
+        data = page.request.get(SITE+'/cart.js').json()
+        assert data['currency'] == 'HKD'
+        return data
     def scroll_panel(field):
         panel=page.locator('.'+field+'-panel')
         panel.evaluate("el=>el.scrollIntoView({block:'start',behavior:'instant'})")
@@ -221,7 +223,7 @@ def suite(browser, width, height):
     expect(page.locator('.hero img')).to_have_count(1)
     expect(page.locator('.media-block button,.media-block h3,.media-block a')).to_have_count(0)
     expect(page.locator('#highlights-heading')).to_have_text('Showoff your best card.')
-    expect(page.locator('.hero .starting-price')).to_have_text('From $399 HKD')
+    expect(page.locator('.hero .starting-price')).to_have_text('From $299 HKD')
     expect(page.locator('#bundle-heading')).to_have_text('Make it yours.')
     expect(page.locator('#community-heading')).to_have_text('Your Collection, Showcased.')
     expect(page.locator('.watch,#Video,.title-block :is(a,p)')).to_have_count(0)
@@ -266,26 +268,26 @@ def suite(browser, width, height):
         page.wait_for_timeout(400)
         click('.gallery [data-prev]')
     if mobile:
-        for field,value,expected in [('model','iPhone 17 Pro Max',399),('colour','Cosmic Orange',399),('cards',2,449),('packs',0,449),('cards',0,399),('packs',1,449),('cards',3,499)]:
+        for field,value,expected in [('model','iPhone 17 Pro Max',299),('colour','Cosmic Orange',299),('cards',2,349),('packs',0,349),('cards',0,299),('packs',1,349),('cards',3,399)]:
             select(field,value)
             expect(page.locator('.purchase [data-price]')).to_have_text(f'${expected}')
         page.locator('.order-summary').evaluate("el=>el.scrollIntoView({block:'start'})")
         assert page.evaluate("document.querySelector('.gallery').getBoundingClientRect().bottom<=document.querySelector('.case-nav').offsetHeight+1")
-        expect(page.locator('.order-summary')).to_contain_text('HK$499')
+        expect(page.locator('.order-summary')).to_contain_text('HK$399')
         expect(page.locator('.order-actions button[name=add]')).to_be_in_viewport()
     else:
         expect(page.locator('.steps [data-panel]:visible')).to_have_count(4)
         expect(page.locator('.summary,[data-edit]')).to_have_count(0)
         expect(page.locator('[data-continue], [data-step], [data-back]')).to_have_count(0)
-        for field,value,price in [('model','iPhone 17 Pro Max',399),('colour','Cosmic Orange',399),
-                                 ('cards',2,449),('packs',0,449),('cards',0,399),('packs',1,449),('cards',3,499)]:
+        for field,value,price in [('model','iPhone 17 Pro Max',299),('colour','Cosmic Orange',299),
+                                 ('cards',2,349),('packs',0,349),('cards',0,299),('packs',1,349),('cards',3,399)]:
             select(field,value)
             expect(page.locator('.order-price')).to_have_text(f'HK${price}.00')
         expect(page.locator('[data-selection]')).to_contain_text('Cosmic Orange')
         for i in range(4):
             click(f'[data-step-link="{i}"]')
             expect(page.locator('[data-panel]').nth(i).locator('input:checked')).to_be_focused()
-        expect(page.locator('.order-price')).to_contain_text('499')
+        expect(page.locator('.order-price')).to_contain_text('399')
     check_catalog(page)
     page.reload(wait_until='domcontentloaded')
     expect(page.locator('[data-selection]')).to_contain_text('iPhone 17 Pro Max · Cosmic Orange · Card design 3 + Scarlet ex pack')
@@ -338,11 +340,11 @@ def suite(browser, width, height):
     click('.drawer-full')
     expect(page.locator('.page-cart .bag-row')).to_be_visible()
     row=cart()
-    assert row['total_price']==49900 and row['items'][0]['sku']=='PC-17PM-CL-D3P1'
+    assert row['total_price']==39900 and row['items'][0]['sku']=='PC-17PM-CL-D3P1'
     assert row['items'][0]['properties']['iPhone colour']=='Cosmic Orange'
     page.locator('[data-quantity]').select_option('2')
     count(2)
-    assert cart()['total_price']==99800
+    assert cart()['total_price']==79800
     page.locator('[data-quantity]').select_option('1')
     count(1)
     click('.bag .remove')

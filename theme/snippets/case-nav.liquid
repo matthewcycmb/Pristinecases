@@ -13,7 +13,7 @@
       <span class="case-nav-price" data-total>
         {%- if cart.currency.iso_code == 'HKD' -%}
           <span class="case-currency">HK</span>${{ item.price_min | money_without_currency | remove: '.00' }}
-        {%- else -%}{{ item.price_min | money_with_currency }}{%- endif -%}
+        {%- else -%}{% render 'bag-money', amount: item.price_min, display: 'compact' %}{%- endif -%}
       </span>
       <a class="case-nav-buy" href="{% if product %}#case-order{% else %}{{ item.url }}{% endif %}">Buy</a>
       <a class="case-nav-bag icon-btn" href="{{ routes.cart_url }}" data-open-bag aria-label="View bag" aria-haspopup="dialog"{% if cart.empty? %} hidden{% endif %}>

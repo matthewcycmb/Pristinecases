@@ -1,15 +1,15 @@
 # Pristine Phone Case
 
-A clear case costs **HK$399**. Add one card for HK$50 and up to three Scarlet ex booster packs for HK$50 each. Standard Hong Kong shipping is free.
+A clear case starts at **HK$299**, **US$49** or **CA$49**. Choose up to one card and up to three Scarlet ex booster packs. Each card or pack adds HK$50, US$10 or CA$10 in the selected market. Standard shipping is free in Hong Kong, the United States and Canada, with no minimum spend.
 
-| Booster packs | Case without a card | Case with one card |
-| --- | ---: | ---: |
-| None | HK$399 | HK$449 |
-| ×1 | HK$449 | HK$499 |
-| ×2 | HK$499 | HK$549 |
-| ×3 | HK$549 | HK$599 |
-
-Shopify applies the printed coupon at checkout. It deducts HK$100 from one eligible case per order, once per customer. It does not combine with other discounts. A case alone comes to HK$299. A case with one card and one pack comes to HK$399. Keep the code and artwork out of the public theme.
+| Market | Card | No packs | 1 pack | 2 packs | 3 packs |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Hong Kong | None | HK$299 | HK$349 | HK$399 | HK$449 |
+| Hong Kong | One | HK$349 | HK$399 | HK$449 | HK$499 |
+| United States | None | US$49 | US$59 | US$69 | US$79 |
+| United States | One | US$59 | US$69 | US$79 | US$89 |
+| Canada | None | CA$49 | CA$59 | CA$69 | CA$79 |
+| Canada | One | CA$59 | CA$69 | CA$79 | CA$89 |
 
 The builder starts with a sample phone and card. A shopper chooses the model and phone colour, then can add one card design and up to three packs. **No, thanks** skips an add-on at no extra cost. Changing the model resets the remaining choices. Shopify prices the selected variant. The phone colour and chosen card name travel with the order as line properties. A bag link restores the configuration. Links from the retired quantity catalogue can restore the phone and finish while leaving the paid extras unanswered.
 
@@ -33,7 +33,7 @@ python3 scripts/preview.py data/preview --compact
 python3 scripts/preview.py data/preview --home
 ```
 
-Open `release/mobile-preview.html` in a browser. Its phone frame uses the theme styles, scripts, assets and saved storefront markup. The local bag is disposable. Live checkout, payment and account settings stay in Shopify.
+Open `release/mobile-preview.html` in a browser. Its phone frame uses the theme styles, scripts, assets and saved Hong Kong storefront markup. The local bag is disposable. Live checkout, payment and account settings stay in Shopify.
 
 Open `release/Pristine-Compact-Mobile.html` to try the alternative layout. It opens with the full gallery, reviews, product title and starting price. Scroll down to see a pinned thumbnail, the current choices and the price. Tap the thumbnail to return to the gallery with your choices intact. This version runs locally and uses the full screen on a phone.
 
@@ -64,7 +64,7 @@ python3 tests/price_labels.py
 python3 tests/hk_checkout.py
 ```
 
-The cart update tests simulate delayed Shopify responses, a stock rejection and a failed add. They check that customers can retry and can only check out with a confirmed total.
+The cart update tests simulate delayed Shopify responses, a stock rejection and a failed add. They check that customers can retry and can only check out with a confirmed total. The price label tests simulate US and Canadian prices locally. Verify each market’s currency, shipping rate and final charges in Shopify before launch.
 
 To test a connected theme, set `PRISTINE_URL` to a private Shopify preview URL in your local shell. Run `python3 tests/storefront.py 390`, `python3 tests/storefront.py 1440`, `python3 tests/optional_extras.py`, `python3 tests/links.py` and `python3 tests/touch.py`. Keep that URL private. Verify checkout and eligible wallets on the actual storefront because the theme preview can block checkout.
 
@@ -85,6 +85,7 @@ Shopify stores both emails separately from the theme. Publishing the theme leave
 
 - Edit `data/iphones.json` to change supported devices or finishes. Run `node scripts/phones.mjs` to regenerate the artwork. The homepage uses `pristine-single.svg` for one large silver case on phones and `pristine-lineup.svg` for three cases on desktop.
 - Run `python3 scripts/catalog.py` to regenerate the product CSV. Each of 16 models has 16 variants. Keep the SKU ending `-D0P0` through `-D3P3`. The number after D identifies a single design or zero for no card. P is the pack count from zero to three. Shopify controls prices and stock at checkout.
+- Keep the base product prices in HKD. Use the fixed-price catalogs **Pristine United States** (USD) and **Pristine Canada** (CAD) for their respective markets. Run `python3 scripts/catalog.py --shopify-catalogs > release/shopify-catalogs.csv` to generate the 512 catalog rows for Shopify Markets. Review them before importing. The command only creates a local file. Use `python3 scripts/catalog.py --market-prices` to compare all three currencies by SKU.
 - The builder loads the first 250 variants up front and requests the rest from `sections/case-variants.liquid`. Keep its page size in sync with `loadMoreBundles` in `assets/pristine.js`.
 - In **Online Store → Themes → Customize → Theme settings → Card designs**, set the name and full-card image for each design. All three slots initially use Jirachi ex. Changing the artwork or name does not require a CSV import. Keep the design numbers aligned with fulfilment. The same case and pack may be shared across several SKUs.
 - When changing prices, check the product description, FAQs and price copy on the home and product pages. The configurator, starting price, cart and checkout read Shopify variant prices.

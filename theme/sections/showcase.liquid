@@ -26,7 +26,8 @@
   <div class="title-block">
     <h2 id="bundle-heading">Make it yours.</h2>
   </div>
-  <p class="case-fit">Start with the case for HK$399.</p>
+  {% assign item = settings.featured_case | default: all_products['pristine-pokemon-iphone-case'] %}
+  {% if item != blank %}<p class="case-fit">Start with the case for {% render 'bag-money', amount: item.price_min, display: 'compact' %}.</p>{% endif %}
   <div class="bundle-items">
     {% assign pieces = 'clear|jirachi|booster' | split:'|' %}
     {% assign names = 'Pristine Phone Case|Jirachi ex card|Scarlet ex booster pack' | split:'|' %}

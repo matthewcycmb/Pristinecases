@@ -6,14 +6,14 @@ const {clamp,lerp,smoothstep}=T.MathUtils;
 const objectsOnTable={
   pouch:[-86,47,-15,.04,.07,.116],case:[27,80,8,.1,-.17,-.047],
   pack:[113,42,5,.08,-.06,-.135],card:[22,-9,27,.055,.07,.098],
-  note:[-59,-102,3,.06,-.03,-.065],coupon:[78,-90,13,.04,-.08,.08]
+  note:[-59,-102,3,.06,-.03,-.065],insert:[78,-90,13,.04,-.08,.08]
 };
 // Camera framing in mm, followed by the initial pitch, yaw and roll in radians.
 const framing={
   packed:[205,265,.065,-.29,-.128],all:[385,377,.07,-.035,.01],
   pouch:[191,259,.05,.16,.096],case:[128,182,.065,-.38,-.138],
   card:[93,116,.034,.19,.117],pack:[118,171,.075,-.24,-.13],
-  note:[180,137,-.03,-.075,-.05],coupon:[119,83,.035,.153,.063]
+  note:[180,137,-.03,-.075,-.05],insert:[119,83,.035,.153,.063]
 };
 const unpackedFace=key=>key.replace(/back$/,'');
 const subject=key=>unpackedFace(key).replace('inserted','case');
@@ -24,7 +24,7 @@ const settings=key=>{
     target[4]*=-.63;
   }
   // Present small print square to the camera.
-  if(key==='couponback'||key==='note'){
+  if(key==='insertback'||key==='note'){
     target[2]=target[4]=0;
     target[3]=key==='note'?0:Math.PI;
   }
@@ -167,7 +167,7 @@ export async function makeStudio(media,canvas){
     const before=subject(last),after=subject(next);
     const insert=next.startsWith('inserted'),wasInserted=last.startsWith('inserted');
     const flip=before===after&&last.endsWith('back')!==next.endsWith('back');
-    const order=['pouch','case','card','pack','note','coupon'];
+    const order=['pouch','case','card','pack','note','insert'];
     const slide=!animation&&before!==after&&!insert&&!(wasInserted&&after==='card')&&order.includes(before)&&order.includes(after);
     const direction=Math.sign(order.indexOf(after)-order.indexOf(before));
     const cross=slide&&pass(items,last,next,start,target,direction);
@@ -269,7 +269,7 @@ export async function makeStudio(media,canvas){
   if(KIT_RENDER){
     window.renderKit=target=>{
       const [w,h]=settings(target);
-      const p=(target==='note'||target==='couponback'?1250:955)/Math.max(w,h);
+      const p=(target==='note'||target==='insertback'?1250:955)/Math.max(w,h);
       size(Math.ceil(w*p),Math.ceil(h*p),1);
       show(target,true);
       return canvas.toDataURL('image/webp',.89);

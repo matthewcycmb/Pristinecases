@@ -7,6 +7,7 @@
   const controls = document.querySelector('aside'), status = el('state');
   const local = window.pristineSnapshot;
   const origin = local ? local.store : location.origin;
+  let country = local ? 'HK' : new URL(location.href).searchParams.get('country') || window.Shopify?.country;
   const builder = '/products/pristine-pokemon-iphone-case';
   const tabs = Array.from(document.querySelectorAll('[data-href]'));
   let page = new URL('/',origin), lastBuilder = new URL(builder,origin);
@@ -95,7 +96,12 @@
     doc.addEventListener('submit',event=>{
       if (event.defaultPrevented) return;
       const form=event.target;
-      if (form.matches('.search-form')) {
+      if (!local && form.matches('#FooterMarket')) {
+        event.preventDefault();
+        country = new FormData(form).get('country_code');
+        warm = null;
+        navigate(page);
+      } else if (form.matches('.search-form')) {
         event.preventDefault();
         const url=new URL('/search', origin);
         url.search=new URLSearchParams(new FormData(form));
@@ -131,7 +137,7 @@
   function storeUrl(target) {
     const url=new URL(target,origin);
     url.searchParams.delete('view');
-    url.searchParams.set('country','HK');
+    if (country) url.searchParams.set('country',country);
     url.searchParams.set('pb','0');
     return url;
   }

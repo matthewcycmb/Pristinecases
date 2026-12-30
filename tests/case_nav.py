@@ -61,7 +61,7 @@ def navigation(p, width, height, base=HOST):
         expect(bar).to_be_visible()
         expect(q('.case-nav-buy')).to_have_css('background-color','rgb(0, 0, 0)')
         expect(q('.case-nav-links [aria-current]')).to_have_text('Overview')
-        assert q('.case-nav-price').inner_text().strip()==('From $399' if path==CASE else '$399' if width<761 else 'HK$399')
+        assert q('.case-nav-price').inner_text().strip()==('From $299' if path==CASE else '$299' if width<761 else 'HK$299')
         assert bar.evaluate("""e=>e.getBoundingClientRect().top===0 && e.scrollWidth<=innerWidth
            && [...e.querySelectorAll('a')].filter(l=>l.offsetWidth).every(l=>{
              const r=l.getBoundingClientRect();

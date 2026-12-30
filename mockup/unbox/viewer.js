@@ -6,7 +6,7 @@ const stills=media.stills||{};
 const canvas=$('#stage'),poster=$('#still'),viewport=$('#viewport');
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sections=[
-  ['packed','Pouch'],['case','Case'],['card','Card'],['pack','Booster'],['note','Note'],['coupon','Coupon']
+  ['packed','Pouch'],['case','Case'],['card','Card'],['pack','Booster'],['note','Note'],['insert','Insert']
 ];
 const copy={
   packed:['The pouch','Inside your','Pristine order.','A clear iPhone 17e case, a Jirachi ex card and a Scarlet ex booster pack.'],
@@ -15,7 +15,7 @@ const copy={
   card:['The card','Jirachi ex.','','Turn the card in the light, then slide it into the clear pocket on the case.'],
   pack:['The booster','Scarlet ex.','','One sealed Pokémon booster pack sits just behind the clear case.'],
   note:['The note','A note from','Pristine.','A thank-you note printed on both sides. Zoom in to read it.'],
-  coupon:['The coupon','HK$100 off.','','Turn your coupon over for a code to use on a Pristine phone case.'],
+  insert:['The insert','The Pristine','insert.','A two-sided card with the Pristine wordmark in black and white.'],
   all:['All items','The full set.','','Choose an item to take a closer look, or put everything back in the pouch.']
 };
 const icons={
@@ -24,8 +24,7 @@ const icons={
   flip:'<path d="M3 12a9 9 0 0 1 15.5-6.3L21 8m-5.5 0H21V2.5M21 12a9 9 0 0 1-15.5 6.3L3 16m5.5 0H3v5.5"/>',
   insert:'<rect x="5" y="2" width="14" height="20" rx="3"/><path d="M5 10h14m-9-5h4M12 12v6m-3-3 3 3 3-3"/>',
   zoom:'<circle cx="10.5" cy="10.5" r="6.8"/><path d="M15 16l5.5 5M8 10.5h5m-2.5-2.5v5"/>',
-  pouch:'<rect x="5" y="2" width="14" height="20" rx="3"/><path d="M5 9h14m-9-3.5h4"/>',
-  copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4q0-1-1-1H4q-1 0-1 1v10q0 1 1 1h1"/>'
+  pouch:'<rect x="5" y="2" width="14" height="20" rx="3"/><path d="M5 9h14m-9-3.5h4"/>'
 };
 let studio,chapter=0,view='packed',zoom=1,playing=false,paused=false,elapsed=0,frame=0,lastTime=0;
 const buttons=sections.map(([key,name],i)=>{
@@ -54,7 +53,7 @@ function labelPlay(){
 function action(){
   const actions={
     case:['insert','Insert card'],card:['insert','See in case'],inserted:['insert',chapter===1?'Remove card':'Show card'],
-    all:['pouch','Pack it up'],pack:['zoom',zoom>1?'Reset zoom':'Look closer'],couponback:['copy','Copy code']
+    all:['pouch','Pack it up'],pack:['zoom',zoom>1?'Reset zoom':'Look closer']
   };
   const [icon,text]=actions[view]||['flip',view.endsWith('back')?'Show front':'Flip over'];
   $('#action svg').innerHTML=icons[icon];$('#action span').textContent=text;
@@ -74,14 +73,13 @@ function paint(instant=false){
   }
   const desc=$('#description');
   desc.textContent=description;
-  if(view==='packedback')desc.textContent='A thank-you note and an HK$100 coupon sit behind the case and booster pack.';
-  if(view==='couponback')desc.textContent='Use '+media.promo+' at checkout. Valid once per customer on one case per order.';
+  if(view==='packedback')desc.textContent='A thank-you note and a Pristine insert sit behind the case and booster pack.';
   if(view==='inserted')desc.textContent='Jirachi ex sits in the display pocket. Take the card out to swap it for another.';
-  if(!studio&&view==='all')desc.textContent='The case, card, booster pack, pouch, thank-you note and coupon.';
+  if(!studio&&view==='all')desc.textContent='The case, card, booster pack, pouch, thank-you note and insert.';
   if(!instant&&!reduced())$('#words').animate([{opacity:.36,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.7,.2,1)'});
   $('#all span').textContent=chapter===-1?'Packed':'All items';
   buttons.forEach((b,i)=>b.setAttribute('aria-current',i===chapter?'step':'false'));
-  const canFlip=/^(case|inserted|couponback)/.test(view);
+  const canFlip=/^(case|insert)/.test(view);
   $('.gesture span').textContent=view==='all'?'Select an item':canFlip?'Drag to rotate · Tap to flip':'Drag to rotate';
   progress(playing?elapsed/durations[chapter]:1);
   labelPlay();action();
@@ -107,21 +105,9 @@ function magnify(value){
   if(studio)studio.zoom(zoom);else useStill();
   action();
 }
-async function interact(){
+function interact(){
   halt();
-  if(view==='couponback'){
-    try{
-      await navigator.clipboard.writeText(media.promo);
-      if(view==='couponback')$('#action span').textContent='Copied';
-    }catch{
-      if(view!=='couponback')return;
-      const node=$('#description').firstChild,start=node.textContent.indexOf(media.promo);
-      if(start<0)return;
-      const range=document.createRange();
-      range.setStart(node,start);range.setEnd(node,start+media.promo.length);
-      getSelection().removeAllRanges();getSelection().addRange(range);
-    }
-  }else if(view==='all')choose('packed');
+  if(view==='all')choose('packed');
   else if(view==='case'||view==='card')show('inserted');
   else if(view==='inserted')show(sections[chapter][0]);
   else if(view==='pack')magnify(zoom>1?1:1.35);
@@ -146,7 +132,7 @@ function tick(now){
   const duration=durations[chapter];
   if(!cue&&elapsed>(chapter===0?360:2180)){
     cue=true;
-    const reveal=['all',null,'inserted',null,'noteback','couponback'][chapter];
+    const reveal=['all',null,'inserted',null,'noteback','insertback'][chapter];
     if(reveal)show(reveal);
   }
   if(elapsed>=duration){
@@ -243,7 +229,7 @@ function up(e){
   const id=studio?.pick(e.clientX,e.clientY);
   if(view==='all'&&id)choose(id);
   else if(view!=='all'&&(id||!studio)){
-    if(/^(case|inserted|couponback)/.test(view))show(view.endsWith('back')?view.slice(0,-4):view+'back');
+    if(/^(case|insert)/.test(view))show(view.endsWith('back')?view.slice(0,-4):view+'back');
     else interact();
   }
 }

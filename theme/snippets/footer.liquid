@@ -8,7 +8,22 @@
       <a href="{{ home_path }}#contact">Contact us</a>
       {% for policy in shop.policies %}{% if policy.body != blank %}<a href="{{ policy.url }}">{{ policy.title | escape }}</a>{% endif %}{% endfor %}
     </nav>
-    <span>Hong Kong &nbsp;·&nbsp; {{ cart.currency.iso_code }}</span>
+    {% if localization.available_countries.size > 1 %}
+      {% form 'localization', id: 'FooterMarket', class: 'market-picker' %}
+        <select name="country_code" aria-label="Shipping country and currency">
+          {% for country in localization.available_countries %}
+            <option value="{{ country.iso_code }}"{% if country.iso_code == localization.country.iso_code %} selected{% endif %}>
+              {% if country.iso_code == 'HK' %}Hong Kong{% else %}{{ country.name | escape }}{% endif %} · {{ country.currency.iso_code }}
+            </option>
+          {% endfor %}
+        </select>
+        <button type="submit" aria-label="Apply country and currency">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 8h13m-5-5 5 5-5 5"/></svg>
+        </button>
+      {% endform %}
+    {% else %}
+      <span>{{ localization.country.name | escape }} · {{ cart.currency.iso_code }}</span>
+    {% endif %}
   </div>
   <div class="wrap fine-print">© {{ 'now' | date: '%Y' }} {{ shop.name | escape }}. Pristine Cases is an independent brand and is not affiliated with Pokémon or Apple.</div>
 </footer>

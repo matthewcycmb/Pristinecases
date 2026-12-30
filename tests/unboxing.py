@@ -10,7 +10,7 @@ FILE = Path(__file__).resolve().parents[1] / 'release/pristine-unboxing.html'
 CHAPTERS = [
     ('The pouch', 'Show front'), ('The case', 'Remove card'),
     ('The card', 'Show card'), ('The booster', 'Reset zoom'),
-    ('The note', 'Show front'), ('The coupon', 'Copy code'),
+    ('The note', 'Show front'), ('The insert', 'Show front'),
 ]
 
 
@@ -74,12 +74,8 @@ def run(browser, mobile, fallback):
             HTMLCanvasElement.prototype.getContext = function(type, ...args) {
                 return type.startsWith('webgl') ? null : get.call(this, type, ...args);
             };""")
-    page.add_init_script("""Object.defineProperty(navigator, 'clipboard', {value:{
-        writeText:async value => {
-            window.copied = !!value && value === JSON.parse(document.querySelector('#media').textContent).promo;
-        }
-    }});""")
     page.goto(FILE.as_uri())
+    assert page.evaluate("!document.documentElement.textContent.includes('SAVE100')")
     q = page.locator
     expect(q('#viewport')).to_have_attribute('aria-busy', 'false', timeout=20000)
     expect(q('#still' if fallback else '#stage')).to_be_visible()
@@ -127,8 +123,7 @@ def run(browser, mobile, fallback):
             check_still()
         if i == 5:
             q('#action').click()
-            expect(q('#action')).to_have_text('Copied')
-            assert page.evaluate('window.copied')
+            expect(q('#action')).to_have_text('Flip over')
     page.keyboard.press('ArrowRight')
     expect(q('#category')).to_have_text('The pouch')
     for control in ['plus', 'minus', 'reset']:

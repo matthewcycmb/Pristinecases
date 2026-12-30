@@ -96,7 +96,7 @@ def check(browser, width, height):
     expect(q('.hero')).to_have_css('background-color','rgb(255, 255, 255)')
     expect(q('.hero')).to_have_css('background-image','none')
     assert q('.hero-art').evaluate("el=>getComputedStyle(el,'::before').backgroundImage==='none'")
-    expect(q('.hero .starting-price')).to_have_text('From $399 HKD')
+    expect(q('.hero .starting-price')).to_have_text('From $299 HKD')
     expect(q('.hero a, .hero button')).to_have_count(1)
     expect(q('.hero-action a')).to_have_css('background-color','rgb(0, 0, 0)')
     expect(q('.hero-action a')).to_have_text('Buy')
@@ -180,7 +180,7 @@ def check(browser, width, height):
         range.selectNodeContents(e);
         return new Set(Array.from(range.getClientRects(),r=>Math.round(r.top))).size===1;
     }"""), (width,height,title.inner_text())
-    expect(q('.intro-value' if mobile else '.starting-price')).to_have_text('$499 HKD' if mobile else 'From $399 HKD', use_inner_text=True)
+    expect(q('.intro-value' if mobile else '.starting-price')).to_have_text('$399 HKD' if mobile else 'From $299 HKD', use_inner_text=True)
     if mobile:
         assert page.evaluate("""()=>{
           const rect=s=>document.querySelector(s).getBoundingClientRect();

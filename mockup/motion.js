@@ -7,11 +7,11 @@ const orientation=p=>new Quaternion().setFromEuler(new Euler(p[3]||0,p[4]||0,p[5
 const tilt=new Quaternion(),axis=new Vector3(0,1,0);
 // Shared packing order for the two independent viewers. Positive Z faces the customer.
 export const inside={
-  pouch:[0,0,0],coupon:[0,-54,-11.64,0,Math.PI,.013],pack:[1,-9,-8.17,0,0,-.017],
+  pouch:[0,0,0],insert:[0,-54,-11.64,0,Math.PI,.013],pack:[1,-9,-8.17,0,0,-.017],
   note:[0,-10,-10.95,0,Math.PI,Math.PI/2],case:[0,-11.8,.32],card:[0,-28.35,7.12]
 };
 const timeline={
-  pouch:[0,-235], coupon:[.055,-158], note:[.018,-26],
+  pouch:[0,-235], insert:[.055,-158], note:[.018,-26],
   pack:[.067,66], case:[.092,97], card:[.116,120]
 };
 
@@ -29,7 +29,7 @@ export function packingTrack(objects,spread,inside){
     const from=orientation(spread[id]), to=orientation(inside[id]);
     const travel=id==='pouch'?-80:126;
     const [delay,lift]=timeline[id];
-    const turns=id==='note'||id==='coupon';
+    const turns=id==='note'||id==='insert';
     return (t,above,clearance)=>{
       const f=smoothstep(t,delay,.455);
       g.position.lerpVectors(start,end,f);

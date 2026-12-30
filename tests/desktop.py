@@ -52,13 +52,13 @@ def verify(browser, width, height):
     assert frame.evaluate('[innerWidth,innerHeight,document.documentElement.scrollWidth]') == [width,height,width]
     expect(q('.order-intro h1')).to_have_text('Buy Pristine Phone Case')
     expect(q('.zoom-indicator')).to_have_count(0)
-    expect(q('.starting-price')).to_have_text('From $399 HKD')
-    expect(q('.order-price')).to_have_text('HK$399.00')
+    expect(q('.starting-price')).to_have_text('From $299 HKD')
+    expect(q('.order-price')).to_have_text('HK$299.00')
     expect(q('.case-nav')).to_be_hidden()
     assert q('.purchase').bounding_box()['y'] > height
     assert q('.model-panel').bounding_box()['width'] == 328
-    controls = [('model','iPhone 17 Pro Max',399), ('colour','Cosmic Orange',399),
-                ('cards','2',449), ('packs','1',499), ('purchase',None,499)]
+    controls = [('model','iPhone 17 Pro Max',299), ('colour','Cosmic Orange',299),
+                ('cards','2',349), ('packs','1',399), ('purchase',None,399)]
     bar_height = q(".case-nav").evaluate("el=>el.offsetHeight")
     pin = None
     for key, value, amount in controls:
@@ -94,7 +94,7 @@ def verify(browser, width, height):
             assert abs(frame.evaluate('scrollY')-top)<2
         expect(q('.gallery .photo-collector' if key in ('model','colour') else '.gallery .packshot')).to_be_visible()
         expect(q('.order-price')).to_have_text(f'HK${amount}.00')
-        expect(q('.case-nav [data-total]')).to_have_text('From $399' if amount==399 else f'HK${amount}')
+        expect(q('.case-nav [data-total]')).to_have_text('From $299' if amount==299 else f'HK${amount}')
     expect(q('.summary,[data-edit]')).to_have_count(0)
     expect(q('[data-selection]')).to_contain_text('Cosmic Orange')
     assert 39 <= q('.purchase').bounding_box()['y'] - (q('.packs-panel').bounding_box()['y'] + q('.packs-panel').bounding_box()['height']) <= 73
@@ -127,7 +127,7 @@ def verify(browser, width, height):
     expect(q('.colour-panel')).to_be_in_viewport(ratio=.99)
     page.keyboard.press('ArrowLeft')
     expect(q('.purchase .selection')).to_contain_text('Deep Blue')
-    expect(q('.order-price')).to_have_text('HK$499.00')
+    expect(q('.order-price')).to_have_text('HK$399.00')
     expect(q('.gallery .packshot')).to_be_visible()
     page.set_viewport_size({'width':390,'height':844})
     expect(q('.order-intro')).to_be_hidden()
@@ -151,7 +151,7 @@ def verify(browser, width, height):
     expect(q('#BagDrawer .bag-row')).to_contain_text('Deep Blue')
     q('.drawer-full').click()
     expect(q('.page-cart .bag-row')).to_contain_text('Deep Blue')
-    expect(q('.page-cart .bag-total')).to_contain_text('499')
+    expect(q('.page-cart .bag-total')).to_contain_text('399')
     q('.page-cart .remove').click()
     expect(q('[data-bag]')).to_have_attribute('data-bag','0')
     assert not errors,errors

@@ -6,18 +6,16 @@
     <button type="button" hidden>Clear</button>
   </div>
   <div id="faq-list">
-    <details data-keywords="price cost taxes tax charge extra bundle HKD case card 1 pack 2 packs 3 packs 399 449 499 549 599">
-      <summary>How much does a case cost?</summary>
-      <p>The clear case is HK$399. Add one card for HK$50 and up to three Scarlet ex booster packs for HK$50 each. Two packs add HK$100 and three add HK$150. A case with a card and three packs costs HK$599. Prices include taxes and standard shipping in Hong Kong.</p>
-    </details>
+    {% assign item = product | default: settings.featured_case | default: all_products['pristine-pokemon-iphone-case'] %}
+    {% render 'bundle-prices', item: item, faq: true %}
     <details data-keywords="free delivery dispatch arrival ETA cutoff weekends holidays">
       <summary>When will my order arrive?</summary>
       {% render 'arrival' %}
       <p>{% render 'dispatch' %}</p>
     </details>
-    <details data-keywords="postage cost free shipping HK location">
+    <details data-keywords="postage cost free shipping HK US USA CA location">
       <summary>Where do you ship?</summary>
-      <p>We ship within Hong Kong. Standard delivery is free, with no minimum spend.</p>
+      <p>We ship to Hong Kong, the United States and Canada. Standard delivery is free, with no minimum spend.</p>
     </details>
     <details data-keywords="returns return refund exchange postage policy">
       <summary>How do I return a case?</summary>
